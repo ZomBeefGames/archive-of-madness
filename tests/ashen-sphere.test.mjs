@@ -98,7 +98,7 @@ test('Planet Harvester slice 1: secret silo, inspections, Spire harvest, next wo
   assert.match(page,/data-act="harvest-arm"/);             // two-step confirm before the world cracks
   assert.match(page,/data-act="harvest-go"/);
   assert.match(page,/function regen\(w\)/);
-  assert.match(page,/if\(gap>1\)catchUp\(gap\);else\{if\(!S\.h\.crack\)step\(gap\);if\(!document\.hidden\)tickActive\(gap\)/); // inspections never run during catch-up
+  assert.match(page,/if\(gap>1\)catchUp\(gap\);else\{if\(!S\.h\.crack&&SPD\)step\(gap\*SPD\);if\(!document\.hidden&&SPD\)tickActive\(gap\*SPD\)/); // inspections never run during catch-up
 });
 
 test('the silo plan has nine parts ending in the Spire coupling, rows 0 to 7',()=>{

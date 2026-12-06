@@ -91,12 +91,12 @@ test("a Spire's lesson is offered where you can see it: an icon in the events ba
   assert.ok(!U.alerts().some(a => a.k === 'lesson')); assert.doesNotMatch(U.tabs(), /class="tab dot"/);
   const spire = T.findIndex(t => t.pent && t.n.some(n => T[n].b !== 'sea')), nb = T[spire].n.find(n => T[n].b !== 'sea'); S.owned.add(nb); S.seen.add(spire); S.res.scrap = 5000;
   dev.setView('surface'); dev.sel(spire); dev.act('claim'); assert.ok(S.owned.has(spire)); assert.equal(S.k.lessons, 1);
-  const a = U.alerts().find(x => x.k === 'lesson'); assert.ok(a, 'it is one of the things going on'); assert.equal(a.ic, 'spire'); assert.equal(a.hot, 0, 'steady: it has no clock'); assert.equal(a.b[0].join('|'), 'tab:people|Choose who');
+  const a = U.alerts().find(x => x.k === 'lesson'); assert.ok(a, 'it is one of the things going on'); assert.equal(a.ic, 'spire'); assert.equal(a.hot, 1, 'it flashes until someone is taught'); assert.equal(a.b[0].join('|'), 'les:show|Choose who');
   U.tick(); assert.match(U.icons(), /data-al="lesson"/); assert.match(U.tabs(), /class="tab dot" type="button" role="tab" data-tab="people"/);
   U.setTab('guide'); dev.act('help:spire'); const g = text(dev.panel()); assert.match(g, /Find a Spire: a five-sided tile/); assert.match(g, /You hold 1 of 12 Spires, and 1 lesson is waiting/); assert.match(dev.panel(), /data-act="tab:people"/);
   dev.act('help:spire'); assert.doesNotMatch(text(dev.panel()), /five-sided tile\. There are 12/, 'a topic closes again');
-  // the icon's button goes to the People tab, where a tap on a name teaches them
+  // the People tab has the lesson card: tap a name, then Teach
   U.pick('lesson'); assert.match(U.alertBox().html, /A Spire can teach someone: pick who studies it/); dev.act('tab:people'); assert.equal(U.tab(), 'people');
-  const plain = S.people.find(p => !p.iq); assert.match(dev.panel(), new RegExp('data-act="teach:' + plain.id + '"')); dev.act('teach:' + plain.id);
+  const plain = S.people.find(p => !p.iq); assert.match(dev.panel(), new RegExp('data-act="les:pick:' + plain.id + '"')); dev.act('les:pick:' + plain.id); assert.match(dev.panel(), /data-act="les:go"/); dev.act('les:go');
   assert.equal(plain.iq, 2, 'one lesson makes anyone Spire-taught'); U.tick(); assert.ok(!U.alerts().some(x => x.k === 'lesson')); assert.equal(U.icons(), ''); dev.act('noop'); assert.doesNotMatch(U.tabs(), /class="tab dot"/);
 });
