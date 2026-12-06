@@ -298,6 +298,32 @@ body[data-view=fight] .feed{display:none}   /* a fight gets the screen: the mess
 @media (min-width:860px){.hud .clock,.hud .goal{flex:0 1 auto}}
 .sheet .drawer{gap:8px}
 /* ==== UI CSS (end) ==== */
+/* ==== POL CSS (start) ==== */
+/* the polish pass: supply chips that show their whole line, the Spire lesson card, softer buttons */
+.hud .chip{grid-template-columns:minmax(0,1fr);padding:2px 6px 3px}
+.hud .chip .lbl{font-size:9px;line-height:1.2}
+.hud .chip b{line-height:1.15}
+.hud .chip small{display:block;font-size:9.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .clock{cursor:pointer}
+button.act{border-radius:9px;transition:border-color .12s,background .12s,transform .06s}
+button.act:not(:disabled):active{transform:translateY(1px)}
+button.act:disabled{opacity:.55}
+.prow{border-radius:0 8px 8px 0}
+.lesson{margin-bottom:12px;padding:10px 10px 8px;border:1px solid #7fc4e8;border-radius:12px;background:linear-gradient(rgba(127,196,232,.1),rgba(127,196,232,.03));box-shadow:0 0 0 1px rgba(127,196,232,.12),0 0 18px rgba(127,196,232,.1)}
+.lesson>.meta{color:#9fd6f2}
+.lesson p{margin:4px 0 8px}
+.lrows{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.lrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(20,17,13,.7);color:var(--paper);font:inherit;text-align:left;cursor:pointer}
+.lrow:hover{border-color:#7fc4e8}
+.lrow.on{border-color:#7fc4e8;background:rgba(127,196,232,.16)}
+.lrow:disabled{opacity:.5;cursor:default}
+.lrow i{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:1.5px solid #16110c;box-shadow:0 0 0 1px rgba(232,220,194,.35)}
+.lrow span{flex:1 1 auto;min-width:0}
+.lrow b{font-size:15px}
+.lrow u{margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(127,196,232,.22);color:#bfe6fa;font-size:10px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.lrow small{display:block;color:var(--paper-dim);font-size:11.5px;line-height:1.3}
+.lrow em{flex:0 0 auto;font-style:normal;font-size:13px;color:#9fd6f2}
+/* ==== POL CSS (end) ==== */
 </style>
 
 </head>
@@ -496,7 +522,7 @@ const BIOME={
   frost:{name:"Ash Frost", col:[178,172,160],claim:CFG.claim.frost,desc:"Pole ice under a crust of soot. Food grows badly here."},
   spire:{name:"Spire",     col:[156,116,70], claim:CFG.claim.spire,desc:"One of the twelve old towers. The whole world is stitched around them, which is why their tiles have five sides instead of six. Claiming one turns up a big cache and a stranger who joins you."}
 };
-function genBiomes(){const WD=WORLDS[Math.min(WORLD,WORLDS.length-1)];
+function genBiomes(){const WD=WORLDS[Math.min(WORLD,WORLDS.length-1)],TN=polTint(WD);
 T.forEach((t,i)=>{
   const p=t.c,e=fbm(p,1.9,11.3),m=fbm(p,2.6,37.1),r=fbm(p,3.4,71.9);
   let b;
@@ -507,7 +533,7 @@ T.forEach((t,i)=>{
   else if(r>.16)b="ruins";
   else if(m>.08)b="woods";
   else b="ash";
-  t.b=b;const j=(h3(i,7,3)-.5)*14;t.base=BIOME[b].col.map((v,q)=>Math.min(255,(v+j)*WD.tint[q]));
+  t.b=b;const j=(h3(i,7,3)-.5)*14;t.base=BIOME[b].col.map((v,q)=>Math.min(255,(v+j)*TN[q]));
   t.coast=false;
 });
 T.forEach(t=>{if(t.b!=="sea")t.coast=t.n.some(j=>T[j].b==="sea")})}
@@ -621,8 +647,7 @@ function labHTML(){const r=S.rs,rate=E.rsRate||0;
 function smartHTML(inRs){const sm=S.people.filter(p=>smartOf(p)>0).sort((a,b)=>smartOf(b)-smartOf(a)),left=(S.k.lessons|0)-(S.k.taught|0);
   let h="<p>Research: <b>"+(E.rsRate||0).toFixed(1)+" a second</b> from "+(sm.length?sm.map(p=>p.name+" ("+IQNAME[smartOf(p)]+")").join(", "):"nobody")+(E.labBoost?", +"+Math.round(E.labBoost*100)+"% from labs":"")+". "+(S.rs?"Working on "+BP[S.rs.id].name+".":"Nothing being researched.")+"</p>";
   if(left>0&&inRs)h+='<p><b>A Spire can teach someone.</b></p><div class="acts">'+btn("tab:people","Choose who","In the People tab",null,"")+"</div>";
-  else if(left>0)h+="<p><b>A Spire can teach someone"+(left>1?" ("+left+" lessons waiting)":"")+".</b> Pick who studies it: they come back smarter, with a bigger head, and research faster.</p><div class=\"acts\">"+
-    S.people.slice().sort((a,b)=>smartOf(b)-smartOf(a)).map(p=>btn("teach:"+p.id,p.name,IQNAME[smartOf(p)]+" \u2192 "+IQNAME[Math.min(5,Math.max(1,smartOf(p))+1)],null,"")).join("")+"</div>";
+  else if(left>0)h+=lessonHTML();
   return h}
 function researchHTML(){return'<div class="tile-h">Blueprints</div>'+smartHTML(true)+labHTML()}
 const deg=v=>String(Math.round(v)).replace("-","\u2212")+"\u00b0C";
@@ -758,7 +783,7 @@ function refreshSeen(){let s=ring(S.owned,2);const tw=Object.keys(S.bld).filter(
 const spKey=i=>(S.world|0)+":"+i;
 function spireGift(i,quiet){const g=Array.isArray(S.k.spg)?S.k.spg:(S.k.spg=[]);if(!T[i]||!T[i].pent||g.includes(spKey(i)))return false;g.push(spKey(i));
   S.res.scrap+=120;S.pop++;S.k.lessons=(S.k.lessons|0)+1;
-  if(!quiet){say("The Spire can teach one of your people: open People to choose who. Its cache held 120 scrap, and the stranger guarding it joins you.");toast("The Spire can teach someone: open People")}return true}
+  if(!quiet){say("The Spire can teach one of your people: tap the flashing Spire icon under the map, or the glowing Spire, to choose who. Its cache held 120 scrap, and the stranger guarding it joins you.");toast("The Spire can teach someone: tap the flashing Spire icon")}return true}
 // Saves from before this fix: a Spire a squad had cleared never gave its gift. Give what is owed, once.
 function spireFix(){const own=[...S.owned].filter(i=>T[i]&&T[i].pent);
   if(!Array.isArray(S.k.spg))S.k.spg=own.slice(0,Math.min(own.length,S.k.lessons|0)).map(spKey);
@@ -865,7 +890,7 @@ function glyph(type,x,y,s,a){
 
 const PX=new Float32Array(CORNERS.length),PY=new Float32Array(CORNERS.length),PZ=new Float32Array(CORNERS.length);
 function draw(now){
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);polSky(now);
   const cx=W/2,cy=H/2,r=radius();
   // which planet: home, or the world the expedition is on (same 642-tile geometry, its own land and state)
   const AW=VIEW==="away"&&!!S.x,TT=AW?awayTiles(S.x.w):T,XWD=AW?xw(S.x.w):null,SEEN=AW?{has:()=>true}:S.seen,OWN=AW?{has:i=>!!XWD.charted[i]}:S.owned,
@@ -921,6 +946,7 @@ function draw(now){
     if(cp>.8){ctx.fillStyle="rgba(255,236,200,"+((cp-.8)*5).toFixed(2)+")";ctx.fillRect(0,0,W,H)}}
   // selection
   if(sel>=0&&selOrb<0){const t=T[sel],z=dot([R[6],R[7],R[8]],t.c);if(z>.02){ctx.strokeStyle="#e8dcc2";ctx.lineWidth=Math.max(2,2.4*DPR);ctx.setLineDash([4*DPR,3*DPR]);ctx.beginPath();const k=t.k;ctx.moveTo(PX[k[0]],PY[k[0]]);for(let m=1;m<k.length;m++)ctx.lineTo(PX[k[m]],PY[k[m]]);ctx.closePath();ctx.stroke();ctx.setLineDash([])}}
+  polGlobe(now,cx,cy,r);
 }
 
 // ---------------------------------------------------------------- orbit: a dead station and satellites circling the world
@@ -1138,7 +1164,7 @@ function alertList(){if(!S||!S.h||S.h.crack)return[];const L=[],I=S.h.insp,a=S.h
   if(S.x&&S.x.enc&&!FIGHT){const D=SPACE_FOES[S.x.enc.k];L.push({k:"enc",ic:"ship",n:-1,hot:2,t:D.title+(D.plural?" are":" is")+" alongside the ship",b:[["sfight","Fight it out"],["squick","Quick fight"]]})}
   if(republicHere()&&I.phase==="warn"){const n=Math.max(0,Math.ceil(inspTimes().at(I.i)-a));L.push({k:"insp",ic:"eye",n,hot:1,t:"Inspectors land in "+n+" s",b:[["hide","Hide everything"+(siloDone("floor")||S.h.sealed?"":" ("+HV.hideCost+" scrap)")]]})}
   if(republicHere()&&S.h.quota.due){const n=Math.max(0,Math.ceil(S.h.quota.deadline-a));L.push({k:"quota",ic:"crate",n,hot:1,t:"Quota due: "+S.h.quota.amount+" scrap in "+n+" s",b:[["quota","Send it"]]})}
-  {const les=(S.k.lessons|0)-(S.k.taught|0);if(les>0&&!FIGHT)L.push({k:"lesson",ic:"spire",n:-1,hot:0,t:"A Spire can teach someone"+(les>1?" ("+les+" lessons waiting)":"")+": pick who studies it",b:[["tab:people","Choose who"]]})}
+  {const les=(S.k.lessons|0)-(S.k.taught|0);if(les>0&&!FIGHT)L.push({k:"lesson",ic:"spire",n:-1,hot:1,t:"A Spire can teach someone"+(les>1?" ("+les+" lessons waiting)":"")+": pick who studies it",b:[["les:show","Choose who"]]})}polAlerts(L);
   if(S.h.detained){const n=Math.ceil(S.h.detained.left);L.push({k:"held",ic:"bars",n,hot:1,t:S.h.detained.person.name+" is held for questioning ("+n+" s)",b:[["release","Pay "+HV.releaseCost+" scrap to release"]]})}
   return L}
 function alertText(){const L=alertList();return L.length?{t:L[0].t,b:L[0].b}:null}
@@ -1184,7 +1210,7 @@ function tickCrack(dt){const c=S.h.crack;if(!c)return;c.t+=dt;if(c.t>=HV.crackSe
 function completeJump(){const c=S.h.crack,from=worldName().replace(/^the /,"The "),dest=arkDest(),dk=S.k.diff,keep={unl:S.unl,gear:S.gear,tele:S.k.tele,design:S.k.design,
     codex:S.codex,nextPid:S.k.nextPid,world:S.world+1,goal:0};
   keep.codex.worlds.push(from);if(!keep.codex.items.includes("Builder Resonance Map"))keep.codex.items.push("Builder Resonance Map");
-  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);S.unl=keep.unl;S.gear=keep.gear;S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;
+  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;
   S.people=c.carry.people.concat([]);S.pop=S.people.length+HV.arrivalLocals;for(const k in c.carry.pallets)S.res[k]+=c.carry.pallets[k]*HV.hold.pallet;
   for(let i=0;i<T.length;i++)if(T[i].pent)S.seen.add(i);   // the resonance map shows every Spire on the new world
   S.log=["Landed on "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you."];reconcile();E=econ();R=faceR(T[START].c);sel=START;focus=null;
@@ -3283,6 +3309,7 @@ const UI_ICON={
   eye:uiSvg('<path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/>'),   // inspectors
   crate:uiSvg('<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'),   // the quota
   bars:uiSvg('<rect x="4" y="4" width="16" height="16" rx="1.500"/><path d="M9.300 4v16M14.700 4v16"/>'),   // someone is held
+  wrench:uiSvg('<path d="M14.5 5.500a4 4 0 0 0-5.300 5.300L3.500 16.500l2.500 2.500 5.700-5.700a4 4 0 0 0 5.300-5.300l-2.600 2.600-2.200-.6-.6-2.200z"/>'),   // something to repair
   spire:uiSvg('<path d="M12 2.500l2.600 15h-5.200zM7 21h10M9.400 17.500h5.200"/><circle class="f" cx="12" cy="9.500" r="1.300"/>')};   // a Spire has a lesson to give
 const uiAlN=n=>n<0?"":n>=100?Math.ceil(n/60)+"m":n+"s";
 function uiAlerts(L){const U=ui_(),box=uiEl("evicons"),ab=uiEl("alert");if(!box||!ab)return;
@@ -3482,7 +3509,7 @@ const HELP=[
   ["spire","Teach someone at a Spire",()=>{const sp=[...S.owned].filter(i=>T[i].pent).length,les=(S.k.lessons|0)-(S.k.taught|0);
     return"<ol><li><b>Find a Spire:</b> a five-sided tile. There are 12 on each world.</li>"+
       "<li><b>Take it.</b> Take tiles toward it until one of yours touches it, then tap the Spire and <b>Send a squad</b>. Clear every threat there and it is yours: you get 120 scrap, the stranger guarding it joins you, and the Spire holds <b>one lesson</b>.</li>"+
-      "<li><b>Pick who studies it.</b> Open the <b>People</b> tab. At the top it says <i>A Spire can teach someone</i>, with a button for each person. Tap one.</li>"+
+      "<li><b>Pick who studies it.</b> A blue <b>Spire lesson</b> card opens on top of the <b>Here</b> tab (and the People tab), the Spire glows on the planet, and a Spire icon flashes in the events bar: tap it to be taken there. Tap a name on the card, then <b>Teach</b>. The card says what each person would gain, and marks the best pick.</li>"+
       "<li><b>They come back smarter</b>, with a bigger head: they research faster, and harder blueprints open up.</li></ol>"+
       "<p>Each Spire teaches once. One lesson makes anyone Spire-taught (1 research a second, and advanced blueprints). More lessons on the same person give 1.8, then 2.8, then 4 a second, and the second one opens Builder blueprints.</p>"+
       "<p>You hold "+sp+" of 12 Spires"+(les>0?", and <b>"+les+" lesson"+(les>1?"s are":" is")+" waiting</b>.":".")+"</p>"+(les>0?'<div class="acts">'+btn("tab:people","Choose who","Open the People tab",null,"primary")+"</div>":"")}],
@@ -3514,6 +3541,7 @@ function menuHTML(){const U=ui_(),d=S.k.diff&&DIFF[S.k.diff]?S.k.diff:"normal",l
     segHTML("Sound","opt:sfx",lv,U.sfx,mute?"This browser has no sound.":"Taps, building, alarms and fights.")+
     segHTML("Music","opt:mus",lv,U.mus,"A slow piece made as it plays. It thins out at night and tightens during a raid.")+
     segHTML("Difficulty","opt:diff",Object.keys(DIFF).map(k=>[k,DIFF[k].name]),d,DIFF[d].what+" You can change it at any time.")+
+    segHTML("Speed","opt:spd",[[0,"Pause"],[1,"1×"],[2,"2×"],[3,"3×"]],SPD,"How fast the colony's clock runs. Fights are never sped up. Tapping the day in the top bar changes it too.")+
     segHTML("Tutorial","opt:tut",[[1,"Show"],[0,"Hide"]],S.k.tut?1:0,"Six short steps at the top of the Here tab.")+
     '<div class="opt"><span>This world</span>'+(U.newWorld?'<p>Start over on a fresh world? This one is lost.</p><div class="acts">'+btn("menu:newyes","Start over","A new world, day 1",null,"warn")+btn("menu:newno","Keep playing","",null,"")+"</div>":
       '<div class="acts">'+btn("menu:new","Start a new world","Now: day "+day()+" · "+S.pop+" people · "+S.owned.size+" tiles",null,"")+"</div>")+"</div>"+
@@ -3523,6 +3551,7 @@ function menuAct(a){const U=ui_(),[k,x,y]=a.split(":");
   if(k==="help"){U.help=U.help===x?"":x;dirty=true;return}
   if(k==="tut"){if(x==="ok"){const i=tutStep();if(i>=0&&TUT[i].got)tutMark(TUT[i].got)}else if(x==="skip"){S.k.tut=0;uiFeed("Tutorial put away. The Menu tab brings it back, and the Guide tab has how things work.","note")}dirty=true;return}
   if(k==="opt"){
+    if(x==="spd"){spdSet(y|0);return}
     if(x==="sfx"||x==="mus"){U[x]=Math.max(0,Math.min(3,y|0));uiSave();sndOn();if(x==="sfx")sfx("ev")}
     else if(x==="diff"&&DIFF[y]){if(y==="normal")delete S.k.diff;else S.k.diff=y;uiFeed("Difficulty: "+DIFF[y].name+". "+DIFF[y].what,"note");save()}
     else if(x==="tut"){S.k.tut=y==="1"?1:0;if(S.k.tut){S.k.tf=0;uiTabSet("here")}}
@@ -3608,7 +3637,9 @@ function arkStationArt(L,now,lit){if(!S.h.secret||!S.orb||!Object.values(S.orb.m
 function arkDest(){const home=atlParse(LIB.home),cur=S.k&&S.k.gal?S.k.gal.f:home?home.f:0,sp=S.h&&S.h.crack?S.h.crack.spire:0,r=libRng(libHash("ark|"+cur+"|"+sp+"|"+S.world));
   const a={i:Math.floor(r()*41)-20,j:Math.floor(r()*41)-20,f:cur+1+Math.floor(r()*9),w:LIB.walls[Math.floor(r()*LIB.walls.length)],s:1+Math.floor(r()*5),b:1+Math.floor(r()*32)};
   const at=atlStr(a),C=chartSystem(at),ws=C?C.worlds:[],w=ws.find(x=>x.kind!=="giant"&&(x.size|0)>=2)||ws.find(x=>x.kind!=="giant")||ws[0];
-  return{f:a.f,at,name:C&&C.galaxy?C.galaxy.name:"a far galaxy",star:C?C.star.name:"",world:w&&w.name?w.name:"New Landing",tint:w&&Array.isArray(w.tint)&&w.tint.length===3?w.tint:[1,1,1]}}
+  return{f:a.f,at,name:C&&C.galaxy?C.galaxy.name:"a far galaxy",star:C?C.star.name:"",world:w&&w.name?w.name:"New Landing",tint:arkTint(w)}}
+// the landing world's colour cast, from its colour in the atlas (so a sulfur world looks like one from the ground)
+function arkTint(w){const c=w&&Array.isArray(w.col)&&w.col.length===3?w.col:null;if(!c)return[1,1,1];const m=(c[0]+c[1]+c[2])/3||1;return c.map(v=>Math.round(Math.max(.7,Math.min(1.3,.55+.45*v/m))*100)/100)}
 const worldName=()=>S&&S.k&&S.k.gal&&S.k.gal.world?S.k.gal.world:WORLDS[Math.min(S.world,WORLDS.length-1)].name;
 const worldTint=()=>S&&S.k&&S.k.gal&&Array.isArray(S.k.gal.tint)?S.k.gal.tint:WORLDS[Math.min(S.world,WORLDS.length-1)].tint;
 // landing there: the atlas opens on the new galaxy, and there's nothing that ends it
@@ -3625,8 +3656,78 @@ function ARKDEV(){return{of:()=>arkOf(),why:()=>arkWhy(arkNext()),send:()=>{arkS
   dest:()=>arkDest(),name:()=>worldName(),html:y=>arkHTML(!!y),away:()=>raidAway(),at:c=>raidAt(c),place:c=>raidPlace(c),hit:c=>raidHitAway(c),pAt:c=>raidPAt(c),
   stars:()=>{arkStars();return ATL.open},goalDone:()=>arkGoalDone(),pre:()=>preflight(),nextIn:()=>raidNextIn(),says:()=>{const c=S.raid.cur;raidSays(c,{i:c.i,from:c.from},c.left)}}}
 // ==== ARK (end) ====
+// ==== POL (start) ====
+// A polish pass. (1) Teaching at a Spire is hard to miss: a lesson card on top of the Here tab and the People tab with
+// everyone on it and what each would gain, a pick-then-confirm, a flashing icon in the events bar that brings you to it,
+// and held Spires that glow on the globe while a lesson waits. (2) Looks: a deeper sky, a rounder globe (shaded limb, a
+// sunlit rim), rock instead of black round the bunker and the tile maps, and a new world tinted as its atlas says.
+// (3) Play: the colony's clock can be paused or run at 2x or 3x (fights never are), and one button repairs everything
+// raids have wrecked. Nothing here is saved with the game.
+const lesLeft=()=>S&&S.k?Math.max(0,(S.k.lessons|0)-(S.k.taught|0)):0;
+let LESP=null,LESO=false,SPD=1;
+// what a lesson would do for someone: from, to, research gained, and whether it opens harder blueprints
+function lesGain(p){const a=smartOf(p),b=Math.min(5,Math.max(1,a)+1),top=smartMax();return{a,b,d:Math.round((IQRATE[b]-IQRATE[a])*10)/10,opens:b>top&&b<=3?(b>=3?"Builder":"advanced"):"",max:(p.iq|0)>=5}}
+function lesOrder(){return S.people.map(p=>({p,g:lesGain(p)})).sort((x,y)=>(y.g.opens?1:0)-(x.g.opens?1:0)||y.g.d-x.g.d||smartOf(y.p)-smartOf(x.p))}
+// short (a line and a button) on the Here tab until it is opened or a Spire of yours is the tile in hand; whole on People
+function lessonHTML(short){const n=lesLeft();if(!n||!S.people.length){LESO=false;return""}
+  if(short&&!LESO&&!(sel>=0&&selOrb<0&&T[sel]&&T[sel].pent&&S.owned.has(sel)))return'<div class="lesson"><div class="meta">Spire lesson'+(n>1?" · "+n+" waiting":"")+'</div><p><b>A Spire can teach someone.</b> They come back smarter and research faster.</p><div class="acts">'+btn("les:open","Choose who studies","See what each person would gain",null,"primary")+"</div></div>";
+  const L=lesOrder(),pick=L.find(x=>x.p.id===LESP&&!x.g.max);if(!pick)LESP=null;
+  let h='<div class="lesson"><div class="meta">Spire lesson'+(n>1?" · "+n+" waiting":"")+'</div><p><b>A Spire can teach someone.</b> Pick who studies it. They come back smarter, with a bigger head, and research faster. Each Spire teaches once.</p><div class="lrows">';
+  L.forEach((x,k)=>{const p=x.p,g=x.g,on=p.id===LESP;
+    h+='<button type="button" class="lrow'+(on?" on":"")+'" data-act="les:pick:'+p.id+'" aria-pressed="'+on+'"'+(g.max?" disabled":"")+'><i style="background:'+lookOf(p).col+'"></i><span><b>'+p.name+"</b>"+(k===0&&!g.max?"<u>best pick</u>":"")+
+      "<small>"+IQNAME[g.a]+(g.max?" · can learn no more":" → "+IQNAME[g.b])+"</small></span><em>"+(g.max?"":"+"+g.d.toFixed(1)+"/s")+"</em></button>"});
+  h+="</div>";
+  if(pick)h+='<div class="acts">'+btn("les:go","Teach "+pick.p.name,IQNAME[pick.g.a]+" → "+IQNAME[pick.g.b]+" · research +"+pick.g.d.toFixed(1)+" a second"+(pick.g.opens?" · opens "+pick.g.opens+" blueprints":""),null,"primary")+btn("les:no","Not yet","",null,"")+"</div>";
+  else h+='<p class="meta">Tap a name to choose.</p>';
+  return h+"</div>"}
+// bring the player to it: the planet, a Spire of theirs, and the Here tab with the card on top
+function lesShow(){LESP=null;LESO=true;if(VIEW==="fight")return;if(VIEW==="map"&&S.exp){uiTabSet("people");return}
+  const sp=[...S.owned].find(i=>T[i].pent);if(VIEW!=="surface")setView("surface");if(sp!==undefined){sel=sp;selOrb=-1;focus=sp;DEFP=-1}uiTabSet("here");ui_().poke=uiNow();dirty=true}
+function lesGo(){const p=S.people.find(q=>q.id===LESP);if(!p||!lesLeft())return;const g=lesGain(p);if(g.max)return;teach(p.id);LESP=null;
+  toast(p.name+" studied the Spire: "+IQNAME[g.b]+", research +"+g.d.toFixed(1)+" a second."+(g.opens?" "+(g.opens==="Builder"?"Builder":"Advanced")+" blueprints are open.":""));if(typeof sfx==="function")sfx("ev");E=econ();dirty=true;save()}
+// ---- everything raids have wrecked, wherever it is, and one button to repair it
+function polWrecks(){const L=[];if(!S)return L;
+  if(S.raid&&S.raid.dmg)for(const k in S.raid.dmg){const i=+k;if(S.raid.dmg[k]&&S.bld[i])L.push({cost:repairCostOf(i),ok:c=>afford(c),fix:()=>defRepair(i)})}
+  if(S.orb&&S.orb.dmg)for(const k in S.orb.dmg){const sl=+k,m=S.orb.mods[sl];if(S.orb.dmg[k]&&m)L.push({cost:orbFixCost(m),ok:c=>matAfford(c),fix:()=>orbFix(sl)})}
+  if(S.cbs)for(const i of cbList()){const cb=cbAt(i);for(const k of cb.order){const cell=cb.ug[k];if(cell&&cell.room&&cell.wreck)L.push({cost:cbFixCost(cell.room),ok:c=>afford(c),fix:()=>{pay(cbFixCost(cell.room));delete cell.wreck}})}}
+  return L}
+function polFixAll(){let n=0;for(const w of polWrecks()){if(!w.ok(w.cost))continue;w.fix();n++}if(n){say("Repaired "+n+" wrecked "+(n>1?"things":"thing")+".");E=econ();dirty=true;save()}return n}
+// more things going on right now, for the events bar: wrecks to repair
+function polAlerts(L){const Wk=polWrecks();if(Wk.length&&!FIGHT){const sc=Wk.reduce((a,w)=>a+(w.cost.scrap||0),0);
+    L.push({k:"fix",ic:"wrench",n:-1,hot:0,t:Wk.length+" "+(Wk.length>1?"things":"thing")+" wrecked by raids",b:[["pol:fixall","Repair all ("+sc+" scrap)"]]})}}
+// ---- the colony's clock: paused, or 1x to 3x. Fights and walking a map are never sped up.
+function spdSet(v){v=[0,1,2,3].includes(v)?v:1;if(v===SPD)return;SPD=v;uiFeed(SPD?"The clock runs at "+SPD+"×.":"Paused. The colony waits; tap the day in the top bar to go on.","note");dirty=true}
+const spdTag=()=>SPD===1?"":'<b class="hot">'+(SPD?SPD+"×":"Paused")+"</b> · ";
+function polAct(a){if(a==="les:show")lesShow();else if(a==="les:open"){LESO=true;dirty=true}else if(a.startsWith("les:pick:")){const id=+a.slice(9);LESP=LESP===id?null:id;dirty=true}else if(a==="les:go")lesGo();else if(a==="les:no"){LESP=null;LESO=false;dirty=true}
+  else if(a==="pol:fixall")polFixAll()}
+// ---- looks
+function polTint(WD){try{if(S&&S.k&&S.k.gal&&Array.isArray(S.k.gal.tint)&&S.k.gal.tint.length===3)return S.k.gal.tint}catch(e){}return WD.tint}   // (S may not exist yet when the first world is made)
+// the sky behind the planet: two faint clouds of colour, a band of dust, and a few bright stars that glint
+function polSky(now){const m=Math.max(W,H);
+  for(const[x,y,rr,c]of[[.16,.2,.62,"150,84,46"],[.88,.82,.55,"52,78,128"],[.7,.12,.38,"110,60,110"]]){const g=ctx.createRadialGradient(W*x,H*y,0,W*x,H*y,m*rr);g.addColorStop(0,"rgba("+c+",.13)");g.addColorStop(1,"rgba("+c+",0)");ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  for(let i=0;i<70;i++){const u=h3(i,5,31),v=h3(i,6,31),x=W*u,y=H*(.5+(u-.5)*.55+(v-.5)*.22),a=.1+.22*h3(i,7,31);ctx.fillStyle="rgba(232,220,194,"+a.toFixed(2)+")";ctx.fillRect(x,y,DPR,DPR)}
+  for(let i=0;i<7;i++){const x=W*h3(i,8,33),y=H*h3(i,9,33),tw=reduced?.7:.55+.45*Math.sin(now/700+i*1.9),s=(2.2+2.2*h3(i,10,33))*DPR*tw;ctx.strokeStyle="rgba(255,240,214,"+(.35+.4*tw).toFixed(2)+")";ctx.lineWidth=Math.max(1,DPR*.8);
+    ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);ctx.stroke()}}
+// over the finished globe: a darker limb so it reads as a ball, a lit rim on the sun's side, and held Spires glowing
+// while a lesson waits
+function polGlobe(now,cx,cy,r){const g=ctx.createRadialGradient(cx,cy,r*.5,cx,cy,r);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.82,"rgba(6,4,3,.1)");g.addColorStop(1,"rgba(6,4,3,.36)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,6.2832);ctx.fill();
+  const s=applyM(R,sunAt(S.t)),k=Math.hypot(s[0],s[1]);if(k>.15){const a0=Math.atan2(-s[1],s[0]);ctx.lineCap="round";
+    for(let q=0;q<5;q++){const sp=1.15-q*.2;ctx.strokeStyle="rgba(255,222,164,"+(.07*k).toFixed(3)+")";ctx.lineWidth=Math.max(1.5,r*.012);ctx.beginPath();ctx.arc(cx,cy,r*.994,a0-sp,a0+sp);ctx.stroke()}ctx.lineCap="butt"}
+  if(VIEW!=="surface"||!lesLeft()||S.h.crack)return;const t=reduced?0:now/1000,tr=r*.079;
+  for(const i of S.owned){if(!T[i].pent)continue;const p=applyM(R,T[i].c);if(p[2]<.05)continue;const x=cx+p[0]*r,y=cy-p[1]*r,sc=.5+.5*p[2];
+    const bx=x+p[0]*r*.22,by=y-p[1]*r*.22-r*.06*p[2],lg=ctx.createLinearGradient(x,y,bx,by);lg.addColorStop(0,"rgba(150,220,255,.75)");lg.addColorStop(1,"rgba(150,220,255,0)");
+    ctx.strokeStyle=lg;ctx.lineWidth=Math.max(2,tr*.3*sc);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();ctx.lineCap="butt";
+    for(let q=0;q<2;q++){const ph=reduced?.35+q*.3:((t*.6+q*.5)%1);ctx.strokeStyle="rgba(150,220,255,"+(.85*(1-ph)).toFixed(2)+")";ctx.lineWidth=Math.max(1.5,2*DPR);ctx.beginPath();ctx.ellipse(x,y,tr*(.8+1.9*ph)*sc,tr*(.8+1.9*ph)*sc*(.35+.65*p[2]),0,0,6.2832);ctx.stroke()}}}
+// rock, not black, wherever the bunker's cutaway or a tile map doesn't reach
+function polRock(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1b1612");g.addColorStop(1,"#0b0907");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(120,100,80,.08)";ctx.lineWidth=Math.max(1,DPR);for(let q=0;q<9;q++){const y=H*(.12+q*.105);ctx.beginPath();ctx.moveTo(0,y+Math.sin(q*2.1)*6*DPR);ctx.bezierCurveTo(W*.3,y-8*DPR,W*.7,y+10*DPR,W,y+Math.cos(q*1.7)*6*DPR);ctx.stroke()}}
+function polVoid(){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,"#1c1713");g.addColorStop(1,"#080605");ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+(()=>{const c=uiEl("clock");if(c&&c.addEventListener){c.addEventListener("click",()=>spdSet(SPD===0?1:SPD>=3?1:SPD+1));if(c.setAttribute){c.setAttribute("role","button");c.setAttribute("tabindex","0");c.setAttribute("title","Tap to change how fast the clock runs")}}})();
+function POLDEV(){return{left:()=>lesLeft(),gain:id=>lesGain(S.people.find(p=>p.id===id)),order:()=>lesOrder().map(x=>x.p.id),html:()=>lessonHTML(),pick:()=>LESP,act:a=>{polAct(a);renderPanel()},
+  wrecks:()=>polWrecks().map(w=>w.cost),fixAll:()=>polFixAll(),alerts:()=>{const L=[];polAlerts(L);return L},spd:v=>{if(v!==undefined)spdSet(v);return SPD},tag:()=>spdTag(),tint:()=>polTint({tint:[1,1,1]})}}
+// ==== POL (end) ====
 function drawBelow(now){
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);polRock();
   // zoom and move around (the ZOOM block): laid out Z.rz times its zoom-1 size, stretched by Z.k, moved by Z.ox and Z.oy
   const sk1=Math.max(54*DPR,H*.13),pb1=24*DPR,cw1=W/COLS,ch1=Math.min(cw1*.8,Math.max(28*DPR,(H-sk1-pb1)/ROWS)),Z=cutFrame(CUTZ.below,sk1+ROWS*ch1+pb1),W0=W;
   const skyH=sk1*Z.rz,padB=pb1*Z.rz,cw=cw1*Z.rz,ch=ch1*Z.rz,gy=skyH;GR={cw,ch,gy,k:Z.k,ox:Z.ox,oy:Z.oy,vr:Math.min(W0*Z.rz,(Z.ox+W0-(CUTZ.below.z>1?52*DPR:0))/Z.k),maxScroll:0};
@@ -3947,7 +4048,7 @@ function poiIcon(p,x,y,cs,done,now,ix){const s=cs*.3,ink="#16110c";
   else if(p.type==="ruin"){ctx.fillStyle="#8d846f";ctx.fillRect(-s*.85,-s*1.1,s*1.7,s*2.2);ctx.strokeRect(-s*.85,-s*1.1,s*1.7,s*2.2);ctx.strokeStyle="#f0a43a";ctx.lineWidth=Math.max(1,cs*.06);ctx.beginPath();ctx.arc(0,-s*.25,s*.42,0,6.2832);ctx.moveTo(0,s*.17);ctx.lineTo(0,s*.8);ctx.moveTo(-s*.4,s*.5);ctx.lineTo(s*.4,s*.5);ctx.stroke()}
   ctx.restore()}
 function drawMap(now){
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#0c0a08";ctx.fillRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);polVoid();
   const e=S.exp,i=e.i,M=xGen(i),ms=xMS(i),t=xTile(i),deep=e.cave?(e.cave.kind&&PLACES[e.cave.kind]?"place:"+e.cave.kind+(e.cave.fl?"@"+e.cave.fl:""):"cave"):e.sea?"kelp":"",b=deep||t.b;
   const avH=H-24*DPR,MWd=mw(M),MHd=mh(M),cs=Math.floor(Math.min(W/Math.min(MWd,MW),avH/Math.min(MHd,MH))),[ox,oy]=mapCam(M,e,cs,avH,now);GM={cs,ox,oy,w:MWd,h:MHd};
   // caves and seabeds have no day or night; their floor takes its own colour
@@ -7395,7 +7496,7 @@ function renderPanel(){
   if(core!==lastCore){if(lastCore!==null){U.tab="";if(VIEW==="map")showPeople=false}lastCore=core}
   const tab=VIEW==="fight"?"here":uiTab(),subj=core+"|"+tab;
   if(subj!==lastSubject){lastSubject=subj;const d=$("drawer");if(d)d.scrollTop=0;uiSubject()}
-  p.innerHTML=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML():"")+panelHTML();updateButtons();uiTabsDraw();
+  p.innerHTML=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();updateButtons();uiTabsDraw();
   if(f){const again=p.querySelector('[data-act="'+f+'"]');if(again)again.focus()}
   const g=GOALS[S.goal];
   $("goal").innerHTML=g?"<span>Goal: "+g.text+"</span><b>"+Math.min(g.p()[0],g.p()[1])+" / "+g.p()[1]+"</b>":"<span>"+arkGoalDone()+"</span><b>✓</b>";
@@ -7405,7 +7506,7 @@ function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
 function doAct(a){
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
-  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
+  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
   if(a==="play"){threatFight("play");return}if(a==="fauto"){if(FIGHT)PUP.hand(FIGHT.g,0,FIGHT.lvYou);dirty=true;return}if(a==="fquit"){fightGiveUp();return}
   if(a==="fw"){const ws=fightWeapons();S.fw=ws[(ws.indexOf(fightWeapon())+1)%ws.length];dirty=true;return}
   if(a==="fab"){if(CARD)CARD.abPick=!CARD.abPick;dirty=true;return}if(a.startsWith("fab:")){abToggle(a.slice(4));dirty=true;return}   // abilities
@@ -7441,13 +7542,13 @@ document.getElementById("people-chip").onclick=()=>{uiTabSet(showPeople&&!showRs
 function hud(){
   $("r-scrap").textContent=fmt(S.res.scrap);$("r-water").textContent=fmt(S.res.water);$("r-food").textContent=fmt(S.res.food);
   for(const[k,v]of[["scrap",E.sc],["water",E.wa],["food",E.fo]]){const el=$("d-"+k),have=S.res[k];
-    let txt=rate(v);if(v<0&&have>0){const s=have/-v;txt+=" · "+(s>=3600?Math.floor(s/3600)+"h":s>=60?Math.floor(s/60)+"m":Math.ceil(s)+"s")+" left"}else if(v<0)txt="empty";else if(have>=E.store-.5)txt="full · "+E.store;
+    let txt=rate(v);if(v<0&&have>0){const s=have/-v;txt+=" · "+(s>=3600?Math.floor(s/3600)+"h":s>=60?Math.floor(s/60)+"m":Math.ceil(s)+"s")}else if(v<0)txt="empty";else if(have>=E.store-.5)txt="full · "+E.store;
     el.textContent=txt;el.className=v<0?"neg":""}
   $("dive").hidden=!S.hatch||(VIEW!=="surface"&&VIEW!=="below");if(cutCam()){const cz=cutCam();$("z-out").hidden=$("home").hidden=cz.z<=1}$("sys").hidden=!sysOpen()||VIEW==="map"||VIEW==="below"||VIEW==="fight"||VIEW==="cave";if(VIEW==="station")$("sys").hidden=true;
   $("r-pop").textContent=S.pop+" / "+E.cap;matHud();
   const unstaffed=E.needStaff-E.st.size,dp=$("d-pop");dp.textContent=S.exp&&!S.exp.away?XC.squad+" out exploring":S.wounded>0?"squad resting":unstaffed>0?unstaffed+" job"+(unstaffed>1?"s":"")+" empty":
     S.x?S.x.crew.length+" on the expedition":E.idle>0?E.idle+" idle":"all working";if(S.cbs&&cbPeople()&&dp.textContent==="all working")dp.textContent="+"+cbPeople()+" in caves";if(orbCrew().length&&dp.textContent==="all working")dp.textContent="+"+orbCrew().length+" on the station";dp.className=unstaffed>0?"neg":"";
-  $("clock").innerHTML=(S.world?worldName()+" · ":"")+"Day <b>"+day()+"</b> · "+partOfDay()+(S.x?" · "+xShort():"")+(republicHere()&&S.h.secret?" · suspicion <b"+(S.h.susp>=50?' class="hot"':"")+">"+Math.round(S.h.susp)+"</b>":"");
+  $("clock").innerHTML=(S.world?worldName()+" · ":"")+spdTag()+"Day <b>"+day()+"</b> · "+partOfDay()+(S.x?" · "+xShort():"")+(republicHere()&&S.h.secret?" · suspicion <b"+(S.h.susp>=50?' class="hot"':"")+">"+Math.round(S.h.susp)+"</b>":"");
   const tl=VIEW==="map"&&S.exp?xThreatsLeft(S.exp.i):0;
   if(VIEW==="fight"&&FIGHT){const g=FIGHT.g,sig=g.wins.join()+g.f[0].ctl+g.f.map(f=>Object.keys(f.abU).join("")).join("|");if(sig!==lastFSig){lastFSig=sig;dirty=true}}
   $("legend").textContent=VIEW==="fight"&&FIGHT?(FIGHT.kind==="space"?"Space battle":FIGHT.kind==="raid"?"Defending "+(S.raid&&S.raid.cur?raidPlace(S.raid.cur):""):"Fight")+" · "+PUP.WPN[FIGHT.wk].name.toLowerCase()+" · pop them "+FIGHT.g.needs[0]+"× before they pop you "+FIGHT.g.needs[1]+"×":VIEW==="map"&&S.exp?(S.exp.cave?(S.exp.cave.kind&&PLACES[S.exp.cave.kind]?"Inside the "+PLACES[S.exp.cave.kind].name.toLowerCase()+" · ":"In the cave · "):S.exp.sea?"Under water · ":"")+(PATH.length?"Walking "+pathCost(PATH)+" steps · ":"")+(S.exp.sup>=0?S.exp.sup+" steps of "+(S.exp.away?"rations":"supplies"):S.exp.cave||S.exp.sea?"no supplies needed":S.exp.away?"Charted land":"Your land")+" · "+tl+" threat"+(tl===1?"":"s")+" left · "+Math.round(xExplored(S.exp.i)*100)+"% explored":
@@ -7478,7 +7579,7 @@ function guard(part,f){try{f()}catch(e){const m=part+": "+(e&&e.message||String(
   if(!BUGS.includes(m)){BUGS.push(m);if(BUGS.length>20)BUGS.shift();try{console.error(e)}catch(_){}try{toast("Something broke ("+m+"). The game kept going.")}catch(_){}}}}
 function frame(now){
   const gap=(now-last)/1000;last=now;
-  guard("step",()=>{if(gap>1)catchUp(gap);else{if(!S.h.crack)step(gap);if(!document.hidden)tickActive(gap);tickCrack(gap)}});
+  guard("step",()=>{if(gap>1)catchUp(gap);else{if(!S.h.crack&&SPD)step(gap*SPD);if(!document.hidden&&SPD)tickActive(gap*SPD);tickCrack(gap)}});
   guard("view",()=>{
     if(VIEW==="map"){stepT+=Math.min(gap,.5);while(stepT>.13){stepT-=.13;stepOnce()}}
     else if(VIEW==="station"){}else if(VIEW==="below"||VIEW==="stars"||VIEW==="cave"){}
@@ -7507,7 +7608,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,home:()=>T,selU:k=>{selU=k;dirty=true;renderPanel()},genMap,caveMap,
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},
