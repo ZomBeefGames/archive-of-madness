@@ -150,16 +150,22 @@ test('the whole first expedition: build, launch, fly, land, explore, fly home, u
   assert.doesNotMatch(dev.panel(), /New parts: [1-9]/, 'the kept ship needs no new parts');
 });
 
-test('Cinderfall and Glasswind are out of reach for any rocket', () => {
+test('Cinderfall and Glasswind are far out: a Roc ship falls short, a Spire Drive gets there', () => {
   const { dev } = boot();
-  const pad = readyBase(dev);
+  const pad = readyBase(dev), S = dev.S();
   dev.setView('surface'); dev.sel(pad);
   dev.act('xd:dest');
-  assert.equal(dev.S().k.dest, 'cinder');
-  assert.match(dev.panel(), /no rocket carries that much fuel/);
+  assert.equal(S.k.dest, 'cinder');
+  assert.match(dev.panel(), /Delta-v \d+ of 6800 m\/s to reach Cinderfall/);
+  assert.match(dev.panel(), /A Spire Drive \(research\) or the space elevator gets a ship this far/);
   assert.match(dev.panel(), /data-act="xlaunch" disabled/);
-  dev.act('xd:dest'); dev.act('xd:dest');
-  assert.equal(dev.S().k.dest, 'mire');
+  // the Spire Drive: researched once Mirewater's Spire marks are home, then it's an engine you can fit
+  S.codex.found.push('spire1'); S.bp.push('sdrive'); S.k.ship.engine = 'roc'; dev.act('xd:engine');
+  assert.equal(S.k.ship.engine, 'sdrive', 'the engine cycles round to the Spire Drive');
+  assert.doesNotMatch(dev.panel(), /✗ Delta-v/, 'it reaches Cinderfall');
+  dev.act('xd:dest'); assert.equal(S.k.dest, 'glass'); assert.doesNotMatch(dev.panel(), /✗ Delta-v/, 'and Glasswind');
+  dev.act('xd:dest');
+  assert.equal(S.k.dest, 'mire');
 });
 
 test('a thin-margin launch can fail, and the escape tower always saves the crew', () => {
