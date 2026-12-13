@@ -328,6 +328,16 @@ button.act:disabled{opacity:.55}
 .lrow u{margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(127,196,232,.22);color:#bfe6fa;font-size:10px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
 .lrow small{display:block;color:var(--paper-dim);font-size:11.5px;line-height:1.3}
 .lrow em{flex:0 0 auto;font-style:normal;font-size:13px;color:#9fd6f2}
+/* the Places tab: a row per bunker or kind of building, its tiles as small buttons */
+.plrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid rgba(58,49,39,.6)}
+.plrow>b{flex:1 1 8.5em;font-size:13.5px;font-weight:600}
+.plrow>small{flex:1 1 100%;color:var(--paper-dim);font-size:11.5px;line-height:1.35}
+.plchip{font:inherit;font-size:12.5px;min-width:44px;min-height:36px;padding:4px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(20,17,13,.7);color:var(--paper);cursor:pointer;font-variant-numeric:tabular-nums}
+.plchip:hover{border-color:var(--lamp)}
+.plchip.go{border-color:var(--lamp);background:rgba(240,164,58,.14);color:#ffd9a0}
+.plchip.idle{color:var(--paper-dim);border-style:dashed}
+.plchip.bad{border-color:var(--rust);color:#ffc9b5;background:rgba(192,98,58,.18)}
+@media (max-width:440px){.tab{padding:0 4px;letter-spacing:0}}
 /* ==== POL CSS (end) ==== */
 </style>
 
@@ -2530,6 +2540,8 @@ function tpIcon(p,x,y,cs,now,done){const s=cs*.3;ctx.save();ctx.translate(x,y);c
 // veins. You dig and fit it out like the home bunker, from a shorter list of rooms; the people you move in live and
 // work there, on their own power, and what they make goes into the colony's shared stores (they eat and drink from
 // them too). Up to three. State: S.cbs {tile: {ug:{"r,c":{d,room,vein,left,mp,pool}}, order:["r,c"], people:[...], dig}}.
+// A cave bunker can be abandoned (the home bunker can't): its rooms are stripped for parts, everyone comes home and
+// the slot frees up. Its caverns are kept (S.k.cbOld["world:tile"]) so settling it again finds the veins as you left them.
 const CB_COLS=7,CB_ROWS=6,CB_IN=3,CB_MAX=3,CB_COST={scrap:150},CB_ROOMS=["bunks","gen","pump","hydro","shop","store","mine"];
 const cbsOf=()=>{if(!S.cbs||typeof S.cbs!=="object")S.cbs={};return S.cbs};
 const cbAt=i=>{const c=S.cbs&&S.cbs[i];if(!c||typeof c!=="object")return null;if(!c.ug||typeof c.ug!=="object")c.ug={};if(!Array.isArray(c.order))c.order=[];if(!Array.isArray(c.people))c.people=[];return c};
@@ -2547,6 +2559,22 @@ const cbDug=(cb,r,c)=>!!(cb.ug[r+","+c]&&cb.ug[r+","+c].d);
 function cbDigWhy(cb,r,c){if(cbDug(cb,r,c))return"dug";if(!(cbDug(cb,r-1,c)||cbDug(cb,r+1,c)||cbDug(cb,r,c-1)||cbDug(cb,r,c+1)))return"far";return cb.dig?"busy":null}
 const cbDigCost=r=>({scrap:10+4*(r+1)}),cbDigTime=r=>4+1.5*(r+1);
 function cbRoomCost(cb,b,k){const r=+k.split(",")[0],n=Object.values(cb.ug).filter(x=>x.room===b).length;return{scrap:Math.ceil((RC[b].cost+CFG.roomPerRow*(r+1))*Math.pow(CFG.roomScale,n)*(hasBp("alloys")?.8:1))}}
+// stripping rooms for parts: half of what the room cost, the last ones fitted out first (as Strip it does one room)
+const cbRefund=(b,k,n)=>{const r=+k.split(",")[0];return Math.floor(Math.ceil((RC[b].cost+CFG.roomPerRow*(r+1))*Math.pow(CFG.roomScale,n)*(hasBp("alloys")?.8:1))/CFG.roomScale*.5)};
+function cbStripPlan(cb){const cnt={},L=[];for(const x of Object.values(cb.ug))if(x&&x.room)cnt[x.room]=(cnt[x.room]||0)+1;
+  for(const k of cb.order.slice().reverse()){const c=cb.ug[k];if(!c||!c.room)continue;L.push([k,cbRefund(c.room,k,cnt[c.room])]);cnt[c.room]--}return L}
+const cbStripValue=cb=>cbStripPlan(cb).reduce((a,x)=>a+x[1],0);
+function cbStripAll(cb){const L=cbStripPlan(cb);let sc=0;for(const[k,v]of L){const c=cb.ug[k];delete c.room;delete c.wreck;delete c.mp;sc+=v}S.res.scrap+=sc;cb.order=cb.order.filter(k=>cb.ug[k]&&cb.ug[k].room);return{n:L.length,sc}}
+const cbVeinsLeft=(i,cb)=>Object.keys(cb.ug).filter(k=>{const c=cb.ug[k];return c&&c.vein&&cbVeinLeft(c,+k.split(",")[0])>0}).length;
+const cbVeinNote=cb=>{const v=cbVeinsLeft(0,cb),any=Object.values(cb.ug).some(c=>c&&c.vein);return v?v+" vein"+(v>1?"s":"")+" still to mine":any?"every vein you've opened is worked out":"no veins opened yet"};
+// abandon a cave bunker: strip it, bring everyone home, close it; keep its caverns for if it's settled again
+function cbAbandon(i){const cb=cbAt(i);if(!cb)return false;const got=cbStripAll(cb),n=cb.people.length;for(const p of cb.people)S.people.push(p);cb.people=[];S.pop=S.people.length;
+  const old={};for(const k in cb.ug){const c=cb.ug[k];if(!c||!c.d)continue;old[k]={d:1};if(c.pool)old[k].pool=1;if(c.vein&&MATS[c.vein]){old[k].vein=c.vein;old[k].left=Math.max(0,Math.floor(+c.left||0))}}
+  if(!S.k.cbOld||typeof S.k.cbOld!=="object")S.k.cbOld={};S.k.cbOld[S.world+":"+i]=old;delete S.cbs[i];
+  const R0=S.raid;if(R0&&R0.cur&&raidAt(R0.cur)==="cave"&&R0.cur.i===i&&!FIGHT){R0.cur=null;R0.next=R0.t+raidNextIn()}   // a raid on its way down there finds it empty
+  if(CBI===i){CBI=-1;selC=null;sel=i;selOrb=-1;if(VIEW==="cave")setView("surface")}CBQ=-1;
+  say("Abandoned the cave bunker under tile "+i+": "+(n?n+" "+(n===1?"person comes":"people come")+" home":"nobody was down there")+(got.n?", and "+got.n+" room"+(got.n>1?"s were":" was")+" stripped for "+got.sc+" scrap":"")+". You can settle it again later.");
+  E=econ();dirty=true;save();return true}
 // ---- the cave's own small economy: residents staff its rooms, its generators power them; output goes to the shared stores
 function cbEcon(genSup,grow){const out={sc:0,wa:0,fo:0,store:0,info:{}};if(!S||!S.cbs)return out;
   for(const i of cbList()){const cb=cbAt(i),pool=cb.people.slice(),on=new Set(),who=new Map(),bonus=new Map(),paused=new Map();let pw=0,dem=0,gens=0,bunks=0;
@@ -2577,16 +2605,19 @@ function cbTick(dt,quiet){if(!S.cbs||!E||!E.cbx)return;for(const i of cbList()){
     if(cell.left<=0){cell.left=0;cell.mp=0;if(!quiet)say("A "+matName(cell.vein)+" vein in the cave bunker is worked out.");E=econ()}}
   if(cb.people.length>Math.max(2,info.cap)){const p=cb.people.pop();S.people.push(p);S.pop=S.people.length;if(!quiet)say(p.name+" comes home from the cave bunker: there's no bed for them down there.")}}}
 // ---- what you can do there
-let CBI=-1,selC=null,GRC={cw:1,ch:1,gy:0};
+let CBI=-1,selC=null,GRC={cw:1,ch:1,gy:0},CBQ=-1;   // CBQ: the cave bunker whose "abandon it?" question is open
 const cbFixCost=b=>({scrap:Math.ceil((RC[b]?RC[b].cost:40)*DF.repairK)+10});   // a room wrecked in a raid
 function cbCanFound(i){if(!S.owned.has(i)||T[i].b==="sea"||T[i].pent||S.bld[i]==="bunker"||cbAt(i))return false;const M=genMap(i),ms=S.maps[i];if(!ms)return false;
   const k=M.pois.findIndex(p=>p.type==="cave");return k>=0&&ms.rev[M.pois[k].k]==="1"}
 function cbAct(a){
-  if(a==="found"){const i=sel;if(!cbCanFound(i)||cbList().length>=CB_MAX||S.pop<4||!afford(CB_COST))return;pay(CB_COST);const cb=cbsOf()[i]=cbMake(i);
+  if(a==="found"){const i=sel;if(!cbCanFound(i)||cbList().length>=CB_MAX||S.pop<4||!afford(CB_COST))return;pay(CB_COST);const cb=cbsOf()[i]=cbMake(i),ok=S.k.cbOld&&S.k.cbOld[S.world+":"+i];
+    if(ok&&typeof ok==="object"){cb.ug=ok;delete S.k.cbOld[S.world+":"+i]}   // settled before: the caverns as they were left, worked-out veins and all
     for(let n=0;n<2;n++){const p=S.people.pop();if(p)cb.people.push(p)}S.pop=S.people.length;E=econ();say("A second bunker: "+cb.people.map(p=>p.name).join(" and ")+" move down into the caves under tile "+i+".");CBI=i;selC=null;setView("cave");dirty=true;save();return}
-  if(a==="open"){if(!cbAt(sel))return;CBI=sel;selC=null;setView("cave");return}
+  if(a==="open"){if(!cbAt(sel))return;CBI=sel;selC=null;CBQ=-1;setView("cave");return}
   const cb=cbAt(CBI);if(!cb)return;const info=E.cbx&&E.cbx[CBI];
-  if(a==="up"){sel=CBI;setView("surface");return}
+  if(a==="up"){sel=CBI;CBQ=-1;setView("surface");return}
+  if(a==="quit"){CBQ=CBI;selC=null;dirty=true;return}if(a==="stay"){CBQ=-1;dirty=true;return}if(a==="quitgo"){if(CBQ===CBI)cbAbandon(CBI);return}
+  if(a==="stripall"){const g=cbStripAll(cb);if(!g.n)return;say("Stripped "+g.n+" room"+(g.n>1?"s":"")+" in the cave bunker for parts: "+g.sc+" scrap.");E=econ();dirty=true;save();return}
   if(a==="send"){if(S.pop<=3||!info||cb.people.length>=info.cap)return;const p=S.people.pop();if(!p)return;cb.people.push(p);S.pop=S.people.length;say(p.name+" moves down to the cave bunker.")}
   else if(a==="recall"){if(!cb.people.length)return;const p=cb.people.pop();S.people.push(p);S.pop=S.people.length;say(p.name+" comes back up to the home bunker.")}
   else if(a==="dig"&&selC){const[r,c]=selC.split(",").map(Number),co=cbDigCost(r);if(cbDigWhy(cb,r,c)||!afford(co))return;pay(co);const tt=cbDigTime(r);cb.dig={k:selC,left:tt,total:tt}}
@@ -2597,11 +2628,13 @@ function cbAct(a){
   else return;E=econ();dirty=true;save()}
 function cbTileHTML(i){const cb=cbAt(i);
   if(cb){const info=E.cbx&&E.cbx[i];return"<p><b>Cave bunker below.</b> "+cb.people.length+" "+(cb.people.length===1?"person lives":"people live")+" down there"+(info?", "+info.on.size+" room"+(info.on.size===1?"":"s")+" running":"")+".</p>"+
-    '<div class="acts">'+btn("cb:open","Go down to the cave bunker","Its own rooms and people",null,"primary")+"</div>"}
+    '<div class="acts">'+btn("cb:open","Go down to the cave bunker","Its rooms and people. Strip it or abandon it there",null,"primary")+"</div>"}
   if(!cbCanFound(i))return"";const full=cbList().length>=CB_MAX,few=S.pop<4;
   return"<p>Your squad found a cave under this tile. You could settle it: a second bunker in the caverns, rich in veins.</p>"+
     '<div class="acts">'+btn("cb:found","Start a cave bunker",full?"You have "+CB_MAX+" already":few?"You need 4 people: 2 move down":"Costs "+costText(CB_COST)+" · 2 people move down",full||few?null:CB_COST,"primary",full||few)+"</div>"}
-function caveHTML(){const cb=cbAt(CBI);if(!cb)return'<div class="tile-h">No cave bunker</div>';const info=E.cbx&&E.cbx[CBI]||{on:new Set(),paused:new Map(),who:new Map(),power:{supply:0,demand:0},cap:2,idle:0};
+// the cave view's panel: the chamber you picked (if any), then the bunker as a whole, always at the bottom
+function caveHTML(){const cb=cbAt(CBI);return caveBodyHTML()+(cb?cbQuitHTML(cb):"")}
+function caveBodyHTML(){const cb=cbAt(CBI);if(!cb)return'<div class="tile-h">No cave bunker</div>';const info=E.cbx&&E.cbx[CBI]||{on:new Set(),paused:new Map(),who:new Map(),power:{supply:0,demand:0},cap:2,idle:0};
   let h='<div class="row"><button class="linkbtn" data-act="cb:up">← Back to the surface</button><span class="meta">Power '+info.power.supply+" / "+info.power.demand+" used</span></div>";
   h+='<div class="tile-h">The cave bunker under tile '+CBI+"</div><p>"+cb.people.length+" of "+info.cap+" beds taken"+(cb.people.length?": "+cb.people.map(p=>p.name).join(", "):"")+". "+(info.idle?info.idle+" with nothing to do. ":"")+
     "What they make goes into the colony's stores, and they eat and drink from them. Tap a chamber to fit it out, or the rock next to one to dig.</p>"+
@@ -2619,6 +2652,12 @@ function caveHTML(){const cb=cbAt(CBI);if(!cb)return'<div class="tile-h">No cave
   h+='<div class="tile-h">Cave rock</div>';if(cb.dig&&cb.dig.k===selC)return h+"<p>Digging. "+Math.ceil(cb.dig.left)+" s left.</p>";
   const why=cbDigWhy(cb,r,c),v=cbVeinAt(CBI,r,c),co=cbDigCost(r);
   return h+"<p>"+(v?"Coloured specks of "+matName(v)+" in the rock: a vein. ":"")+(why==="far"?"Dig next to an open chamber.":why==="busy"?"The diggers are busy with another chamber.":"Dig it out: "+costText(co)+", "+Math.round(cbDigTime(r))+" s.")+"</p>"+(why?"":'<div class="acts">'+btn("cb:dig","Dig","Opens a new chamber",co,"primary")+"</div>")}
+// the bunker as a whole: how much is fitted out and left to mine, strip every room, abandon it (asked first)
+function cbQuitHTML(cb){const rooms=cb.order.filter(k=>cb.ug[k]&&cb.ug[k].room).length,veins=cbVeinsLeft(CBI,cb),val=cbStripValue(cb);
+  let h='<p class="meta">This bunker</p><p>'+rooms+" room"+(rooms===1?"":"s")+" fitted out · "+cbVeinNote(cb)+".</p>";
+  if(CBQ===CBI)return h+"<p><b>Abandon this bunker?</b> "+(cb.people.length?"Everyone down there comes home, ":"")+(rooms?"every room is stripped for parts, ":"")+"and it closes. The caverns stay as they are: you can settle it again later for "+costText(CB_COST)+" and two people, and the veins will be as you left them.</p>"+
+    '<div class="acts">'+btn("cb:quitgo","Yes, abandon it",(cb.people.length?cb.people.length+" come home":"Nobody lives here")+(rooms?" · "+val+" scrap back":""),null,"warn")+btn("cb:stay","Keep it","",null,"")+"</div>";
+  return h+'<div class="acts">'+(rooms?btn("cb:stripall","Strip every room ("+rooms+")","About "+val+" scrap back",null,""):"")+btn("cb:quit","Abandon this bunker","Everyone comes home and it closes. Frees a place: you can have "+CB_MAX+" cave bunkers",null,"warn")+"</div>"}
 // ---- the cutaway: rock and caverns, veins, pools, rooms, people, the rope up to the surface
 function paintCaveRock(g,cb,cw,ch,i){const W0=CB_COLS*cw,H0=CB_ROWS*ch;g.fillStyle="#3b342d";g.fillRect(0,0,W0,H0+1);
   for(let q=0;q<160;q++){g.fillStyle=h3(i,q,7)<.5?"rgba(20,16,12,.35)":"rgba(120,108,92,.18)";g.beginPath();g.arc(W0*h3(i,q,8),H0*h3(i,q,9),Math.max(1,cw*(.02+.04*h3(i,q,10))),0,6.2832);g.fill()}
@@ -3576,9 +3615,9 @@ function musBar(t,n){const[bass,pad]=MUS.chords[MUS.order[n%MUS.order.length]],B
 // Research are the lists that sat behind the People chip. Stores is what you hold. Guide is the goal, a small tutorial
 // and how things work. Menu is sound, music, difficulty and starting over. The difficulty and the tutorial's progress
 // are saved with the world (S.k.diff, S.k.tut, S.k.tf); the sound levels with the panel's layout.
-const UI_TABS=[["here","Here"],["people","People"],["research","Research"],["stores","Stores"],["guide","Guide"],["menu","Menu"]];
+const UI_TABS=[["here","Here"],["places","Places"],["people","People"],["research","Research"],["stores","Stores"],["guide","Guide"],["menu","Menu"]];
 function uiTab(){const U=ui_();return showPeople?(showRs?"research":"people"):U.tab||"here"}
-function uiTabSet(t){const U=ui_();showPeople=t==="people"||t==="research";showRs=t==="research";U.tab=t==="stores"||t==="guide"||t==="menu"?t:"";U.newWorld=false;
+function uiTabSet(t){const U=ui_();showPeople=t==="people"||t==="research";showRs=t==="research";U.tab=t==="places"||t==="stores"||t==="guide"||t==="menu"?t:"";U.newWorld=false;
   if(t!=="here")tutMark(2);U.poke=uiNow();if(!U.side&&U.st==="peek"&&VIEW!=="fight")uiSet("half");dirty=true}
 function uiTabsDraw(){const U=ui_(),el=uiEl("tabs");if(!el)return;const hide=!S||!!(S.h&&S.h.crack)||VIEW==="fight",cur=uiTab(),les=S&&S.k?(S.k.lessons|0)-(S.k.taught|0):0,sig=hide?"-":cur+(les>0?"*":"");
   if(sig===U.tabSig)return;U.tabSig=sig;el.hidden=hide;
@@ -3597,7 +3636,7 @@ const TUT=[
   {n:"Take a tile",t:"<b>Take land.</b> Tap a tile touching your amber border, then <b>Send a squad</b>. It costs food and water. Clear every threat there and the tile is yours.",ok:()=>S.owned.size>1+STARTERS.length},
   {n:"Build something",t:"<b>Build.</b> Tap an empty tile you own and pick a building. A scav camp brings in scrap.",ok:()=>Object.keys(S.bld).length>1+STARTERS.length},
   {n:"Read the events bar",t:"<b>The bar under the map</b> is your events: the two newest lines, ▲ for all of them, × to tuck it away. A flashing icon there is something going on right now: tap it to answer it.",ok:()=>tutF(4),got:4},
-  {n:"Open a tab",t:"<b>The tabs</b> above are your windows: People, Research, Stores, the Guide (how things work) and the Menu (sound, music, difficulty). <b>Here</b> is whatever you tapped last. Open one of them.",ok:()=>tutF(2)},
+  {n:"Open a tab",t:"<b>The tabs</b> above are your windows: Places (every bunker and building, a tap away), People, Research, Stores, the Guide (how things work) and the Menu (sound, music, difficulty). <b>Here</b> is whatever you tapped last. Open one of them.",ok:()=>tutF(2)},
   {n:"Follow the goal",t:"<b>Follow the goal</b> in the top bar: tap it for the list. That is the basics; the Guide tab has the rest.",ok:()=>tutF(8),got:8}];
 const tutF=b=>!!((S.k.tf|0)&b);
 function tutMark(b){if(S&&S.k&&S.k.tut&&!tutF(b)){S.k.tf=(S.k.tf|0)|b;dirty=true}}
@@ -3605,6 +3644,37 @@ function tutStep(){if(!S||!S.k||!S.k.tut)return-1;const i=TUT.findIndex(s=>!s.ok
 function tutHTML(){const i=tutStep();if(i<0)return"";const s=TUT[i];
   return'<div class="coach"><div class="meta">Getting started · '+(i+1)+" of "+TUT.length+"</div><p>"+s.t+'</p><div class="row">'+(s.got?'<button class="act primary" data-act="tut:ok"><span>Got it</span></button>':"")+'<button class="linkbtn" data-act="tut:skip">Skip the tutorial</button></div></div>'}
 // ---- the Stores tab: what you hold
+// ---- the Places tab: every bunker you have and every building that does a job, and what each is doing, so you don't
+// have to remember where anything is. A tap takes you there: below the home bunker, down into a cave bunker, up to the
+// station, or across the planet to the tile (then Here shows it).
+const WH_JOBS=[["pad","Launch Pad"],["anchor","Elevator Anchor"],["garage","Garage"],["tower","Radio Tower"],["tank","Fuel Tank"],["wind","Wind Turbine"]],WH_MAKE=[["camp","Scav Camp"],["still","Water Still"],["green","Greenhouse"],["shelter","Shelter"]];
+const whOf=b=>Object.keys(S.bld).map(Number).filter(i=>S.bld[i]===b&&S.owned.has(i)).sort((a,c)=>a-c);
+const whIdle=i=>!!(BLD[S.bld[i]]&&BLD[S.bld[i]].staff&&E&&E.st&&!E.st.has(i))&&!defWrecked(i);
+function placesHTML(){const chip=(act,label,cls)=>'<button class="plchip'+(cls?" "+cls:"")+'" type="button" data-act="'+act+'">'+label+"</button>",
+    tile=i=>chip("wh:go:"+i,(""+i),defWrecked(i)?"bad":whIdle(i)?"idle":""),row=(name,chips,note)=>'<div class="plrow"><b>'+name+"</b>"+chips+(note?"<small>"+note+"</small>":"")+"</div>";
+  let h='<div class="pane"><div class="tile-h">Places</div><p class="meta">Your bunkers and every building that does a job. Tap one to go there.</p>';
+  // the bunkers: home (it can't be abandoned) and the cave bunkers
+  const rooms=S.order.filter(k=>typeof k==="string"&&k.startsWith("u:")&&S.ug[k.slice(2)]&&S.ug[k.slice(2)].room).length,silo=S.h&&S.h.secret&&!siloComplete()?" · the silo: "+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts":"";
+  h+='<div class="opt"><span>Bunkers</span>'+row("Home bunker",(S.hatch?chip("wh:below","Go below","go"):"")+chip("wh:go:"+START,"Tile "+START),S.people.length+" people · "+rooms+" room"+(rooms===1?"":"s")+silo+". Your first bunker: it stays.");
+  for(const i of cbList()){const cb=cbAt(i),info=E.cbx&&E.cbx[i],v=cbVeinsLeft(i,cb);
+    h+=row("Cave bunker",chip("wh:cave:"+i,"Go down","go")+chip("wh:go:"+i,"Tile "+i),cb.people.length+" people · "+(info?info.on.size:0)+" room"+((info?info.on.size:0)===1?"":"s")+" running · "+cbVeinNote(cb)+". Strip it or abandon it from inside.")}
+  const nc=cbList().length;h+="<small>"+(nc>=CB_MAX?"Three cave bunkers: the most you can have. Abandon one (from inside it) to settle another.":"You can settle "+(CB_MAX-nc)+" more cave bunker"+(CB_MAX-nc>1?"s":"")+" in caves your squads find on your land.")+"</small></div>";
+  // the buildings that do a job, then what makes your supplies
+  const sect=(title,L)=>{let o="";for(const[b,n]of L){const ts=whOf(b);if(!ts.length)continue;const bad=ts.filter(defWrecked).length,idle=ts.filter(whIdle).length;
+      o+=row(n+(ts.length>1?" ×"+ts.length:""),ts.map(tile).join(""),[bad?bad+" wrecked":"",idle?idle+" with nobody working":""].filter(Boolean).join(" · "))}
+    return o?'<div class="opt"><span>'+title+"</span>"+o+"</div>":""};
+  h+=sect("Buildings that do a job",WH_JOBS)+sect("What makes your supplies",WH_MAKE);
+  const sp=[...S.owned].filter(i=>T[i].pent).sort((a,c)=>a-c);if(sp.length)h+='<div class="opt"><span>Spires you hold</span>'+row("Spire"+(sp.length>1?"s ×"+sp.length:""),sp.map(tile).join(""),"")+"</div>";
+  // off the planet, and people out on a map
+  let off="";if(orbOn())off+=row("The station",chip("wh:station","Go up","go"),(S.orb.name||"The station")+" · "+S.orb.crew.length+" crew · "+Object.keys(S.orb.mods||{}).length+" module"+(Object.keys(S.orb.mods||{}).length===1?"":"s"));
+  if(S.x)off+=row("The expedition",chip("sys","Show it","go"),xShort());if(S.exp)off+=row(S.exp.away?"Your crew":"Your squad",chip("df:sqback","Go to them","go"),"Out on tile "+S.exp.i);
+  if(off)h+='<div class="opt"><span>Away from the bunkers</span>'+off+"</div>";
+  return h+'<p class="meta">Grey: nobody working it. Red: wrecked by raiders.</p></div>'}
+function whereAct(a){
+  if(a==="below"){if(!S.hatch)return;showPeople=false;ui_().tab="";setView("below");dirty=true;return}
+  if(a.startsWith("cave:")){const i=+a.slice(5);if(!cbAt(i))return;showPeople=false;ui_().tab="";CBI=i;selC=null;CBQ=-1;setView("cave");dirty=true;return}
+  if(a==="station"){if(!orbOn())return;showPeople=false;ui_().tab="";selO=null;setView("station");dirty=true;return}
+  if(a.startsWith("go:")){const i=+a.slice(3);if(!T[i])return;showPeople=false;if(VIEW!=="surface")setView("surface");sel=i;selOrb=-1;focus=i;DEFP=-1;ui_().tab="";dirty=true}}
 function storesHTML(){const m=matsOf(),ks=Object.keys(MATS).filter(k=>(+m[k]||0)>=1),us=Object.keys(MAT_USE).filter(k=>(S.k[k]|0)>0),bad=Object.keys(MAT_GEAR).filter(k=>matMade(k)&&!S.gear[k]);
   const left=(v,have)=>{if(!(v<0)||!(have>0))return"";const s=have/-v;return" · "+(s>=3600?Math.floor(s/3600)+" h":s>=60?Math.floor(s/60)+" min":Math.ceil(s)+" s")+" left"};
   let h='<div class="pane"><div class="tile-h">Stores</div><div class="opt"><span>Supplies · room for '+E.store+' of each</span><div class="stock">'+
@@ -3637,7 +3707,9 @@ const HELP=[
   ["screen","The screen",()=>"<ul><li><b>The map:</b> drag to turn the world, tap a tile to choose it. + and − zoom, ⌂ turns back to your bunker, ⇩ goes below it once the hatch is open.</li>"+
       "<li><b>Top bar:</b> scrap, water, food and people, the day, and your goal. Tap a supply for the full figure, People for your people, the goal for this tab.</li>"+
       "<li><b>Events bar</b> (under the map): the two newest messages. ▲ shows them all, × tucks it away. Flashing icons are things going on right now: tap one.</li>"+
-      "<li><b>This panel:</b> drag its handle up or down. The tabs are its windows; Here is whatever you tapped last.</li></ul>"]];
+      "<li><b>This panel:</b> drag its handle up or down. The tabs are its windows; Here is whatever you tapped last.</li>"+
+      "<li><b>Places</b> (a tab): every bunker you have and every building that does a job, with tile numbers. Tap one to go there: below the bunker, down a cave bunker, up to the station, or across the planet.</li>"+
+      "<li><b>Cave bunkers</b> can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"]];
 function guideHTML(){const U=ui_(),g=GOALS[S.goal],p=g&&g.p();
   let h='<div class="pane"><div class="tile-h">Guide</div><div class="opt"><span>Goal '+Math.min(S.goal+1,GOALS.length)+" of "+GOALS.length+"</span><p>"+
     (g?"<b>"+g.text+"</b> · "+Math.min(p[0],p[1])+" of "+p[1]+" · reward "+costText(g.reward):arkGoalDone())+"</p></div>";
@@ -7694,7 +7766,7 @@ function renderPanel(){
   if(core!==lastCore){if(lastCore!==null){U.tab="";if(VIEW==="map")showPeople=false}lastCore=core}
   const tab=VIEW==="fight"?"here":uiTab(),subj=core+"|"+tab;
   const same=subj===lastSubject;if(!same){lastSubject=subj;const d=$("drawer");if(d)d.scrollTop=0;uiSubject()}
-  const html=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();
+  const html=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="places"?placesHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();
   // nothing changed: leave the page alone (a list being scrolled keeps moving); otherwise rebuild it, and a list window
   // (data-keep) on the same subject keeps where it was scrolled to
   if(!same||html!==panelLast){const keep=same?panelScrolls(p):null;p.innerHTML=html;panelLast=html;if(keep)panelScrolls(p,keep);
@@ -7708,7 +7780,7 @@ function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
 function doAct(a){
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
-  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
+  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("wh:")){whereAct(a.slice(3));return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
   if(a==="play"){threatFight("play");return}if(a==="fauto"){if(FIGHT)PUP.hand(FIGHT.g,0,FIGHT.lvYou);dirty=true;return}if(a==="fquit"){fightGiveUp();return}
   if(a==="fw"){const ws=fightWeapons();S.fw=ws[(ws.indexOf(fightWeapon())+1)%ws.length];dirty=true;return}
   if(a==="fab"){if(CARD)CARD.abPick=!CARD.abPick;dirty=true;return}if(a.startsWith("fab:")){abToggle(a.slice(4));dirty=true;return}   // abilities
