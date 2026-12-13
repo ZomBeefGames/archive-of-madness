@@ -1569,10 +1569,27 @@ function mapGround(g,b,x,y,cs,base,lit,i,k){const L=lit*(.975+h3(i,k,3)*.05),dk=
     if(h3(i,k,5)>.5){g.moveTo(x+cs*h3(i,k,6),y+cs*.1);g.lineTo(x+cs*(.3+.4*h3(i,k,7)),y+cs*.45);g.lineTo(x+cs*h3(i,k,8),y+cs*.8)}g.stroke();sp(4,lt,.04)}
   else if(b==="crags"){for(let q=0;q<4;q++){const px=x+cs*(.12+.76*h3(i,k,q+90)),py=y+cs*(.12+.76*h3(i,k,q+91)),r=cs*(.04+.04*h3(i,k,q+92));gC(g,dk,px,py+r*.3,r);gC(g,lt,px-r*.2,py-r*.1,r*.6)}}
   else if(b==="frost"){sp(6,col([236,244,250],lit*.9,.7),.03);g.strokeStyle=col([210,230,244],lit,.6);g.lineWidth=Math.max(1,cs*.018);g.beginPath();g.moveTo(x+cs*h3(i,k,9),y+cs*.2);g.lineTo(x+cs*.5,y+cs*.5);g.lineTo(x+cs*h3(i,k,10),y+cs*.85);g.stroke()}
-  else if(b==="kelp"||b==="sea"||b==="msea"){wave(col(base,L*1.25,.55),.022,3);sp(3,dk,.03)}
+  else if(b==="kelp"){   // the seabed: silt in ripples the current left, shells and pebbles, a tuft of sea grass now and then
+    g.fillStyle=col([base[0]+18,base[1]+14,base[2]-6],L*.95,.35);g.beginPath();g.ellipse(x+cs*(.3+.4*h3(i,k,31)),y+cs*(.3+.4*h3(i,k,32)),cs*.42,cs*.24,h3(i,k,33)*3,0,6.2832);g.fill();
+    g.strokeStyle=col(base,L*1.32,.5);g.lineWidth=Math.max(1,cs*.02);g.beginPath();const tilt=(h3(i,(k/PW)|0,34)-.5)*.5;
+    for(let q=0;q<3;q++){const yy=y+cs*(.2+.3*q)+(h3(i,k,q+35)-.5)*cs*.06;g.moveTo(x,yy+cs*tilt*.2);g.bezierCurveTo(x+cs*.3,yy-cs*.09+cs*tilt*.1,x+cs*.6,yy+cs*.09,x+cs,yy-cs*tilt*.2)}g.stroke();
+    g.strokeStyle=col(base,L*.7,.55);g.beginPath();for(let q=0;q<3;q++){const yy=y+cs*(.24+.3*q)+(h3(i,k,q+35)-.5)*cs*.06;g.moveTo(x,yy+cs*tilt*.2);g.bezierCurveTo(x+cs*.3,yy-cs*.05+cs*tilt*.1,x+cs*.6,yy+cs*.12,x+cs,yy-cs*tilt*.2)}g.stroke();
+    sp(3,dk,.035);if(h3(i,k,41)<.3){const px=x+cs*(.2+.6*h3(i,k,42)),py=y+cs*(.3+.5*h3(i,k,43)),r=cs*.07;g.fillStyle=col([226,214,190],L*1.05);g.strokeStyle=col([96,80,66],L);g.lineWidth=Math.max(.6,cs*.012);   // a shell
+      g.beginPath();g.moveTo(px,py+r*.5);g.arc(px,py+r*.5,r,Math.PI*1.1,Math.PI*1.9);g.closePath();g.fill();g.stroke();g.beginPath();for(const a of[-.5,0,.5]){g.moveTo(px,py+r*.5);g.lineTo(px+Math.sin(a)*r*.9,py+r*.5-Math.cos(a)*r*.9)}g.stroke()}
+    if(h3(i,k,44)<.22){const px=x+cs*(.15+.7*h3(i,k,45)),py=y+cs*(.55+.35*h3(i,k,46));g.strokeStyle=col([86,140,96],L*1.1);g.lineWidth=Math.max(1,cs*.025);g.beginPath();   // sea grass
+      for(let q=0;q<4;q++){const a=(q-1.5)*.28;g.moveTo(px+q*cs*.02,py);g.quadraticCurveTo(px+q*cs*.02+Math.sin(a)*cs*.12,py-cs*.12,px+q*cs*.02+Math.sin(a)*cs*.2,py-cs*(.18+.06*h3(i,k,q+47)))}g.stroke()}}
+  else if(b==="sea"||b==="msea"){wave(col(base,L*1.25,.55),.022,3);sp(3,dk,.03)}
   else if(b==="cave"){for(let q=0;q<3;q++){g.fillStyle=h3(i,k,q+95)>.5?dk:lt;g.beginPath();g.ellipse(x+cs*(.15+.7*h3(i,k,q+96)),y+cs*(.15+.7*h3(i,k,q+97)),cs*.07,cs*.045,h3(i,k,q)*3,0,6.2832);g.fill()}}
   else sp(4,dk,.035)}
 function mapObstacle(g,b,x,y,cs,lit,i,k,base){const sh=()=>{g.fillStyle="rgba(8,6,4,.28)";g.beginPath();g.ellipse(x+cs*.52,y+cs*.86,cs*.36,cs*.1,0,0,6.2832);g.fill()};
+  if(b==="kelp"){sh();const c0=[70,82,84];   // a rock grown over: coral and sponges on it, the kelp's holdfasts at its foot
+    for(const[px,py,r]of[[.42,.66,.3],[.68,.72,.2]]){const X=x+cs*px,Y=y+cs*py,R=cs*r;g.fillStyle=col(c0,lit*.85);g.strokeStyle=INK;g.lineWidth=Math.max(1,cs*.025);g.beginPath();
+      for(let q=0;q<7;q++){const a=q*.898+h3(i,k,q)*.4,rr=R*(.75+.3*h3(i,k,q+7));q?g.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr*.7):g.moveTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr*.7)}g.closePath();g.fill();g.stroke();
+      g.fillStyle=col(c0,lit*1.2);g.beginPath();g.ellipse(X-R*.25,Y-R*.25,R*.45,R*.2,-.3,0,6.2832);g.fill()}
+    const cor=[[232,110,96],[240,170,80],[200,120,190],[120,200,190]][(h3(i,k,11)*4)|0];g.strokeStyle=col(cor,lit*1.05);g.lineWidth=Math.max(1,cs*.035);g.lineCap="round";g.beginPath();   // a branching coral on top
+    const bx=x+cs*(.36+.12*h3(i,k,12)),by=y+cs*.48;g.moveTo(bx,by);g.lineTo(bx,by-cs*.16);g.moveTo(bx,by-cs*.08);g.lineTo(bx-cs*.08,by-cs*.18);g.moveTo(bx,by-cs*.11);g.lineTo(bx+cs*.09,by-cs*.21);g.stroke();
+    g.fillStyle=col([214,190,120],lit);for(let q=0;q<3;q++){g.beginPath();g.arc(x+cs*(.62+.08*q),y+cs*(.62-.03*q),Math.max(.8,cs*.028),0,6.2832);g.fill()}   // sponges
+    g.fillStyle=col([60,92,64],lit);for(const px of[.22,.52,.8]){g.beginPath();g.ellipse(x+cs*px,y+cs*.9,cs*.07,cs*.035,0,0,6.2832);g.fill()}return true}
   if(b==="woods"){sh();g.fillStyle=col([88,116,56],lit*.95);for(let q=0;q<3;q++){g.beginPath();g.ellipse(x+cs*(.38+q*.12),y+cs*.86,cs*.1,cs*.05,0,0,6.2832);g.fill()}
     paintTree(g,x+cs*(.45+.1*h3(i,k,1)),y+cs*.88,cs*(k<PW?.95:1.55+.35*h3(i,k,2)),i*131+k,col([30,24,20],.8+.4*lit),Math.max(1.5,cs*.075));
     g.strokeStyle=col([30,24,20],.8+.4*lit);g.lineWidth=Math.max(1,cs*.04);g.beginPath();g.moveTo(x+cs*.47,y+cs*.86);g.lineTo(x+cs*.34,y+cs*.93);g.moveTo(x+cs*.53,y+cs*.86);g.lineTo(x+cs*.66,y+cs*.94);g.stroke();return true}
@@ -1604,14 +1621,14 @@ function paintLand(g,i,M,b,base,lit,cs){if(typeof b==="string"&&b.startsWith("pl
   for(let k=0;k<N;k++){const x=(k%W0)*cs,y=((k/W0)|0)*cs;
     if(M.g[k]===2)mapRubble(g,x,y,cs,base,lit,i,k);
     if(M.g[k]===1&&!mapObstacle(g,b,x,y,cs,lit,i,k,base))feature(b,x,y,cs,lit,g)}}
-function drawFog(ox,oy,i,ms,cs){const FW=ms.w||MW,N=ms.rev.length,FH=(N/FW)|0,A=[.5,.32,.18,.07],d=cs*.09,E=[[],[],[],[]];   // live, in a few batched calls, so revealing a cell costs nothing
-  ctx.fillStyle="#15120e";ctx.beginPath();for(let k=0;k<N;k++)if(ms.rev[k]!=="1")ctx.rect(ox+(k%FW)*cs,oy+((k/FW)|0)*cs,cs+1,cs+1);ctx.fill();
+function drawFog(ox,oy,i,ms,cs,wet){const FW=ms.w||MW,N=ms.rev.length,FH=(N/FW)|0,A=[.5,.32,.18,.07],d=cs*.09,E=[[],[],[],[]],FC=wet?"9,18,24":"21,18,14";   // live, in a few batched calls, so revealing a cell costs nothing
+  ctx.fillStyle="rgb("+FC+")";ctx.beginPath();for(let k=0;k<N;k++)if(ms.rev[k]!=="1")ctx.rect(ox+(k%FW)*cs,oy+((k/FW)|0)*cs,cs+1,cs+1);ctx.fill();
   ctx.fillStyle="rgba(232,220,194,.025)";ctx.beginPath();for(let k=0;k<N;k++)if(ms.rev[k]!=="1"){const x=ox+(k%FW)*cs,y=oy+((k/FW)|0)*cs,ex=x+cs*h3(i,k,1),ey=y+cs*h3(i,k,2);ctx.moveTo(ex+cs*.5,ey);ctx.ellipse(ex,ey,cs*.5,cs*.3,0,0,6.2832)}ctx.fill();
   ctx.strokeStyle="rgba(232,220,194,.05)";ctx.lineWidth=DPR;ctx.beginPath();for(let k=0;k<N;k++)if(ms.rev[k]!=="1"){const x=ox+(k%FW)*cs,y=oy+((k/FW)|0)*cs;ctx.moveTo(x,y+cs);ctx.lineTo(x+cs,y)}ctx.stroke();
   for(let k=0;k<N;k++){if(ms.rev[k]!=="1")continue;const cx=k%FW,cy=(k/FW)|0,x=ox+cx*cs,y=oy+cy*cs;
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=FW||ny>=FH||ms.rev[ny*FW+nx]==="1")continue;
       for(let q=0;q<4;q++)E[q].push(dx?[dx>0?x+cs-d*(q+1):x+d*q,y,d,cs]:[x,dy>0?y+cs-d*(q+1):y+d*q,cs,d])}}
-  for(let q=0;q<4;q++){if(!E[q].length)continue;ctx.fillStyle="rgba(21,18,14,"+A[q]+")";ctx.beginPath();for(const r of E[q])ctx.rect(r[0],r[1],r[2],r[3]);ctx.fill()}}
+  for(let q=0;q<4;q++){if(!E[q].length)continue;ctx.fillStyle="rgba("+FC+","+A[q]+")";ctx.beginPath();for(const r of E[q])ctx.rect(r[0],r[1],r[2],r[3]);ctx.fill()}}
 // ==== GFX (end) ====
 // ==== WALK (start) ====
 // People out on your tiles. Each surface worker walks about the tile they work on, doing the job: a scavenger
@@ -2882,8 +2899,8 @@ const costTimes=(c,n)=>{const o={};for(const k in c)o[k]=c[k]*n;return o};
 const costSum=L=>{const o={};for(const c of L)for(const k in c)o[k]=(o[k]||0)+c[k];return o};
 function wallSummaryHTML(){const w=wallStats();if(!w.walls&&!w.broken.length&&!(S.raid&&S.raid.on))return"";
   let h='<p class="meta">Your wall</p><p>'+(w.walls?w.walls+" walled tile"+(w.walls>1?"s":""):"No walls yet")+(w.inside?", "+w.inside+" tile"+(w.inside>1?"s":"")+" behind them":"")+". "+
-    (w.open.length?w.open.length+" border tile"+(w.open.length>1?"s face":" faces")+" the wild with no wall":w.border?"Every tile that faces the wild is walled: the ring is closed":"Nothing faces the wild")+
-    (w.broken.length?", and "+w.broken.length+" wall"+(w.broken.length>1?"s are":" is")+" broken: a gap until it's patched":"")+".</p>";
+    (w.open.length?w.open.length+" border tile"+(w.open.length>1?"s face":" faces")+" the wild with no wall":!w.border?"Nothing faces the wild":w.broken.length?"Every tile that faces the wild has a wall":"Every tile that faces the wild is walled: the ring is closed")+
+    (w.broken.length?(w.open.length?", and ":", but ")+w.broken.length+" wall"+(w.broken.length>1?"s are":" is")+" broken: a gap until it's patched":"")+".</p>";
   h+='<p class="meta">Walled tiles next to each other make one wall. Wall every tile that faces the wild and the tiles behind them need none.</p><div class="acts">';
   if(w.open.length){const c=DEFS.wall.cost[0],k=w.open.length;h+=btn("df:ring","Wall all "+k+" open border tile"+(k>1?"s":""),"A palisade on each · "+matCostTxt(costTimes(c,k)),null,"primary",!matAfford(c))}
   const up=wallRaiseInfo();if(up&&up.ts.length>1){const lv=DEFS.wall.lv;h+=btn("df:raise","Raise every "+lv[up.L-1].toLowerCase()+" ("+up.ts.length+")","To a "+lv[up.L].toLowerCase()+" · "+matCostTxt(costTimes(up.cost,up.ts.length)),null,"",!matAfford(up.cost))}
@@ -2933,8 +2950,8 @@ function defMarks(vis,cx,cy,r,tr,obs,now){const R0=S.raid,has=S.dfs&&Object.keys
   // the Defenses panel is open: a blue wash on the tiles behind your walls, and a red dashed line where the border still
   // faces the wild with no wall
   if(peek){const Z=wallZones(false).z;for(let v=0;v<vis.length;v+=3){const i=vis[v];if(!S.owned.has(i)||T[i].b==="sea")continue;const tt=T[i],n=tt.k.length,X=cx+dot(Rx,tt.c)*r,Y=cy-dot(Ry,tt.c)*r;
-    if(Z[i]===1){ctx.fillStyle="rgba(127,196,232,.13)";ctx.beginPath();for(let j=0;j<n;j++){const q=tt.k[j];ctx[j?"lineTo":"moveTo"](PX[q],PY[q])}ctx.closePath();ctx.fill()}
-    else if(Z[i]===0&&!wallAny(i)&&tt.n.some(j=>wildOpen(j,Z))){ctx.strokeStyle="rgba(224,80,60,.8)";ctx.lineWidth=Math.max(1.2,1.6*DPR);ctx.setLineDash([4*DPR,3*DPR]);ctx.beginPath();
+    if(Z[i]===1){ctx.fillStyle="rgba(127,196,232,.2)";ctx.beginPath();for(let j=0;j<n;j++){const q=tt.k[j];ctx[j?"lineTo":"moveTo"](PX[q],PY[q])}ctx.closePath();ctx.fill()}
+    else if(Z[i]===0&&!wallUp(i)&&tt.n.some(j=>wildOpen(j,Z))){ctx.strokeStyle="rgba(224,80,60,.8)";ctx.lineWidth=Math.max(1.2,1.6*DPR);ctx.setLineDash([4*DPR,3*DPR]);ctx.beginPath();
       for(let j=0;j<n;j++){if(!wildOpen(tt.e[j],Z))continue;const q0=tt.k[j],q1=tt.k[(j+1)%n];ctx.moveTo(X+(PX[q0]-X)*.96,Y+(PY[q0]-Y)*.96);ctx.lineTo(X+(PX[q1]-X)*.96,Y+(PY[q1]-Y)*.96)}ctx.stroke();ctx.setLineDash([])}}}
   // walls join up: a wall runs along the edges of its tile that face the open wild, and a walled tile next door carries
   // it on, so a ring of walled tiles reads as one wall round the colony. A wall with no edge to the wild (inside a thicker
@@ -2943,7 +2960,7 @@ function defMarks(vis,cx,cy,r,tr,obs,now){const R0=S.raid,has=S.dfs&&Object.keys
   if(has)for(const k in S.dfs){const i=+k,vi=V.get(i),d=S.dfs[k];if(vi===undefined||!S.owned.has(i)||!d.wall)continue;const tt=T[i],n=tt.k.length,z=vis[vi+1],s=tr*.66*(.5+.5*z);
     let ed=[];for(let j=0;j<n;j++){const e=tt.e[j];if(T[e].b!=="sea"&&!wallAny(e)&&ZA[e]===0)ed.push(j)}
     if(ed.length){const inE=new Set(ed),st=ed.findIndex(j=>!inE.has((j+n-1)%n));if(st>0)ed=ed.slice(st).concat(ed.slice(0,st))}
-    WL.set(i,{tt,n,X:cx+dot(Rx,tt.c)*r,Y:cy-dot(Ry,tt.c)*r,fo:ed.length?1:.84,ed:ed.length?ed:[...Array(n).keys()],lw:Math.max(1,s*[.12,.17,.2][d.wall-1])})}
+    WL.set(i,{tt,n,X:cx+dot(Rx,tt.c)*r,Y:cy-dot(Ry,tt.c)*r,fo:ed.length?1:.84,ed:ed.length?ed:[...Array(n).keys()],lw:Math.max(1,s*[.12,.17,.2][d.wall-1]*(ed.length?1.35:1))})}
   const wPath=(w,dy)=>{const{tt,n,X,Y,fo,ed}=w;ctx.beginPath();let pj=-9;for(const j of ed){const q0=tt.k[j%n],q1=tt.k[(j+1)%n];if(pj<0||j!==(pj+1)%n)ctx.moveTo(X+(PX[q0]-X)*fo,Y+(PY[q0]-Y)*fo-dy);ctx.lineTo(X+(PX[q1]-X)*fo,Y+(PY[q1]-Y)*fo-dy);pj=j}};
   ctx.lineJoin="round";for(const[i,w]of WL){ctx.lineCap=w.fo===1?"round":"butt";if(S.dfs[i].wh<35)ctx.setLineDash([w.lw*1.6,w.lw*1.3]);ctx.strokeStyle="rgba(14,11,8,.7)";ctx.lineWidth=w.lw+Math.max(1,DPR);wPath(w,0);ctx.stroke();ctx.setLineDash([])}
   if(has)for(const k in S.dfs){const i=+k,vi=V.get(i);if(vi===undefined||!S.owned.has(i))continue;const d=S.dfs[k],z=vis[vi+1],dl=vis[vi+2],tt=T[i],X=cx+dot(Rx,tt.c)*r,Y=cy-dot(Ry,tt.c)*r,s=tr*.66*(.5+.5*z),n=tt.k.length;
@@ -4144,6 +4161,69 @@ function poiIcon(p,x,y,cs,done,now,ix){const s=cs*.3,ink="#16110c";
   else if(p.type==="artifact"){ctx.fillStyle="#f0a43a";ctx.beginPath();ctx.moveTo(0,-s*1.25);ctx.lineTo(s*.8,0);ctx.lineTo(0,s*1.25);ctx.lineTo(-s*.8,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#fff3d6";ctx.fillRect(-s*.16,-s*.55,s*.32,s*.32)}
   else if(p.type==="ruin"){ctx.fillStyle="#8d846f";ctx.fillRect(-s*.85,-s*1.1,s*1.7,s*2.2);ctx.strokeRect(-s*.85,-s*1.1,s*1.7,s*2.2);ctx.strokeStyle="#f0a43a";ctx.lineWidth=Math.max(1,cs*.06);ctx.beginPath();ctx.arc(0,-s*.25,s*.42,0,6.2832);ctx.moveTo(0,s*.17);ctx.lineTo(0,s*.8);ctx.moveTo(-s*.4,s*.5);ctx.lineTo(s*.4,s*.5);ctx.stroke()}
   ctx.restore()}
+// ---- the squad on a map glides from cell to cell (a step takes 0.13 s) and faces the way it goes; the second one
+// follows a step behind and comes up alongside when they stop. Under water they ride the bell together.
+let MV=null;
+function mapMove(e,MWd,now,wet){const id=e.i+":"+(e.cave?"c"+(e.cave.kind||"")+(e.cave.fl||0):"")+(e.sea?"s":"")+(e.away?"a":""),cx=e.pos%MWd,cy=(e.pos/MWd)|0;
+  const at=()=>{const u=Math.min(1,(now-MV.t)/130),v=u*u*(3-2*u);return[MV.ax+(MV.bx-MV.ax)*v,MV.ay+(MV.by-MV.ay)*v,u]};
+  if(!MV||MV.id!==id||!(now>=MV.last)){MV={id,pos:e.pos,ax:cx,ay:cy,bx:cx,by:cy,t:now-999,f:1,fx:cx-.36,fy:cy+.02,ff:1,last:now,fw:false}}
+  if(MV.pos!==e.pos){const[px,py]=at(),far=Math.abs(cx-px)+Math.abs(cy-py)>2.6;MV.ax=far?cx:px;MV.ay=far?cy:py;MV.bx=cx;MV.by=cy;MV.t=now;MV.pos=e.pos;if(cx!==MV.ax)MV.f=cx>MV.ax?1:-1;if(far){MV.fx=cx-.36*MV.f;MV.fy=cy+.02}}
+  const[lx,ly,u]=at(),moving=u<1||PATH.length>0,dt=Math.min(.1,Math.max(0,(now-MV.last)/1000));MV.last=now;
+  // the follower: a step behind while walking, alongside (a little back) once stopped; in the bell, always alongside
+  const dx=MV.bx-MV.ax,dy=MV.by-MV.ay,dd=Math.hypot(dx,dy)||1,tx=wet?lx:moving?lx-dx/dd*.8:lx-.36*MV.f,ty=wet?ly:moving?ly-dy/dd*.8:ly+.02;
+  const k=wet?1:Math.min(1,dt*9),ox0=MV.fx,oy0=MV.fy;MV.fx+=(tx-MV.fx)*k;MV.fy+=(ty-MV.fy)*k;if(Math.abs(MV.fx-lx)+Math.abs(MV.fy-ly)>3){MV.fx=tx;MV.fy=ty}
+  const fv=Math.hypot(MV.fx-ox0,MV.fy-oy0)/Math.max(dt,1e-3);MV.fw=!wet&&fv>.35;if(MV.fw&&Math.abs(MV.fx-ox0)>1e-3)MV.ff=MV.fx>ox0?1:-1;else if(!MV.fw)MV.ff=MV.f;
+  MV.lx=lx;MV.ly=ly;return{lx,ly,fx:MV.fx,fy:MV.fy,lw:moving&&!wet,lf:MV.f,fw:MV.fw,ff:MV.ff,moving}}
+// ---- the diving bell: an iron bell with a brass band, two lit portholes and a window, hung on its cable from the boat;
+// air bubbles off the valve on top, and a puff of silt where its skirt drags. (x, y): the bottom of the skirt.
+function bellShape(x,y,cs,g){const w=cs*.66,h=cs*1.22;g.beginPath();g.moveTo(x-w,y);g.bezierCurveTo(x-w*.92,y-h*.45,x-w*.62,y-h*.62,x-w*.5,y-h*.86);g.bezierCurveTo(x-w*.42,y-h*1.04,x+w*.42,y-h*1.04,x+w*.5,y-h*.86);g.bezierCurveTo(x+w*.62,y-h*.62,x+w*.92,y-h*.45,x+w,y);g.closePath()}
+function bellBack(x,y,cs,now,top){const t=reduced?0:now/1000,h=cs*1.22,sw=reduced?0:Math.sin(t*.7)*cs*.25,y0=Math.min(y-h*1.04,top||0);
+  ctx.strokeStyle="rgba(30,36,38,.9)";ctx.lineWidth=Math.max(1.2,cs*.045);ctx.beginPath();ctx.moveTo(x,y-h*1.04);ctx.quadraticCurveTo(x+sw,(y-h*1.04+y0)/2,x+sw*.4,y0);ctx.stroke();   // the cable up to the boat
+  ctx.strokeStyle="rgba(150,160,160,.35)";ctx.lineWidth=Math.max(.6,cs*.015);ctx.stroke();
+  bellShape(x,y,cs,ctx);const g=ctx.createLinearGradient(x,y-h,x,y);g.addColorStop(0,"#1c2a30");g.addColorStop(1,"#0e171b");ctx.fillStyle=g;ctx.fill();
+  ctx.fillStyle="rgba(255,214,140,.16)";ctx.beginPath();ctx.ellipse(x,y-h*.62,cs*.3,cs*.22,0,0,6.2832);ctx.fill()}   // the lamp inside
+function bellFront(x,y,cs,now,mv){const t=reduced?0:now/1000,w=cs*.66,h=cs*1.22,lw=Math.max(1,cs*.035);ctx.save();
+  ctx.fillStyle="rgba(150,210,230,.13)";ctx.beginPath();ctx.ellipse(x,y-h*.4,w*.66,h*.36,0,0,6.2832);ctx.fill();   // the window, people seen through it
+  ctx.strokeStyle="rgba(220,240,250,.35)";ctx.lineWidth=Math.max(1,cs*.025);ctx.beginPath();ctx.ellipse(x,y-h*.4,w*.58,h*.3,0,3.6,4.5);ctx.stroke();
+  // the iron round the window: the bell's body with the window cut out (drawn as a frame), then the band and the rivets
+  ctx.lineWidth=lw;ctx.strokeStyle=INK;bellShape(x,y,cs,ctx);ctx.stroke();
+  const ir=ctx.createLinearGradient(x-w,0,x+w,0);ir.addColorStop(0,"#3a4a4e");ir.addColorStop(.35,"#6f8286");ir.addColorStop(.55,"#52666a");ir.addColorStop(1,"#22302f");
+  ctx.save();bellShape(x,y,cs,ctx);ctx.clip();ctx.fillStyle=ir;ctx.beginPath();ctx.rect(x-w*1.2,y-h*1.2,w*2.4,h*1.3);ctx.ellipse(x,y-h*.4,w*.66,h*.36,0,0,6.2832,true);ctx.fill("evenodd");ctx.restore();
+  ctx.strokeStyle=INK;ctx.lineWidth=lw*.8;ctx.beginPath();ctx.ellipse(x,y-h*.4,w*.66,h*.36,0,0,6.2832);ctx.stroke();
+  ctx.fillStyle="#b8893e";ctx.strokeStyle=INK;ctx.lineWidth=lw*.7;ctx.beginPath();ctx.rect(x-w*1.02,y-cs*.1,w*2.04,cs*.1);ctx.fill();ctx.stroke();   // the brass band round the skirt
+  ctx.fillStyle="#e8c47a";for(let q=0;q<7;q++){ctx.beginPath();ctx.arc(x-w*.86+q*w*.287,y-cs*.05,Math.max(.6,cs*.018),0,6.2832);ctx.fill()}
+  const glow=.75+.25*(reduced?1:Math.sin(t*3.1));for(const m of[-1,1]){const px=x+m*w*.42,py=y-h*.8;ctx.fillStyle="#b8893e";ctx.beginPath();ctx.arc(px,py,cs*.085,0,6.2832);ctx.fill();ctx.stroke();   // portholes, lit
+    ctx.fillStyle="rgba(255,214,140,"+glow.toFixed(2)+")";ctx.beginPath();ctx.arc(px,py,cs*.055,0,6.2832);ctx.fill()}
+  ctx.fillStyle="#2a3436";ctx.fillRect(x-cs*.05,y-h*1.1,cs*.1,cs*.1);ctx.strokeRect(x-cs*.05,y-h*1.1,cs*.1,cs*.1);   // the valve on top
+  // bubbles off the valve: a little stream, each rising and swaying until it pops
+  if(!reduced){ctx.strokeStyle="rgba(220,240,250,.7)";ctx.lineWidth=Math.max(.6,cs*.012);for(let q=0;q<6;q++){const u=(t*.55+q/6)%1,by=y-h*1.12-u*cs*2.6,bx=x+Math.sin(t*2.3+q*1.7)*cs*.08*(1+u*2),r=cs*(.025+.02*((q*7)%3)/2)*(1+u*.6);
+      if(u<.92){ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(bx,by,r,0,6.2832);ctx.stroke()}}ctx.globalAlpha=1}
+  if(mv&&mv.moving&&!reduced){ctx.fillStyle="rgba(150,170,150,.22)";for(let q=0;q<4;q++){const u=(t*2+q/4)%1;ctx.beginPath();ctx.ellipse(x+(q-1.5)*w*.5,y-cs*.02-u*cs*.15,cs*(.08+.12*u),cs*(.04+.05*u),0,0,6.2832);ctx.fill()}}   // silt
+  ctx.restore()}
+// ---- life under water, drawn live over the seabed: kelp swaying from its holdfasts, light rippling down from the
+// surface, marine snow drifting through the bell's light, and now and then a shoal of fish going by
+function seaLive(ox,oy,M,ms,cs,now,i,dl){const t=reduced?0:now/1000,w=mw(M),h=mh(M),N=w*h,W0=cs*w,H0=cs*h;ctx.save();ctx.beginPath();ctx.rect(ox,oy,W0,H0);ctx.clip();
+  // light from the surface: soft bright ripples sliding over the floor
+  ctx.globalCompositeOperation="lighter";ctx.strokeStyle="rgba(160,230,240,.05)";ctx.lineWidth=Math.max(2,cs*.16);ctx.beginPath();
+  for(let q=0;q<7;q++){const y0=oy+H0*(q+.5)/7+Math.sin(t*.4+q)*cs*.4;ctx.moveTo(ox,y0);for(let xx=0;xx<=W0;xx+=cs*1.5)ctx.lineTo(ox+xx,y0+Math.sin(xx/cs*.9+t*1.1+q*2.1)*cs*.35)}ctx.stroke();
+  for(let q=0;q<3;q++){const px=ox+W0*((q*.37+t*.012)%1),g=ctx.createLinearGradient(px,oy,px+cs*2,oy+H0);g.addColorStop(0,"rgba(170,230,240,.07)");g.addColorStop(1,"rgba(170,230,240,0)");ctx.fillStyle=g;   // shafts of light
+    ctx.beginPath();ctx.moveTo(px,oy);ctx.lineTo(px+cs*1.1,oy);ctx.lineTo(px+cs*3.6,oy+H0);ctx.lineTo(px+cs*1.6,oy+H0);ctx.closePath();ctx.fill()}
+  ctx.globalCompositeOperation="source-over";
+  // kelp: two or three blades from each holdfast you can see, swaying with the swell, the tips lit
+  // (batched: one stroke per blade size and one fill for all the fronds; cells off the screen are skipped)
+  const KC=[];for(let k=0;k<N;k++){if(M.g[k]!==1||ms.rev[k]!=="1")continue;const x=ox+(k%w)*cs,y=oy+((k/w)|0)*cs;if(x<-cs*2||y<-cs||x>W+cs||y>H+cs*3)continue;KC.push(k,x,y)}
+  const blade=(k,x,y,q)=>{const bx=x+cs*(.22+.3*q),by=y+cs*.9,hh=cs*(1.1+.7*h3(i,k,q+61)),ph=h3(i,k,q+64)*6.28;return[bx,by,hh,ph,Math.sin(t*1.2+ph+bx*.02)*cs*.22,Math.sin(t*1.2+ph+1.3)*cs*.32]};
+  ctx.lineCap="round";for(let q=0;q<3;q++){ctx.strokeStyle=col([52,108,70],.9+.15*q);ctx.lineWidth=Math.max(1.4,cs*(.075-.012*q));ctx.beginPath();
+    for(let c=0;c<KC.length;c+=3){const[bx,by,hh,,s1,s2]=blade(KC[c],KC[c+1],KC[c+2],q);ctx.moveTo(bx,by);ctx.bezierCurveTo(bx+s1*.4,by-hh*.35,bx+s1,by-hh*.7,bx+s2,by-hh)}ctx.stroke()}
+  ctx.fillStyle=col([96,150,84],1);ctx.beginPath();for(let c=0;c<KC.length;c+=3)for(let q=0;q<3;q++){const[bx,by,hh,ph,s1,s2]=blade(KC[c],KC[c+1],KC[c+2],q);   // the fronds
+    for(let b=1;b<4;b++){const u=b/4,lx=bx+s1*u*1.1+(s2-s1)*u*u+cs*.06,ly=by-hh*u;ctx.moveTo(lx+cs*.08,ly);ctx.ellipse(lx,ly,cs*.08,cs*.03,.6+Math.sin(t*1.5+ph+b)*.3,0,6.2832)}}ctx.fill();
+  // marine snow, drifting down and sideways
+  ctx.fillStyle="rgba(214,232,226,.5)";for(let q=0;q<46;q++){const px=ox+((h3(i,q,71)*W0+Math.sin(t*.3+q)*cs*.6+t*cs*.05)%W0+W0)%W0,py=oy+((h3(i,q,72)*H0+t*cs*(.18+.2*h3(i,q,73)))%H0);ctx.fillRect(px,py,Math.max(1,cs*.03),Math.max(1,cs*.03))}
+  // a shoal now and then: one every half minute or so, crossing the map
+  const per=32,n0=Math.floor(t/per),u=(t%per)/per;if(!reduced&&u<.55){const d=h3(i,n0,81)<.5?1:-1,yy=oy+H0*(.15+.7*h3(i,n0,82)),xx=ox+(d>0?-cs*2+(W0+cs*4)*u/.55:W0+cs*2-(W0+cs*4)*u/.55);
+    ctx.fillStyle="rgba(18,40,46,.75)";for(let q=0;q<7;q++){const fx=xx-d*cs*(.35*q+.2*((q*3)%2)),fy=yy+Math.sin(t*2+q*1.3)*cs*.25+((q*5)%3-1)*cs*.2,fl=cs*.22,wg=Math.sin(t*14+q)*fl*.25;
+      ctx.beginPath();ctx.ellipse(fx,fy,fl*.5,fl*.2,0,0,6.2832);ctx.moveTo(fx-d*fl*.45,fy);ctx.lineTo(fx-d*fl*.8,fy-fl*.22+wg);ctx.lineTo(fx-d*fl*.8,fy+fl*.22+wg);ctx.closePath();ctx.fill()}}
+  ctx.restore()}
 function drawMap(now){
   ctx.setTransform(1,0,0,1,0,0);polVoid();
   const e=S.exp,i=e.i,M=xGen(i),ms=xMS(i),t=xTile(i),deep=e.cave?(e.cave.kind&&PLACES[e.cave.kind]?"place:"+e.cave.kind+(e.cave.fl?"@"+e.cave.fl:""):"cave"):e.sea?"kelp":"",b=deep||t.b;
@@ -4153,14 +4233,14 @@ function drawMap(now){
   // the map: the land painted once per light; the fog drawn live on top (cheap, so revealing a cell costs nothing)
   {const lq=Math.round(lit*12)/12,mk=(e.away&&S.x?"a"+S.x.w:"h")+":"+i+":"+b+":"+(e.cave?"c":"")+(e.sea?"s":"")+":"+cs;
     stamp("land:"+mk+":"+lq,cs*MWd,cs*MHd+cs,ox,oy-cs,g=>{g.translate(0,cs);paintLand(g,i,M,b,base,lq,cs)},"land");   // a cell of margin on top, for the tops of trees
-    if(M.secret)placeOverlay(ox,oy,M,cs);drawFog(ox,oy,i,ms,cs)}
+    if(M.secret)placeOverlay(ox,oy,M,cs);if(e.sea&&!e.cave)seaLive(ox,oy,M,ms,cs,now,i,dl);drawFog(ox,oy,i,ms,cs,e.sea&&!e.cave)}
   M.pois.forEach((p,ix)=>{const got=ms.got.includes(ix);if((got&&p.type!=="landmark")||ms.rev[p.k]!=="1")return;poiIcon(p,ox+(p.k%MWd+.5)*cs,oy+(((p.k/MWd)|0)+.5)*cs,cs,got,now,ix)});
   const ex=ox+(M.entry%MWd)*cs,ey=oy+((M.entry/MWd)|0)*cs;ctx.strokeStyle="#f0a43a";ctx.lineWidth=2*DPR;ctx.setLineDash([3*DPR,3*DPR]);ctx.beginPath();ctx.moveTo(ex,ey+cs-DPR);ctx.lineTo(ex+cs,ey+cs-DPR);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle="rgba(240,164,58,.6)";for(const k of PATH)ctx.fillRect(ox+(k%MWd+.5)*cs-1.5*DPR,oy+(((k/MWd)|0)+.5)*cs-1.5*DPR,3*DPR,3*DPR);
-  const sx=ox+(e.pos%MWd+.5)*cs,sy=oy+(((e.pos/MWd)|0)+.5)*cs;
-  ctx.globalCompositeOperation="lighter";const lg=ctx.createRadialGradient(sx,sy,0,sx,sy,cs*2.4);lg.addColorStop(0,"rgba(240,164,58,"+(.22+.25*(1-dl)).toFixed(2)+")");lg.addColorStop(1,"rgba(240,164,58,0)");ctx.fillStyle=lg;ctx.fillRect(sx-cs*2.5,sy-cs*2.5,cs*5,cs*5);ctx.globalCompositeOperation="source-over";
-  {const sq=squadPeople(),wk=PATH.length>0;person(sx+cs*.2,sy+cs*.42,cs*.64,2,now,sq[1]?lookOf(sq[1]):null,{walk:wk});person(sx-cs*.16,sy+cs*.4,cs*.78,1,now,lookOf(sq[0]),{walk:wk})}
-  if(e.sea){ctx.strokeStyle="rgba(232,220,194,.8)";ctx.lineWidth=Math.max(1.5,cs*.05);ctx.beginPath();ctx.arc(sx,sy+cs*.42,cs*.5,Math.PI,0);ctx.stroke()}   // the diving bell
+  const wet=e.sea&&!e.cave,mv=mapMove(e,MWd,now,wet),sx=ox+(mv.lx+.5)*cs,sy=oy+(mv.ly+.5)*cs;
+  {const lc=wet?"150,220,236":"240,164,58";ctx.globalCompositeOperation="lighter";const lg=ctx.createRadialGradient(sx,sy,0,sx,sy,cs*2.4);lg.addColorStop(0,"rgba("+lc+","+(wet?.3:.22+.25*(1-dl)).toFixed(2)+")");lg.addColorStop(1,"rgba("+lc+",0)");ctx.fillStyle=lg;ctx.fillRect(sx-cs*2.5,sy-cs*2.5,cs*5,cs*5);ctx.globalCompositeOperation="source-over"}
+  {const sq=squadPeople(),fx=ox+(mv.fx+.5)*cs,fy=oy+(mv.fy+.5)*cs,in1=wet?.8:1,A=[fx+cs*.2,fy+cs*(wet?.36:.42),cs*.64*in1,2,sq[1]?lookOf(sq[1]):null,{walk:mv.fw,f:mv.ff,rate:1.9}],B=[sx-cs*.16,sy+cs*(wet?.36:.4),cs*.78*in1*(wet?.88:1),1,lookOf(sq[0]),{walk:mv.lw,f:mv.lf,rate:1.9}];   // in the bell, a little smaller so they fit its window
+    if(wet)bellBack(sx,sy+cs*.46,cs,now,oy);for(const P of A[1]<B[1]?[A,B]:[B,A])person(P[0],P[1],P[2],P[3],now,P[4],P[5]);if(wet)bellFront(sx,sy+cs*.46,cs,now,mv)}
   if(e.cave&&e.cave.kind)placeExit(ox,oy,M,cs);else if(e.cave){const rx=ox+(M.entry%MWd+.5)*cs,ry=oy+((M.entry/MWd)|0)*cs;ctx.strokeStyle="#c9a46a";ctx.lineWidth=Math.max(1,cs*.04);ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx,ry+cs*.8);ctx.stroke()}   // the rope back up
   ctx.strokeStyle="#3a3127";ctx.lineWidth=DPR;ctx.strokeRect(ox+.5,oy+.5,cs*MWd-1,cs*MHd-1);
 }
@@ -7029,23 +7109,33 @@ function ship(c, g, F) {
   c.restore();
 }
 // ---------- the little puppets: people on the maps, in the bunker and on the ship (screen space, y down) ----------
-// (x, y) is where the feet stand, s the height in pixels; o: { f: facing, walk, ph (phase), mood, weapon }
+// (x, y) is where the feet stand, s the height in pixels; o: { f: facing, walk, rate (how fast the legs go), ph (phase),
+// mood, weapon }
 function mini(c, x, y, s, look, t, o) {
   // a smart person has a bigger head (a body a little smaller, so they still stand as tall)
   o = o || {}; var L = shades(look), f = o.f || 1, br = 1 + 0.16 * Math.min(5, look.brain || 0); s = s * 345 / (210 + 135 * br); var k = s / 280, ph = o.ph || 0;
-  var sw = o.walk && !REDUCED ? Math.sin(t * 8 + ph) : 0, bob = o.walk && !REDUCED ? Math.abs(sw) * 8 * k : (REDUCED ? 0 : Math.sin(t * 2 + ph) * 2 * k);
+  // a walk: the legs take turns (one plants, the other swings through on a bent knee with the foot lifted), the arm swings
+  // against the near leg, the body leans in and rides highest as the legs pass. Standing, a slow breath and a little sway.
+  var wk = !!o.walk && !REDUCED, wp = t * 8 * (o.rate || 1) + ph, sw = wk ? Math.sin(wp) : 0, cw = wk ? Math.cos(wp) : 0;
+  var bob = wk ? (1 - Math.abs(sw)) * 7 * k : (REDUCED ? 0 : Math.sin(t * 2 + ph) * 2 * k), sway = wk || REDUCED ? 0 : Math.sin(t * 0.9 + ph * 1.3) * 2.5 * k;
   // (Ashen Sphere) what a person is doing with their hands, out on the globe: a bend at the hips, or sitting down
   var A = o.act || "", at = REDUCED ? 0.35 : t + ph * 0.61, sit = A === "sit", lean = A === "dig" ? 30 : A === "tend" ? 40 : A === "fill" ? 46 : A === "haul" ? 10 : 0;
-  var hipX = x, hipY = y - (sit ? 58 : 116) * k - bob, shX = x + f * (6 + lean) * k, shY = y - (sit ? 138 : 196 - lean * 0.7) * k - bob, nkY = shY - 14 * k;
+  var hipX = x + sway, hipY = y - (sit ? 58 : 116) * k - bob, shX = x + sway * 1.4 + f * (6 + lean + (wk && !A ? 7 : 0)) * k, shY = y - (sit ? 138 : 196 - lean * 0.7) * k - bob, nkY = shY - 14 * k;
   var lw = Math.max(1.6, 9 * k);
   var line = function (ax, ay, bx, by, w, col) { c.lineCap = "round"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.strokeStyle = WOOD_E; c.lineWidth = w + Math.max(1, 2.2 * k); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
   if (sit) { line(hipX, hipY, x + f * 40 * k, y - 50 * k, lw, WOOD2); line(x + f * 40 * k, y - 50 * k, x + f * 36 * k, y, lw, WOOD2);
     line(hipX, hipY, x + f * 52 * k, y - 46 * k, lw, WOOD); line(x + f * 52 * k, y - 46 * k, x + f * 52 * k, y, lw, WOOD); }
-  else { line(x - f * (10 - sw * 14) * k, y, hipX, hipY, lw, WOOD2);
-    line(x + f * (12 + sw * 14) * k, y, hipX, hipY, lw, WOOD); }
+  else if (wk) {   // the far leg, then the near one: hip, knee (bent forward), foot
+    var legTo = function (fx, lift, col) { var fy = y - lift, kn = knee(hipX, hipY, fx, fy, 59 * k, f); line(hipX, hipY, kn[0], kn[1], lw, col); line(kn[0], kn[1], fx, fy, lw, col); };
+    legTo(x + f * (sw * 20 + 2) * k, Math.max(0, cw) * 13 * k, WOOD2); legTo(x + f * (-sw * 20 + 2) * k, Math.max(0, -cw) * 13 * k, WOOD); }
+  else { line(x - f * 10 * k, y, hipX, hipY, lw, WOOD2);
+    line(x + f * 12 * k, y, hipX, hipY, lw, WOOD); }
   line(hipX, hipY, shX, shY, lw * 1.3, WOOD);
   line(shX, shY, shX, nkY, lw * 0.8, WOOD);
   var hx = shX + f * 46 * k, hy = shY + (o.weapon ? 14 : 36) * k, ex = shX + f * 26 * k, ey = shY + 26 * k, P = null;
+  if (!A && !o.weapon && !sit) {   // the arm hangs and swings: against the near leg when walking, a little sway standing
+    var th = wk ? 0.3 + sw * 0.62 : 0.5 + (REDUCED ? 0 : Math.sin(t * 1.1 + ph) * 0.07);
+    hx = shX + f * Math.sin(th) * 70 * k; hy = shY + Math.cos(th) * 70 * k; var e0 = elbow(shX, shY, hx, hy, 37 * k, f); ex = e0[0]; ey = e0[1]; }
   if (A) { P = actPose(A, at, f, k, shX, shY, x, y); hx = P.hx; hy = P.hy; var el = elbow(shX, shY, hx, hy, 37 * k, f); ex = el[0]; ey = el[1]; }
   line(shX, shY, ex, ey, lw * 0.9, WOOD); line(ex, ey, hx, hy, lw * 0.9, WOOD);
   if (P) held(c, A, P, f, k, lw, o.item || "", x, y);
@@ -7152,6 +7242,13 @@ function actPose(A, at, f, k, sx, sy, x, y) {
 }
 function smoothU(u) { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }
 // two equal bones from the shoulder to the hand; the elbow bends down and back
+// a knee: the joint between hip and foot, bent toward the way the body faces
+function knee(hx, hy, fx, fy, L, f) {
+  var dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy) || 1, mx = (hx + fx) / 2, my = (hy + fy) / 2;
+  if (d >= 2 * L) return [mx, my];
+  var h = Math.sqrt(L * L - d * d / 4), nx = -dy / d, ny = dx / d, sg = nx * f > 0 ? 1 : -1;
+  return [mx + nx * h * sg, my + ny * h * sg];
+}
 function elbow(sx, sy, hx, hy, L, f) {
   var dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || 1, mx = (sx + hx) / 2, my = (sy + hy) / 2;
   if (d >= 2 * L) return [mx, my];
@@ -7713,7 +7810,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,home:()=>T,selU:k=>{selU=k;dirty=true;renderPanel()},genMap,caveMap,
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},
