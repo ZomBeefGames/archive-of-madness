@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { boot, readyBase } from './ashen-harness.mjs';
+import { boot, readyBase, readyToCrack } from './ashen-harness.mjs';
 
 const page = readFileSync(new URL('../ashen-sphere.html', import.meta.url), 'utf8');
 const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -64,25 +64,6 @@ test('an expedition to Cinderfall: no landing on lava, no bell into it, a crew w
   assert.equal(AH.bugs.length, 0, AH.bugs.join('; '));
 });
 
-const MATS = () => ({ copper: 200, iron: 200, wire: 200, crystal: 200, powder: 10 });
-const rich = S => { S.res = { scrap: 3000, water: 900, food: 900 }; S.k.fuel = 300; S.mats = MATS(); };
-const fit = (dev, S, sl, k) => { rich(S); dev.orbit.pick(sl); dev.orbit.act('fit:' + k); dev.run(16); };
-// a colony with a station, a shipyard and a running elevator (as in the ark tests), the silo done and the ark whole
-function readyToCrack() {
-  const b = boot(); readyBase(b.dev); const { dev } = b, S = dev.S(), T = dev.home(); S.pop = Math.max(S.pop, 14); S.mats = MATS();
-  const more = [...new Set([...S.owned].flatMap(i => T[i].n))].filter(j => T[j].b !== 'sea' && !T[j].pent && !S.owned.has(j));
-  for (const j of more) { if (S.owned.size >= 10) break; S.owned.add(j); S.seen.add(j); } dev.run(0.01);
-  rich(S); dev.orbit.board(); dev.run(21); dev.orbit.act('open'); fit(dev, S, 0, 'solar'); fit(dev, S, 7, 'solar');
-  const eq = T.findIndex((t, j) => t.b !== 'sea' && !t.pent && !S.bld[j] && Math.abs(dev.orbit.lat(j)) <= 10); S.owned.add(eq); S.seen.add(eq);
-  S.bp.push('ecology', 'yard', 'tether'); dev.run(0.01); rich(S); dev.orbit.anchor(eq); dev.run(31);
-  dev.orbit.act('open'); fit(dev, S, 4, 'spool'); for (let n = 0; n < 6; n++) { rich(S); dev.orbit.act('spin'); dev.run(25); }
-  rich(S); dev.orbit.act('climber'); assert.ok(dev.orbit.lift(), 'the elevator runs');
-  fit(dev, S, 2, 'hab'); for (let n = 0; n < 3; n++) { rich(S); dev.orbit.act('send'); dev.run(1); }
-  dev.orbit.act('open'); fit(dev, S, 1, 'yard');
-  const SILO = ['floor', 'cmd', 'lift', 'feed', 'cradle', 'fuel', 'ring', 'engine', 'coupling'];
-  S.h.secret = true; for (const k of SILO) S.h.silo.parts[k] = 1; S.h.ark = { done: ['keel', 'hull', 'hold', 'drive'], job: null };
-  rich(S); S.h.hold.people = [S.people[0].id]; return { ...b, S, T };
-}
 test('you choose which world to crack: one whose Spire your crew has charted, and home is spared', () => {
   const { dev, S, T } = readyToCrack(), A = dev.ark;
   // the harvest panel offers home and the other worlds; a world is ready once its Spire is charted
