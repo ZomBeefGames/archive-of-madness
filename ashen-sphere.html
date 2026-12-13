@@ -312,7 +312,12 @@ button.act:disabled{opacity:.55}
 .lesson{margin-bottom:12px;padding:10px 10px 8px;border:1px solid #7fc4e8;border-radius:12px;background:linear-gradient(rgba(127,196,232,.1),rgba(127,196,232,.03));box-shadow:0 0 0 1px rgba(127,196,232,.12),0 0 18px rgba(127,196,232,.1)}
 .lesson>.meta{color:#9fd6f2}
 .lesson p{margin:4px 0 8px}
-.lrows{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.lrows{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:var(--list-max,320px);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid rgba(127,196,232,.22);border-radius:10px;background:rgba(10,8,6,.35);scrollbar-width:thin;scrollbar-color:#7fc4e8 transparent}
+.lesson .acts{margin-top:2px}
+/* a long list of people scrolls in its own window, so the buttons around it stay in reach */
+.pscroll{max-height:var(--list-max,320px);overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid rgba(58,49,39,.9);border-radius:10px;background:rgba(10,8,6,.3);scrollbar-width:thin;scrollbar-color:var(--lamp) transparent}
+.plist.pscroll{gap:4px}
+.lcount{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9fd6f2}
 .lrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(20,17,13,.7);color:var(--paper);font:inherit;text-align:left;cursor:pointer}
 .lrow:hover{border-color:#7fc4e8}
 .lrow.on{border-color:#7fc4e8;background:rgba(127,196,232,.16)}
@@ -1029,7 +1034,7 @@ function jobName(id){if(typeof id==="string"&&id.startsWith("d:"))return"pillbox
   if(id.startsWith("pad2:"))return"launch pad (tile "+id.slice(5)+")";const c=S.ug[id.slice(2)];return c&&c.room?ROOM[c.room].name.toLowerCase()+" below":"a job"}
 function workerNote(id){const p=E.who.get(id);if(!p)return"";const need=JOB_SKILL[typeof id==="number"?S.bld[id]:(S.ug[id.slice(2)]||{}).room];
   const pct=Math.round((E.bonus.get(id)-1)*100);return" "+p.name+" works here ("+SKILL[p.sk]+" "+p.lv+(p.sk===need?", the right skill":"")+")"+(pct?": +"+pct+"%":"")+"."}
-function peopleHTML(){const P=S.people;let h='<div class="meta">'+P.length+" people · "+E.st.size+" working · "+E.idle+" resting"+(S.exp&&!S.exp.away?" · "+XC.squad+" exploring":"")+(S.x?" · "+S.x.crew.length+" on the expedition":"")+(S.cbs&&cbPeople()?" · "+cbPeople()+" in cave bunkers":"")+(orbCrew().length?" · "+orbCrew().length+" on the station":"")+'</div><div class="tile-h">Your people</div>'+smartHTML()+'<div class="plist">';
+function peopleHTML(){const P=S.people;let h='<div class="meta">'+P.length+" people · "+E.st.size+" working · "+E.idle+" resting"+(S.exp&&!S.exp.away?" · "+XC.squad+" exploring":"")+(S.x?" · "+S.x.crew.length+" on the expedition":"")+(S.cbs&&cbPeople()?" · "+cbPeople()+" in cave bunkers":"")+(orbCrew().length?" · "+orbCrew().length+" on the station":"")+'</div><div class="tile-h">Your people</div>'+smartHTML()+'<div class="plist pscroll" data-keep="ppl">';
   for(const p of P){const job=E.jobOf.get(p.id),sq=E.squad.includes(p);
     h+='<div class="prow"><div>'+personLine(p)+'</div><small>'+(smartOf(p)?IQNAME[smartOf(p)]+" · ":"")+(sq?"out with the squad":job!==undefined?"works the "+jobName(job):"resting")+" · "+TRAIT[p.tr].txt+"</small></div>"}
   for(const p of orbCrew())h+='<div class="prow"><div>'+personLine(p)+'</div><small>on '+S.orb.name+" · "+TRAIT[p.tr].txt+"</small></div>";if(S.x)for(const p of S.x.crew)h+='<div class="prow"><div>'+personLine(p)+'</div><small>on the expedition to '+XWORLDS[S.x.w].name+" · "+TRAIT[p.tr].txt+"</small></div>";
@@ -1184,7 +1189,7 @@ function harvestHTML(){const H=S.h.hold,P=HV.hold;let h="";
   if(!S.h.secret)return"";
   if(!siloComplete()){const n=siloNext();return'<p class="meta">The silo</p><p>'+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts fitted. Next: <b>"+n.name+"</b>. Go below and tap the shaft to build it.</p>"}
   h+=arkHTML(false);h+='<p class="meta">Pack the hold · '+holdSlots()+" of "+P.slots+" slots</p><p>Up to "+P.people+" people. Everyone else stays behind. Each pallet carries "+P.pallet+" of one supply. What you've learned (the codex) takes no space.</p>";
-  h+='<div class="acts">'+S.people.map(p=>btn("hold:p:"+p.id,(H.people.includes(p.id)?"✓ Aboard: ":"Board ")+p.name,SKILL[p.sk]+" "+p.lv+" · "+TRAIT[p.tr].name,null)).join("")+"</div>";
+  h+='<div class="acts pscroll" data-keep="hold">'+S.people.map(p=>btn("hold:p:"+p.id,(H.people.includes(p.id)?"✓ Aboard: ":"Board ")+p.name,SKILL[p.sk]+" "+p.lv+" · "+TRAIT[p.tr].name,null)).join("")+"</div>";
   h+='<div class="acts">'+["scrap","water","food"].map(k=>btn("hold:"+k+":+","+1 pallet of "+k,H.pallets[k]+" packed ("+H.pallets[k]*P.pallet+")",null)+(H.pallets[k]?btn("hold:"+k+":-","−1 pallet of "+k,"",null):"")).join("")+"</div>";
   const pf=preflight(),ok=pf.every(c=>c[1]);
   h+='<div class="plist">'+pf.map(c=>'<div class="prow '+(c[1]?"ok":"no")+'"><div>'+(c[1]?"✓ ":"✗ ")+c[0]+"</div></div>").join("")+"</div>";
@@ -2663,9 +2668,15 @@ function cbTap(sx,sy){const[r,c]=cutCell(sx,sy,GRC);if(r<0||c<0||r>=CB_ROWS||c>=
 // minefield (used up by the raid that walks into it). Each adds strength to your side, and each does something in the
 // fight itself (the wall blocks a hit every round, the gate takes the first hit, turrets give covering fire, and so on).
 // Turrets cover the tiles next to them too. Raids only come while you're playing, never while you're away.
+// Walls join up (owner, 13 Dec 2026): walled tiles next to each other make one wall, and a ring of them closes the colony
+// in. Raiders come out of the open wild; a tile they can't reach without crossing a standing wall is behind your walls
+// and they never come at it, and a pocket of wild land closed in by your walls sends no raids. So walling the tiles
+// that face the open wild is enough: the tiles behind them need no wall (one button walls every open one). A wall
+// broken below 35% is a gap until it's patched. Along one wall, turrets cover two tiles each way and a watchtower
+// watches all of it; a manned pillbox covers the tiles next to it, and covering turrets fire in the fight as well.
 // State: S.dfs {tile: {wall, wh, gate, tur, pill, tower, wire, mines}}, S.raid {on, t, next, n, won, lost, cur, dmg}.
 // Claude's first pass, for GPT's numbers pass.
-const DF={start:9,firstIn:150,every:[240,420],warn:45,towerWarn:30,decide:30,lvlEvery:3,coverK:1,repairK:.4,turMax:2};
+const DF={start:9,firstIn:150,every:[240,420],warn:45,towerWarn:30,decide:30,lvlEvery:3,coverK:1,pillCover:1,repairK:.4,turMax:2};
 const DEFS={
   wall:{name:"Wall",lv:["Palisade","Concrete wall","Builder wall"],cost:[{scrap:30},{scrap:70,iron:2},{scrap:140,iron:6,crystal:1}],bp:[null,"concrete","bwall"],str:[1,2,3],
     what:["Sharpened posts round the tile","Poured concrete, head high","Builder alloy: it closes over its own cracks"]},
@@ -2701,9 +2712,40 @@ const defTurOn=()=>{const tot=Object.values(S.dfs||{}).reduce((a,d)=>a+(d&&d.tur
 function defTurPowered(){const out=new Map();let left=defTurOn();for(const k of Object.keys(S.dfs||{}).map(Number).sort((a,b)=>a-b)){const n=Math.min(left,(S.dfs[k].tur|0));if(n>0)out.set(k,n);left-=n}return out}
 const defPills=()=>Object.keys(S.dfs||{}).map(Number).filter(i=>S.owned.has(i)&&S.dfs[i].pill);
 const defManned=i=>!!(E&&E.st&&E.st.has("d:"+i));
+// ---- walls join up: which tiles stand behind your walls. Zones: 2 a standing wall, 1 behind the walls, 0 open to the
+// wild (the wild itself too), -1 sea. With all=true a broken wall still counts as wall (that is how the wall is drawn);
+// with all="owned" every tile you own counts as wall, which finds the open wild itself (wild land shut in by your tiles
+// is a pocket, not the open wild): the tiles to wall are the ones that face it.
+const wallUp=i=>{const d=S.dfs&&S.dfs[i];return!!(d&&d.wall>0&&d.wh>=35&&S.owned.has(i))};
+const wallAny=i=>{const d=S.dfs&&S.dfs[i];return!!(d&&d.wall>0&&S.owned.has(i))};
+const WZC={};
+const ownedUp=i=>S.owned.has(i);
+function wallZones(all){const up=all==="owned"?ownedUp:all?wallAny:wallUp,key=all==="owned"?"o":all?"a":"u";let h=(S.owned.size*7919+(all==="owned"?2:all?1:0))|0;for(const i of S.owned)h=(h+Math.imul(i+1,2654435761))|0;
+  if(S.dfs&&key!=="o")for(const k in S.dfs)if(up(+k))h=(h+Math.imul(+k+1,40503))|0;
+  const c0=WZC[key];if(c0&&c0.h===h&&c0.T===T)return c0;
+  // wild land more than two tiles from anything you own is the deep wild, where raiders live
+  const n=T.length,z=new Int8Array(n),comp=new Int32Array(n).fill(-1),near=new Uint8Array(n);let f=[...S.owned];for(const i of f)near[i]=1;
+  for(let d=0;d<2;d++){const nf=[];for(const i of f)for(const j of T[i].n)if(!near[j]){near[j]=1;nf.push(j)}f=nf}
+  // the land cut up by the walls: a piece that no wall bounds, or with deep wild in it, or the most wild land of those the
+  // walls bound, is the open wild's side; any other piece is behind the walls
+  const info=[];for(let st=0;st<n;st++){if(comp[st]>=0||T[st].b==="sea"||up(st))continue;const c=info.length,q=[st];comp[st]=c;let touch=false,deep=false,wild=0;
+    for(let qi=0;qi<q.length;qi++){const i=q[qi];if(!S.owned.has(i)){wild++;if(!near[i])deep=true}
+      for(const j of T[i].n){if(T[j].b==="sea")continue;if(up(j)){touch=true;continue}if(comp[j]<0){comp[j]=c;q.push(j)}}}
+    info.push({touch,deep,wild})}
+  let mx=0;for(const x of info)if(x.touch)mx=Math.max(mx,x.wild);const open=info.map(x=>!x.touch||x.deep||(x.wild>0&&x.wild===mx));
+  for(let i=0;i<n;i++)z[i]=T[i].b==="sea"?-1:up(i)?2:open[comp[i]]?0:1;
+  const R1={h,T,z};WZC[key]=R1;return R1}
+const wallIn=i=>S.owned.has(i)&&wallZones(false).z[i]===1;
+// the standing walled tiles joined to i through other walled tiles, up to `steps` away (i itself first)
+function wallReach(i,steps){if(!wallUp(i))return[];const seen=new Set([i]);let f=[i];for(let d=0;d<steps&&f.length;d++){const nf=[];for(const a of f)for(const j of T[a].n)if(!seen.has(j)&&wallUp(j)){seen.add(j);nf.push(j)}f=nf}return[...seen]}
+// turrets that fire for tile i from elsewhere: the tiles next to it, and two tiles each way along its wall
+function defCover(i,tp){let n=0;const nb=new Set(T[i].n);for(const j of nb)if(S.owned.has(j))n+=tp.get(j)||0;
+  for(const j of wallReach(i,2))if(j!==i&&!nb.has(j))n+=tp.get(j)||0;return n}
+// a manned pillbox next door fires on the approach too
+const defPillCover=i=>T[i].n.filter(j=>S.owned.has(j)&&dfAt(j)&&dfAt(j).pill&&defManned(j)).length;
 function defStr(i,TP){const d=dfAt(i),tp=TP||defTurPowered();let s=0;const arc=hasBp("arcturret")?1:0;
   if(d){if(d.wall>0&&d.wh>=35)s+=DEFS.wall.str[d.wall-1];if(d.gate&&d.wall>0)s+=DEFS.gate.str;s+=(tp.get(i)||0)*(DEFS.tur.str+arc);if(d.pill&&defManned(i))s+=DEFS.pill.str;if(d.tower)s+=DEFS.tower.str;if(d.wire)s+=DEFS.wire.str}
-  for(const j of T[i].n)if(S.owned.has(j))s+=(tp.get(j)||0)*DF.coverK;return s}
+  return s+defCover(i,tp)*DF.coverK+defPillCover(i)*DF.pillCover}
 const raidP=i=>squadP().P+defStr(i);
 const raidOdds=(i,L)=>{const P=raidP(i);return Math.round(100*P/(P+Math.max(1,L)))};
 // ---- in the fight: what each defense does (abilities on the defenders' side, always on, every round)
@@ -2717,13 +2759,14 @@ const DEF_AB={dwall:{name:"THE WALL",k:"shield",t:99,n:1,when:"start",col:"#b8a8
   dtower:{name:"LOOKOUT",k:"ui",t:5,when:"start",col:"#d8ecff",say:"The lookout calls what's coming"},
   dwire:{name:"BARBED WIRE",k:"freeze",t:1.1,fz:"grip",when:"start",col:"#8a7a6a",say:"Caught on the wire"}};
 function defAbInit(){if(PUP.ABIL.dwall)return;Object.assign(PUP.ABIL,DEF_AB)}
-function defAbs(i){defAbInit();const d=dfAt(i),out=[];if(!d)return out;const tp=defTurPowered();
-  if(d.wall>0&&d.wh>=35)out.push(["dwall","dwall2","dwall3"][d.wall-1]);if(d.gate&&d.wall>0)out.push("dgate");if(tp.get(i)){out.push("dturret");if(hasBp("arcturret"))out.push("darc")}
+function defAbs(i){defAbInit();const d=dfAt(i),out=[];if(!d){const tp=defTurPowered();if(defCover(i,tp)){out.push("dturret");if(hasBp("arcturret"))out.push("darc")}return out}const tp=defTurPowered();
+  if(d.wall>0&&d.wh>=35)out.push(["dwall","dwall2","dwall3"][d.wall-1]);if(d.gate&&d.wall>0)out.push("dgate");if(tp.get(i)||defCover(i,tp)){out.push("dturret");if(hasBp("arcturret"))out.push("darc")}
   if(d.pill&&defManned(i))out.push("dpill");if(d.tower)out.push("dtower");if(d.wire)out.push("dwire");return out}
 // ---- the raids: when they come, where, who
 const raidFoeAt=j=>{const b=T[j].b;return b==="ruins"||b==="crags"||b==="spire"?"raiders":b==="woods"?"nest":b==="frost"?"dogs":(S.raid&&S.raid.n%2)?"raiders":"dogs"};
 const raidName=f=>({raiders:"a raider band",dogs:"a pack of feral dogs",nest:"a mutant pack"}[f]||"raiders");
-function raidBorder(){const out=[];for(const i of S.owned){if(T[i].b==="sea")continue;if(T[i].n.some(j=>land(j)&&!S.owned.has(j)))out.push(i)}return out}
+const wildOpen=(j,Z)=>Z[j]===0&&!S.owned.has(j);   // wild land on the open wild's side of your walls
+function raidBorder(){const Z=wallZones(false).z,out=[];for(const i of S.owned){if(T[i].b==="sea"||Z[i]===1)continue;if(T[i].n.some(j=>wildOpen(j,Z)))out.push(i)}return out}
 // where a raid goes: mostly a border tile (the weaker and richer, the likelier), now and then the station or a cave
 // bunker if you have them. It is still one raid on the same clock and of the same size: a new place to hit, not more raids.
 const RAID_AWAY={station:.15,cave:.15};
@@ -2736,9 +2779,9 @@ function raidAway(){const R0=raidOf(),cv=typeof cbList==="function"?cbList():[],
   if(x<sh.cave){const i=cv[Math.min(cv.length-1,Math.floor(h3(R0.n+5,cv.length,885)*cv.length))];return{at:"cave",i,from:i}}return null}
 function raidPick(){const away=raidAway();if(away)return away;const B=raidBorder();if(!B.length)return null;const R0=raidOf(),tp=defTurPowered();let tot=0;const w=B.map(i=>{const v=(S.bld[i]?3:1)/(1+defStr(i,tp));tot+=v;return v});
   let x=h3(R0.n+1,S.owned.size,883)*tot,i=B[B.length-1];for(let q=0;q<B.length;q++){x-=w[q];if(x<=0){i=B[q];break}}
-  const src=T[i].n.filter(j=>land(j)&&!S.owned.has(j)),from=src[Math.floor(h3(R0.n+3,i,887)*src.length)];return{at:"tile",i,from}}
+  const Z=wallZones(false).z,src=T[i].n.filter(j=>wildOpen(j,Z)),from=src[Math.floor(h3(R0.n+3,i,887)*src.length)];return{at:"tile",i,from}}
 function raidSpawn(quiet){const R0=raidOf(),pk=raidPick();if(!pk)return;const at=pk.at||"tile",foe=at==="station"?"raiders":at==="cave"?"nest":raidFoeAt(pk.from),lvl=Math.max(1,Math.min(4,1+Math.floor(R0.n/DF.lvlEvery)+(foe==="nest"?1:0)+diff().lvl));
-  const tw=at==="station"?orbRunning("scope"):at==="tile"&&[...ring([pk.i],2)].some(j=>S.owned.has(j)&&dfAt(j)&&dfAt(j).tower),left=(DF.warn+(tw?DF.towerWarn:0))*diff().warn;
+  const tw=at==="station"?orbRunning("scope"):at==="tile"&&[...ring([pk.i],2),...wallReach(pk.i,99)].some(j=>S.owned.has(j)&&dfAt(j)&&dfAt(j).tower),left=(DF.warn+(tw?DF.towerWarn:0))*diff().warn;
   R0.cur={at,i:pk.i,from:pk.from,foe,lvl,left,total:left,phase:"coming",wait:DF.decide*diff().warn,seed:(Math.imul(R0.n+1,2654435761)^Math.imul(pk.i+1,40503))>>>0,att:0,mined:false};R0.n++;
   if(!quiet)raidSays(R0.cur,pk,left);dirty=true}
 function raidSays(c,pk,left){const Wn=raidName(c.foe).replace(/^./,m=>m.toUpperCase()),n=Math.round(left);
@@ -2817,16 +2860,49 @@ function squadAlert(){if(!sqOff())return null;return{t:(S.exp.away?"Your crew is
 let DEFP=-1;
 function defLine(i){const d=dfAt(i);if(!d)return"no defenses";const L=[];if(d.wall)L.push(DEFS.wall.lv[d.wall-1].toLowerCase()+(d.wh<100?" ("+Math.round(d.wh)+"%)":""));if(d.gate)L.push("a gate");
   if(d.tur)L.push(d.tur+" turret"+(d.tur>1?"s":""));if(d.pill)L.push("a pillbox"+(defManned(i)?"":" (no guard)"));if(d.tower)L.push("a watchtower");if(d.wire)L.push("wire");if(d.mines)L.push("mines");return L.length?L.join(", "):"no defenses"}
+// where the tile stands: behind your walls, part of a wall, on the border, or neither
+function wallNote(i,border){const Z=wallZones(false).z;if(Z[i]===1)return" <b>Behind your walls:</b> raids can't reach it while the walls stand.";
+  let t="";if(Z[i]===2){const L=wallReach(i,99).length;if(L>1)t+=" Part of a wall "+L+" tiles long."}
+  return t+(border?"":Z[i]===2?" It faces no open wild.":" Not on the border: raids come at tiles next to the open wild.")}
 function defTileHTML(i){if(!S.owned.has(i)||T[i].b==="sea")return"";const R0=S.raid,c=R0&&R0.cur&&raidAt(R0.cur)==="tile"&&R0.cur.i===i?R0.cur:null;let h="";
   if(c){const odds=raidOdds(i,c.lvl);h+='<div class="plist"><div class="prow no"><div><b>'+raidName(c.foe).replace(/^./,m=>m.toUpperCase())+(c.phase==="coming"?" coming: "+Math.ceil(c.left)+" s":" at the wall")+"</b></div><small>Level "+c.lvl+(c.mined?" (the mines took one)":"")+" · your strength here "+raidP(i)+" · about "+odds+"% to hold"+(c.phase==="coming"?" · build now and it counts":"")+"</small></div></div>"}
   if(defWrecked(i)){const rc=repairCostOf(i);h+="<p><b>Wrecked by raiders.</b> It does nothing until it's repaired.</p>"+'<div class="acts">'+btn("df:rep","Repair it","Costs "+costText(rc),rc,"primary")+"</div>"}
-  if(!(R0&&R0.on)&&!dfAt(i)&&S.owned.size<DF.start-3)return h;const border=T[i].n.some(j=>land(j)&&!S.owned.has(j)),s=defStr(i);
-  return h+"<p><b>Defenses:</b> "+defLine(i)+(s?" (+"+s+" strength)":"")+"."+(border?"":" Not on the border: raids come at tiles next to wild land.")+"</p>"+'<div class="acts">'+btn("df:open","Defenses","Walls, gates, turrets, a pillbox…",null,c?"primary":"")+"</div>"}
+  if(!(R0&&R0.on)&&!dfAt(i)&&S.owned.size<DF.start-3)return h;const border=raidBorder().includes(i),s=defStr(i);
+  return h+"<p><b>Defenses:</b> "+defLine(i)+(s?" (+"+s+" strength)":"")+"."+wallNote(i,border)+"</p>"+'<div class="acts">'+btn("df:open","Defenses","Walls, gates, turrets, a pillbox…",null,c?"primary":"")+"</div>"}
+// ---- the whole wall: how much is walled, what stands behind it, what still faces the wild with no wall
+// the tiles that face the open wild: wall them all and the ring is closed
+function wallOuter(){const O=wallZones("owned").z,out=[];for(const i of S.owned){if(T[i].b==="sea")continue;if(T[i].n.some(j=>O[j]===0&&!S.owned.has(j)))out.push(i)}return out}
+function wallStats(){const Z=wallZones(false).z,B=wallOuter();let walls=0,inside=0;for(const i of S.owned){if(Z[i]===2)walls++;else if(Z[i]===1)inside++}
+  const open=B.filter(i=>!wallAny(i)).sort((a,b)=>(S.bld[b]?1:0)-(S.bld[a]?1:0)||a-b),broken=[...S.owned].filter(i=>wallAny(i)&&!wallUp(i)),worn=[...S.owned].filter(i=>wallAny(i)&&dfAt(i).wh<100);
+  return{walls,inside,border:B.length,open,broken,worn}}
+// raise every wall of the lowest level there is, if the next level is open
+function wallRaiseInfo(){let L=9;for(const i of S.owned){const d=dfAt(i);if(d&&d.wall>0&&d.wall<3)L=Math.min(L,d.wall)}if(L>2)return null;
+  const bp=DEFS.wall.bp[L];if(bp&&!hasBp(bp))return null;return{L,ts:[...S.owned].filter(i=>{const d=dfAt(i);return d&&d.wall===L}),cost:DEFS.wall.cost[L]}}
+const costTimes=(c,n)=>{const o={};for(const k in c)o[k]=c[k]*n;return o};
+const costSum=L=>{const o={};for(const c of L)for(const k in c)o[k]=(o[k]||0)+c[k];return o};
+function wallSummaryHTML(){const w=wallStats();if(!w.walls&&!w.broken.length&&!(S.raid&&S.raid.on))return"";
+  let h='<p class="meta">Your wall</p><p>'+(w.walls?w.walls+" walled tile"+(w.walls>1?"s":""):"No walls yet")+(w.inside?", "+w.inside+" tile"+(w.inside>1?"s":"")+" behind them":"")+". "+
+    (w.open.length?w.open.length+" border tile"+(w.open.length>1?"s face":" faces")+" the wild with no wall":w.border?"Every tile that faces the wild is walled: the ring is closed":"Nothing faces the wild")+
+    (w.broken.length?", and "+w.broken.length+" wall"+(w.broken.length>1?"s are":" is")+" broken: a gap until it's patched":"")+".</p>";
+  h+='<p class="meta">Walled tiles next to each other make one wall. Wall every tile that faces the wild and the tiles behind them need none.</p><div class="acts">';
+  if(w.open.length){const c=DEFS.wall.cost[0],k=w.open.length;h+=btn("df:ring","Wall all "+k+" open border tile"+(k>1?"s":""),"A palisade on each · "+matCostTxt(costTimes(c,k)),null,"primary",!matAfford(c))}
+  const up=wallRaiseInfo();if(up&&up.ts.length>1){const lv=DEFS.wall.lv;h+=btn("df:raise","Raise every "+lv[up.L-1].toLowerCase()+" ("+up.ts.length+")","To a "+lv[up.L].toLowerCase()+" · "+matCostTxt(costTimes(up.cost,up.ts.length)),null,"",!matAfford(up.cost))}
+  if(w.worn.length>1){const L=w.worn.map(i=>wallFixCost(dfAt(i)));h+=btn("df:patch","Patch every wall ("+w.worn.length+")",matCostTxt(costSum(L)),null,w.broken.length?"primary":"",!L.some(c=>matAfford(c)))}
+  return h+"</div>"}
+// the buttons: as many as you can pay for, the tiles with buildings first
+function defRing(){const w=wallStats(),c=DEFS.wall.cost[0];let n=0;for(const i of w.open){if(!matAfford(c))break;const d=dfGet(i);if(d.wall)continue;matPay(c);d.wall=1;d.wh=100;n++}
+  if(!n)return 0;const left=wallStats().open.length;say("Palisades go up on "+n+" tile"+(n>1?"s":"")+". "+(left?left+" border tile"+(left>1?"s still face":" still faces")+" the wild with no wall.":"The ring is closed: the tiles behind it need no walls."));
+  E=econ();dirty=true;save();return n}
+function defRaise(){const up=wallRaiseInfo();if(!up)return 0;let n=0;for(const i of up.ts){if(!matAfford(up.cost))break;const d=dfGet(i);matPay(up.cost);d.wall++;d.wh=100;n++}
+  if(n){say(n+" wall"+(n>1?"s are":" is")+" now "+(n>1?DEFS.wall.lv[up.L].toLowerCase()+"s":"a "+DEFS.wall.lv[up.L].toLowerCase())+".");E=econ();dirty=true;save()}return n}
+function defPatchAll(){let n=0;for(const i of wallStats().worn){const d=dfAt(i),c=wallFixCost(d);if(!matAfford(c))continue;matPay(c);d.wh=100;n++}
+  if(n){say("Patched "+n+" wall"+(n>1?"s":"")+".");dirty=true;save()}return n}
 function defPanelHTML(i){const d=dfAt(i)||{wall:0,wh:100,gate:0,tur:0,pill:0,tower:0,wire:0,mines:0},R0=S.raid,c=R0&&R0.cur&&raidAt(R0.cur)==="tile"&&R0.cur.i===i?R0.cur:null,tp=defTurPowered(),q=squadP().P,s=defStr(i,tp);
   let h='<div class="row"><button class="linkbtn" data-act="df:close">← Back to the tile</button><span class="meta">Tile '+i+"</span></div>"+'<div class="tile-h">Defenses</div>';
   h+="<p>Strength here: <b>"+(q+s)+"</b> ("+q+" from your people and their gear, "+s+" from defenses"+(T[i].n.some(j=>S.owned.has(j)&&tp.get(j))?", turrets next door included":"")+"). "+
     (c?"<b>"+raidName(c.foe).replace(/^./,m=>m.toUpperCase())+", level "+c.lvl+", "+(c.phase==="coming"?"coming in "+Math.ceil(c.left)+" s":"at the wall")+": about "+raidOdds(i,c.lvl)+"% to hold.</b>":
       R0&&R0.on?"Raids come at tiles next to wild land, and pick the weak ones.":"No raids yet: they start when your colony holds "+DF.start+" tiles.")+"</p>";
+  h+=wallSummaryHTML();
   const row=(k,label,sub,why,act)=>btn("df:b:"+k,label,sub+(why?" · "+why:""),null,"",!!why);
   const W0=DEFS.wall,wn=d.wall<3?W0.lv[d.wall]:null;
   h+='<div class="acts">'+(wn?row("wall",d.wall?"Raise it to a "+wn.toLowerCase():"Build a palisade",W0.what[d.wall]+" · +"+W0.str[d.wall]+" strength · in a fight: blocks "+(d.wall+1)+" hit"+(d.wall?"s":"")+" every round · "+matCostTxt(W0.cost[d.wall]),defWhyNot(i,"wall")):"");
@@ -2841,6 +2917,7 @@ function defPanelHTML(i){const d=dfAt(i)||{wall:0,wh:100,gate:0,tur:0,pill:0,tow
 function defAct(a){
   if(a==="open"){DEFP=sel;dirty=true;return}if(a==="close"){DEFP=-1;dirty=true;return}
   if(a.startsWith("b:")){defBuild(DEFP>=0?DEFP:sel,a.slice(2));return}if(a==="fix"){defFix(DEFP>=0?DEFP:sel);return}if(a==="rep"){defRepair(sel);return}
+  if(a==="ring"){defRing();return}if(a==="raise"){defRaise();return}if(a==="patch"){defPatchAll();return}
   const c=S.raid&&S.raid.cur;
   if(a==="sqback"){if(S.exp){showPeople=false;DEFP=-1;setView("map")}return}
   if(a==="look"){if(!c)return;showPeople=false;
@@ -2850,22 +2927,37 @@ function defAct(a){
   if(a==="fight"){raidFight("play");return}if(a==="quick"){raidFight("quick");return}if(a==="lance"){raidLance();return}}
 // ---- on the globe: walls round the tile, a gate, wire and mines; turrets, the pillbox and the watchtower as little
 // models; a raid band walking in from the wild and massing at the wall; smoke over a wrecked building
-function defMarks(vis,cx,cy,r,tr,obs,now){const R0=S.raid,has=S.dfs&&Object.keys(S.dfs).length;if(!has&&!(R0&&(R0.cur||R0.dmg&&Object.keys(R0.dmg).length)))return;
+function defMarks(vis,cx,cy,r,tr,obs,now){const R0=S.raid,has=S.dfs&&Object.keys(S.dfs).length,peek=DEFP>=0&&DEFP===sel;if(!has&&!peek&&!(R0&&(R0.cur||R0.dmg&&Object.keys(R0.dmg).length)))return;
   const Rx=[R[0],R[1],R[2]],Ry=[R[3],R[4],R[5]],V=new Map();for(let v=0;v<vis.length;v+=3)V.set(vis[v],v);const t=reduced?0:now/1000,tp=has?defTurPowered():new Map();
   const c=R0&&R0.cur&&raidAt(R0.cur)==="tile"?R0.cur:null;
+  // the Defenses panel is open: a blue wash on the tiles behind your walls, and a red dashed line where the border still
+  // faces the wild with no wall
+  if(peek){const Z=wallZones(false).z;for(let v=0;v<vis.length;v+=3){const i=vis[v];if(!S.owned.has(i)||T[i].b==="sea")continue;const tt=T[i],n=tt.k.length,X=cx+dot(Rx,tt.c)*r,Y=cy-dot(Ry,tt.c)*r;
+    if(Z[i]===1){ctx.fillStyle="rgba(127,196,232,.13)";ctx.beginPath();for(let j=0;j<n;j++){const q=tt.k[j];ctx[j?"lineTo":"moveTo"](PX[q],PY[q])}ctx.closePath();ctx.fill()}
+    else if(Z[i]===0&&!wallAny(i)&&tt.n.some(j=>wildOpen(j,Z))){ctx.strokeStyle="rgba(224,80,60,.8)";ctx.lineWidth=Math.max(1.2,1.6*DPR);ctx.setLineDash([4*DPR,3*DPR]);ctx.beginPath();
+      for(let j=0;j<n;j++){if(!wildOpen(tt.e[j],Z))continue;const q0=tt.k[j],q1=tt.k[(j+1)%n];ctx.moveTo(X+(PX[q0]-X)*.96,Y+(PY[q0]-Y)*.96);ctx.lineTo(X+(PX[q1]-X)*.96,Y+(PY[q1]-Y)*.96)}ctx.stroke();ctx.setLineDash([])}}}
+  // walls join up: a wall runs along the edges of its tile that face the open wild, and a walled tile next door carries
+  // it on, so a ring of walled tiles reads as one wall round the colony. A wall with no edge to the wild (inside a thicker
+  // wall) is drawn round its own tile, as walls used to be. All the dark undersides go down first, so joins don't show.
+  const ZA=has?wallZones(true).z:null,WL=new Map();
+  if(has)for(const k in S.dfs){const i=+k,vi=V.get(i),d=S.dfs[k];if(vi===undefined||!S.owned.has(i)||!d.wall)continue;const tt=T[i],n=tt.k.length,z=vis[vi+1],s=tr*.66*(.5+.5*z);
+    let ed=[];for(let j=0;j<n;j++){const e=tt.e[j];if(T[e].b!=="sea"&&!wallAny(e)&&ZA[e]===0)ed.push(j)}
+    if(ed.length){const inE=new Set(ed),st=ed.findIndex(j=>!inE.has((j+n-1)%n));if(st>0)ed=ed.slice(st).concat(ed.slice(0,st))}
+    WL.set(i,{tt,n,X:cx+dot(Rx,tt.c)*r,Y:cy-dot(Ry,tt.c)*r,fo:ed.length?1:.84,ed:ed.length?ed:[...Array(n).keys()],lw:Math.max(1,s*[.12,.17,.2][d.wall-1])})}
+  const wPath=(w,dy)=>{const{tt,n,X,Y,fo,ed}=w;ctx.beginPath();let pj=-9;for(const j of ed){const q0=tt.k[j%n],q1=tt.k[(j+1)%n];if(pj<0||j!==(pj+1)%n)ctx.moveTo(X+(PX[q0]-X)*fo,Y+(PY[q0]-Y)*fo-dy);ctx.lineTo(X+(PX[q1]-X)*fo,Y+(PY[q1]-Y)*fo-dy);pj=j}};
+  ctx.lineJoin="round";for(const[i,w]of WL){ctx.lineCap=w.fo===1?"round":"butt";if(S.dfs[i].wh<35)ctx.setLineDash([w.lw*1.6,w.lw*1.3]);ctx.strokeStyle="rgba(14,11,8,.7)";ctx.lineWidth=w.lw+Math.max(1,DPR);wPath(w,0);ctx.stroke();ctx.setLineDash([])}
   if(has)for(const k in S.dfs){const i=+k,vi=V.get(i);if(vi===undefined||!S.owned.has(i))continue;const d=S.dfs[k],z=vis[vi+1],dl=vis[vi+2],tt=T[i],X=cx+dot(Rx,tt.c)*r,Y=cy-dot(Ry,tt.c)*r,s=tr*.66*(.5+.5*z),n=tt.k.length;
     const P=(j,f)=>{const q=tt.k[((j%n)+n)%n];return[X+(PX[q]-X)*f,Y+(PY[q]-Y)*f]},D=.42+.58*dl;
     if(d.wire){ctx.strokeStyle="rgba(150,140,128,"+(.5+.3*D).toFixed(2)+")";ctx.lineWidth=Math.max(.6,s*.035);ctx.beginPath();for(let j=0;j<n;j++){const[a0,b0]=P(j,.95),[a1,b1]=P(j+1,.95);for(let q=0;q<=6;q++){const f=q/6,o=(q%2?1:-1)*s*.035;ctx[q?"lineTo":"moveTo"](a0+(a1-a0)*f+o,b0+(b1-b0)*f-o)}}ctx.stroke()}
     if(d.mines&&s>5*DPR){for(let j=0;j<n;j++){const[a0,b0]=P(j,.9),[a1,b1]=P(j+1,.9);ctx.fillStyle="rgba(40,34,28,.8)";ctx.beginPath();ctx.arc((a0+a1)/2,(b0+b1)/2,Math.max(1,s*.05),0,6.2832);ctx.fill();ctx.fillStyle="#e0503c";ctx.beginPath();ctx.arc((a0+a1)/2,(b0+b1)/2,Math.max(.6,s*.02),0,6.2832);ctx.fill()}}
-    if(d.wall){const lw=Math.max(1,s*[.12,.17,.2][d.wall-1]),cl=[[118,84,52],[168,164,156],[70,64,78]][d.wall-1],broken=d.wh<35;
-      ctx.lineJoin="round";ctx.lineCap="butt";if(broken)ctx.setLineDash([lw*1.6,lw*1.3]);
-      ctx.strokeStyle="rgba(14,11,8,.7)";ctx.lineWidth=lw+Math.max(1,DPR);ctx.beginPath();for(let j=0;j<=n;j++){const[a,b]=P(j,.84);ctx[j?"lineTo":"moveTo"](a,b)}ctx.stroke();
-      ctx.strokeStyle=col(cl,D);ctx.lineWidth=lw;ctx.beginPath();for(let j=0;j<=n;j++){const[a,b]=P(j,.84);ctx[j?"lineTo":"moveTo"](a,b)}ctx.stroke();ctx.setLineDash([]);
-      if(d.wall===3){ctx.strokeStyle="rgba(240,164,58,"+(.35+.25*(reduced?1:Math.sin(t*2+i))).toFixed(2)+")";ctx.lineWidth=Math.max(.6,lw*.25);ctx.beginPath();for(let j=0;j<=n;j++){const[a,b]=P(j,.84);ctx[j?"lineTo":"moveTo"](a,b)}ctx.stroke()}
-      if(d.wall===1&&s>6*DPR){const st=Math.max(2,s*.16);ctx.lineWidth=Math.max(.8,s*.035);for(let j=0;j<n;j++)for(let q=0;q<4;q++){const f=(q+.5)/4,[a0,b0]=P(j,.84),[a1,b1]=P(j+1,.84),x=a0+(a1-a0)*f,y=b0+(b1-b0)*f;   // sharpened stakes along it
+    const w=WL.get(i);if(d.wall&&w){const lw=w.lw,cl=[[118,84,52],[168,164,156],[70,64,78]][d.wall-1],broken=d.wh<35,fo=w.fo;
+      ctx.lineJoin="round";ctx.lineCap=fo===1?"round":"butt";if(broken)ctx.setLineDash([lw*1.6,lw*1.3]);
+      ctx.strokeStyle=col(cl,D);ctx.lineWidth=lw;wPath(w,0);ctx.stroke();ctx.setLineDash([]);
+      if(d.wall===3){ctx.strokeStyle="rgba(240,164,58,"+(.35+.25*(reduced?1:Math.sin(t*2+i))).toFixed(2)+")";ctx.lineWidth=Math.max(.6,lw*.25);wPath(w,0);ctx.stroke()}
+      if(d.wall===1&&s>6*DPR){const st=Math.max(2,s*.16);ctx.lineWidth=Math.max(.8,s*.035);for(const j of w.ed)for(let q=0;q<4;q++){const f=(q+.5)/4,[a0,b0]=P(j,fo),[a1,b1]=P(j+1,fo),x=a0+(a1-a0)*f,y=b0+(b1-b0)*f;   // sharpened stakes along it
           ctx.fillStyle=col([150,112,70],D);ctx.strokeStyle="rgba(14,11,8,.8)";ctx.beginPath();ctx.moveTo(x-st*.22,y);ctx.lineTo(x-st*.22,y-st*.7);ctx.lineTo(x,y-st);ctx.lineTo(x+st*.22,y-st*.7);ctx.lineTo(x+st*.22,y);ctx.closePath();ctx.fill();ctx.stroke()}}
-      if(d.wall===2&&s>6*DPR){ctx.strokeStyle=col([206,202,194],D);ctx.lineWidth=Math.max(.6,lw*.3);ctx.beginPath();for(let j=0;j<=n;j++){const[a,b]=P(j,.84);ctx[j?"lineTo":"moveTo"](a,b-lw*.35)}ctx.stroke()}
-      if(d.gate){let m=0,best=-9;for(let j=0;j<n;j++){const e=tt.e[j];const v=S.owned.has(e)?2-(e===START?0:.5):0;if(v>best){best=v;m=j}}const[a0,b0]=P(m,.84),[a1,b1]=P(m+1,.84),mx=(a0+a1)/2,my=(b0+b1)/2,dx=(a1-a0)*.18,dy=(b1-b0)*.18;
+      if(d.wall===2&&s>6*DPR){ctx.strokeStyle=col([206,202,194],D);ctx.lineWidth=Math.max(.6,lw*.3);wPath(w,lw*.35);ctx.stroke()}
+      if(d.gate){let m=w.ed[0],best=-9;for(const j of w.ed){const e=tt.e[j];const v=S.owned.has(e)?2-(e===START?0:.5):0;if(v>best){best=v;m=j}}const[a0,b0]=P(m,fo),[a1,b1]=P(m+1,fo),mx=(a0+a1)/2,my=(b0+b1)/2,dx=(a1-a0)*.18,dy=(b1-b0)*.18;
         const gh=Math.max(lw*1.6,s*.2);ctx.fillStyle="rgba(14,11,8,.9)";ctx.beginPath();ctx.moveTo(mx-dx*1.15,my-dy*1.15+gh*.2);ctx.lineTo(mx-dx*1.15,my-dy*1.15-gh);ctx.lineTo(mx+dx*1.15,my+dy*1.15-gh);ctx.lineTo(mx+dx*1.15,my+dy*1.15+gh*.2);ctx.closePath();ctx.fill();   // the gate: two doors between two posts
         ctx.fillStyle=col([168,120,70],D);for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx,my-gh*.85);ctx.lineTo(mx+dx*sg*.95,my+dy*sg*.95-gh*.85);ctx.lineTo(mx+dx*sg*.95,my+dy*sg*.95);ctx.closePath();ctx.fill()}
         ctx.strokeStyle="rgba(14,11,8,.85)";ctx.lineWidth=Math.max(.6,s*.025);ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx,my-gh*.85);ctx.stroke();
@@ -3338,6 +3430,7 @@ function uiLayout(){const U=ui_(),doc=document.documentElement,cs=doc&&doc.style
   const vh=window.innerHeight||800,vw=window.innerWidth||400,hh=uiHudH(),deck=uiEl("fdeck"),dh=deck&&!deck.hidden&&deck.offsetHeight||0;
   U.side=uiWide();const sideW=U.side?(U.open?Math.round(Math.min(400,Math.max(300,vw*.32))):30):0,sheetH=U.side?0:uiSheetPx(U.st,vh,hh,uiSab());
   cs.setProperty("--hud-h",hh+"px");cs.setProperty("--side-w",sideW+"px");cs.setProperty("--sheet-h",sheetH+"px");cs.setProperty("--deck-h",dh+"px");
+  cs.setProperty("--list-max",Math.max(140,Math.round(((U.side?vh-hh:sheetH-26)-24)*.58))+"px");   // a list of people scrolls in a window this tall, so what is above and below it stays in reach
   // the events bar takes its own height from under the game (none in a fight); all events may open as tall as the game is
   const fd=uiEl("feed"),eh=fd&&fd.offsetHeight||0;cs.setProperty("--ev-h",eh+"px");cs.setProperty("--ev-max",Math.max(110,vh-hh-sheetH-dh-eh-14)+"px");
   const s=U.side?(U.open?"open":"closed"):U.st,sh=uiEl("sheet"),g=uiEl("grab"),mx=uiEl("sheetmax");if(sh&&sh.dataset)sh.dataset.st=s;
@@ -3517,7 +3610,9 @@ const HELP=[
       "<li>An icon flashes in the events bar with a countdown. Tap it, then <b>Show me</b> to see where.</li>"+
       "<li>When they reach the wall, choose: <b>Fight it out</b> (you work the stick), <b>Defenses fight</b> (it plays out by itself), or a strike from orbit if you have a charged Orbital Lance. No answer in time and the defenses fight.</li>"+
       "<li>Win and they leave what they carried. Lose and they take a share of your stores and wreck the building on that tile until it is repaired.</li>"+
-      "<li><b>To fortify:</b> tap a border tile you own, then <b>Defenses</b>: a wall, a gate, turrets (they run on the bunker's spare power), a pillbox (it needs a guard), a watchtower (more warning), wire and mines.</li></ul>"],
+      "<li><b>To fortify:</b> tap a border tile you own, then <b>Defenses</b>: a wall, a gate, turrets (they run on the bunker's spare power), a pillbox (it needs a guard), a watchtower (more warning), wire and mines.</li>"+
+      "<li><b>Walls join up.</b> Walled tiles next to each other make one wall. Wall every tile that faces the wild and the ring closes: the tiles behind it need no walls, raids can't reach them, and wild land shut inside sends no raids. <b>Wall all open border tiles</b> in the Defenses panel does it in one go. A broken wall is a gap until it's patched.</li>"+
+      "<li><b>Defenses help each other.</b> Turrets cover the tiles next to them, and two tiles each way along a wall. A watchtower watches its whole wall. A manned pillbox covers the tiles next to it.</li></ul>"],
   ["research","Research and blueprints",()=>"<ul><li>Smart people do the research. You start with one.</li>"+
       "<li>The <b>Research</b> tab lists the blueprints in branches. Pick one and pay its cost; it fills up while someone smart is home.</li>"+
       "<li>More smart people, or smarter ones, means more research a second. Spires make people smarter (the topic above).</li>"+
@@ -3672,14 +3767,15 @@ function lesOrder(){return S.people.map(p=>({p,g:lesGain(p)})).sort((x,y)=>(y.g.
 function lessonHTML(short){const n=lesLeft();if(!n||!S.people.length){LESO=false;return""}
   if(short&&!LESO&&!(sel>=0&&selOrb<0&&T[sel]&&T[sel].pent&&S.owned.has(sel)))return'<div class="lesson"><div class="meta">Spire lesson'+(n>1?" · "+n+" waiting":"")+'</div><p><b>A Spire can teach someone.</b> They come back smarter and research faster.</p><div class="acts">'+btn("les:open","Choose who studies","See what each person would gain",null,"primary")+"</div></div>";
   const L=lesOrder(),pick=L.find(x=>x.p.id===LESP&&!x.g.max);if(!pick)LESP=null;
-  let h='<div class="lesson"><div class="meta">Spire lesson'+(n>1?" · "+n+" waiting":"")+'</div><p><b>A Spire can teach someone.</b> Pick who studies it. They come back smarter, with a bigger head, and research faster. Each Spire teaches once.</p><div class="lrows">';
+  let h='<div class="lesson"><div class="meta">Spire lesson'+(n>1?" · "+n+" waiting":"")+'</div><p><b>A Spire can teach someone.</b> Pick who studies it. They come back smarter, with a bigger head, and research faster. Each Spire teaches once.</p>';
+  // the button first, so a long list never hides it; the names scroll in their own window under it
+  if(pick)h+='<div class="acts">'+btn("les:go","Teach "+pick.p.name,IQNAME[pick.g.a]+" → "+IQNAME[pick.g.b]+" · research +"+pick.g.d.toFixed(1)+" a second"+(pick.g.opens?" · opens "+pick.g.opens+" blueprints":""),null,"primary")+btn("les:no","Not yet","",null,"")+"</div>";
+  else h+='<p class="meta">Tap a name to choose.</p>';
+  h+='<div class="lcount"><span>'+L.length+" "+(L.length===1?"person":"people")+"</span><span>"+(L.length>6?"best first · scroll the list":"best first")+'</span></div><div class="lrows" data-keep="les">';
   L.forEach((x,k)=>{const p=x.p,g=x.g,on=p.id===LESP;
     h+='<button type="button" class="lrow'+(on?" on":"")+'" data-act="les:pick:'+p.id+'" aria-pressed="'+on+'"'+(g.max?" disabled":"")+'><i style="background:'+lookOf(p).col+'"></i><span><b>'+p.name+"</b>"+(k===0&&!g.max?"<u>best pick</u>":"")+
       "<small>"+IQNAME[g.a]+(g.max?" · can learn no more":" → "+IQNAME[g.b])+"</small></span><em>"+(g.max?"":"+"+g.d.toFixed(1)+"/s")+"</em></button>"});
-  h+="</div>";
-  if(pick)h+='<div class="acts">'+btn("les:go","Teach "+pick.p.name,IQNAME[pick.g.a]+" → "+IQNAME[pick.g.b]+" · research +"+pick.g.d.toFixed(1)+" a second"+(pick.g.opens?" · opens "+pick.g.opens+" blueprints":""),null,"primary")+btn("les:no","Not yet","",null,"")+"</div>";
-  else h+='<p class="meta">Tap a name to choose.</p>';
-  return h+"</div>"}
+  return h+"</div></div>"}
 // bring the player to it: the planet, a Spire of theirs, and the Here tab with the card on top
 function lesShow(){LESP=null;LESO=true;if(VIEW==="fight")return;if(VIEW==="map"&&S.exp){uiTabSet("people");return}
   const sp=[...S.owned].find(i=>T[i].pent);if(VIEW!=="surface")setView("surface");if(sp!==undefined){sel=sp;selOrb=-1;focus=sp;DEFP=-1}uiTabSet("here");ui_().poke=uiNow();dirty=true}
@@ -3688,6 +3784,7 @@ function lesGo(){const p=S.people.find(q=>q.id===LESP);if(!p||!lesLeft())return;
 // ---- everything raids have wrecked, wherever it is, and one button to repair it
 function polWrecks(){const L=[];if(!S)return L;
   if(S.raid&&S.raid.dmg)for(const k in S.raid.dmg){const i=+k;if(S.raid.dmg[k]&&S.bld[i])L.push({cost:repairCostOf(i),ok:c=>afford(c),fix:()=>defRepair(i)})}
+  if(S.dfs)for(const k in S.dfs){const i=+k,d=S.dfs[k];if(d&&d.wall>0&&d.wh<35&&S.owned.has(i))L.push({cost:wallFixCost(d),ok:c=>matAfford(c),fix:()=>defFix(i)})}   // a broken wall: a gap in the ring
   if(S.orb&&S.orb.dmg)for(const k in S.orb.dmg){const sl=+k,m=S.orb.mods[sl];if(S.orb.dmg[k]&&m)L.push({cost:orbFixCost(m),ok:c=>matAfford(c),fix:()=>orbFix(sl)})}
   if(S.cbs)for(const i of cbList()){const cb=cbAt(i);for(const k of cb.order){const cell=cb.ug[k];if(cell&&cell.room&&cell.wreck)L.push({cost:cbFixCost(cell.room),ok:c=>afford(c),fix:()=>{pay(cbFixCost(cell.room));delete cell.wreck}})}}
   return L}
@@ -4336,7 +4433,7 @@ function expHTML(){if(S.x)return"<p>The expedition ship is "+xWhere()+".</p>"+'<
   const vk=S.veh[S.k.veh]?S.k.veh:"",owned=Object.keys(VEH).filter(k=>S.veh[k]);
   if(owned.length)h+='<div class="acts">'+btn("xd:veh","Vehicle: "+(vk?VEH[vk].name:"none"),vk?VEH[vk].away+" · uses "+CFG.veh.holdSlots+" hold slots":"Tap to take one of your "+owned.length+" in the hold",null)+"</div>";
   h+='<p class="meta">Mass '+r.m0.toFixed(1)+" t ("+r.dry.toFixed(1)+" t empty) · hold: "+holdCap(d,vk)/XP.hold.unit+" slots of "+XP.hold.unit+(vk?" after the "+VEH[vk].name.toLowerCase():"")+"</p>";
-  h+='<p class="meta">Crew · '+crew.length+" of "+P.capsule.seats+' seats · a scavenger aboard makes the crew stronger</p><div class="acts">'+
+  h+='<p class="meta">Crew · '+crew.length+" of "+P.capsule.seats+' seats · a scavenger aboard makes the crew stronger</p><div class="acts pscroll" data-keep="xcrew">'+
     S.people.map(p=>btn("xc:"+p.id,(crew.includes(p.id)?"✓ Aboard: ":"Take ")+p.name,SKILL[p.sk]+" "+p.lv+" · "+TRAIT[p.tr].name,null)).join("")+"</div>";
   h+='<p class="meta">Rations · '+n+" of "+XP.rations.max+' steps · spent walking land you haven\'t charted</p><div class="acts">'+
     (n<XP.rations.max?btn("xr:+","+"+XP.rations.pack+" steps",XP.rations.food+" food and "+XP.rations.water+" water at launch",null):"")+(n>0?btn("xr:-","−"+XP.rations.pack+" steps","Pack less",null):"")+"</div>";
@@ -7488,6 +7585,10 @@ function belowHTML(){
   const co=digCost(r,c);return h+"<p>"+hint+(shaft?"Extend the shaft one row down.":"Dig out a space for a room.")+"</p><div class=\"acts\">"+btn("dig","Dig here","Costs "+costText(co)+" · "+Math.ceil(digTime(r,c))+" s",co,"primary")+"</div>";
 }
 let lastSubject="",lastCore=null;
+let panelLast=null;
+// the scroll of each list window in the panel: read them all (no second argument), or put them back
+function panelScrolls(p,keep){const L=p.querySelectorAll?p.querySelectorAll("[data-keep]"):[];if(!keep){const o={};for(const el of L)if(el.dataset&&el.scrollTop)o[el.dataset.keep]=el.scrollTop;return o}
+  for(const el of L){const v=el.dataset&&keep[el.dataset.keep];if(v)el.scrollTop=v}}
 function renderPanel(){
   const p=$("panel"),f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.act:null;
   // a new subject (view, tile, card, world) starts at the top of the drawer; the same subject keeps its scroll
@@ -7495,9 +7596,13 @@ function renderPanel(){
   // the game moved on to something else (another tile, a card, a view): show it, whatever window was open
   if(core!==lastCore){if(lastCore!==null){U.tab="";if(VIEW==="map")showPeople=false}lastCore=core}
   const tab=VIEW==="fight"?"here":uiTab(),subj=core+"|"+tab;
-  if(subj!==lastSubject){lastSubject=subj;const d=$("drawer");if(d)d.scrollTop=0;uiSubject()}
-  p.innerHTML=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();updateButtons();uiTabsDraw();
-  if(f){const again=p.querySelector('[data-act="'+f+'"]');if(again)again.focus()}
+  const same=subj===lastSubject;if(!same){lastSubject=subj;const d=$("drawer");if(d)d.scrollTop=0;uiSubject()}
+  const html=S.h.crack?'<div class="tile-h">The world is breaking</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.</p>':VIEW==="fight"&&FIGHT?fightHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&S.x?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="cave"?caveHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();
+  // nothing changed: leave the page alone (a list being scrolled keeps moving); otherwise rebuild it, and a list window
+  // (data-keep) on the same subject keeps where it was scrolled to
+  if(!same||html!==panelLast){const keep=same?panelScrolls(p):null;p.innerHTML=html;panelLast=html;if(keep)panelScrolls(p,keep);
+    if(f){const again=p.querySelector('[data-act="'+f+'"]');if(again)try{again.focus({preventScroll:true})}catch(e){again.focus()}}}
+  updateButtons();uiTabsDraw();
   const g=GOALS[S.goal];
   $("goal").innerHTML=g?"<span>Goal: "+g.text+"</span><b>"+Math.min(g.p()[0],g.p()[1])+" / "+g.p()[1]+"</b>":"<span>"+arkGoalDone()+"</span><b>✓</b>";
   $("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("");
@@ -7608,7 +7713,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,home:()=>T,selU:k=>{selU=k;dirty=true;renderPanel()},genMap,caveMap,
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},
