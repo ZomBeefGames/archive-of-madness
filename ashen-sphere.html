@@ -501,7 +501,10 @@ const CFG={
     // puppet fights: what you can fight with besides your fists (Claude's first pass)
     tackgun:{name:"Tack Gun",        cost:{scrap:60},        what:"Fight with rubber-band guns"},
     bow:    {name:"Scrap Bow",       cost:{scrap:55,food:4}, what:"Fight with bows and arrows"},
-    stars:  {name:"Saw Stars",       cost:{scrap:50},        what:"Fight with throwing stars"}
+    stars:  {name:"Saw Stars",       cost:{scrap:50},        what:"Fight with throwing stars"},
+    // (owner, 15 Dec 2026: more weapons) made from what beasts leave behind
+    claws:  {name:"Crab Claws",      cost:{scrap:40,chitin:6}, what:"Fight with claws: one clean pinch pops it"},
+    spitter:{name:"Acid Spitter",    cost:{scrap:40,gel:5,hide:2},what:"Fight by spitting acid: globs that arc, drop and splash"}
   },
   wind:{cost:{scrap:60},power:2},
   // Kestrel programme (GPT G-126). Abstract rocketry: TWR = thrust/(mass*g), delta-v = Isp*g*ln(m0/mdry). Masses in tonnes, thrust in kN.
@@ -695,7 +698,7 @@ let STARTERS=pickStarters();
 function fresh(){const s={t:0,res:{scrap:CFG.start.scrap,water:CFG.start.water,food:CFG.start.food},pop:CFG.start.people,owned:new Set([START]),bld:{[START]:"bunker"},order:[],goal:0,grow:0,starve:0,
   seen:null,hatch:false,ug:{},dig:null,relics:0,maps:{},exp:null,unl:{},cnt:{},gear:{},wounded:0,world:0,codex:{worlds:[],items:[],found:[]},x:null,xw:{},xs:{built:[],trips:0},veh:{},arts:[],glyphs:0,wet:{},caves:{},atlas:{at:"0,0,0,1,1,1",marks:[]},fw:"",fab:[],abk:[],beat:{},bp:[],rs:null,h:{secret:false,active:0,susp:0,sealed:false,arming:0,crack:null,detained:null,side:"",rank:0,merit:0,base:null,silo:{parts:{},job:null,power:true},insp:{i:0,phase:"idle"},quota:{next:1800,due:false,deadline:0,amount:0},hold:{people:[],pallets:{scrap:0,water:0,food:0}}},people:[],k:{tut:1,fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:{engine:"roc",tanks:["large","large","large","large"],pods:1,antenna:true},dest:"mire",rations:40,crew:[],veh:""},log:["Day 1. Five of you, a bunker, a still and a greenhouse."]};
   for(const[i,b]of STARTERS){s.owned.add(i);s.bld[i]=b;s.order.push(i)}s.seen=ring(s.owned,2);return s}
-function ser(){return{v:9,emp:S.emp,fl:S.fl,pl:S.pl,dfs:S.dfs,raid:S.raid,cbs:S.cbs,orb:S.orb,wear:S.wear,mats:S.mats,inside:S.inside,fw:S.fw,fab:S.fab,abk:S.abk,beat:S.beat,bp:S.bp,rs:S.rs,atlas:S.atlas,veh:S.veh,arts:S.arts,glyphs:S.glyphs,wet:S.wet,caves:S.caves,x:S.x,xw:S.xw,xs:S.xs,world:S.world,codex:S.codex,h:S.h,people:S.people,k:S.k,maps:S.maps,exp:S.exp,unl:S.unl,cnt:S.cnt,gear:S.gear,wounded:S.wounded,t:S.t,res:S.res,pop:S.pop,owned:[...S.owned],bld:S.bld,order:S.order,goal:S.goal,grow:S.grow,starve:S.starve,seen:[...S.seen],hatch:S.hatch,ug:S.ug,dig:S.dig,relics:S.relics,log:S.log,saved:Date.now()}}
+function ser(){return{v:9,emp:S.emp,fl:S.fl,pl:S.pl,dfs:S.dfs,raid:S.raid,cbs:S.cbs,orb:S.orb,wear:S.wear,mats:S.mats,inside:S.inside,fw:S.fw,wmod:S.wmod,fab:S.fab,abk:S.abk,beat:S.beat,bp:S.bp,rs:S.rs,atlas:S.atlas,veh:S.veh,arts:S.arts,glyphs:S.glyphs,wet:S.wet,caves:S.caves,x:S.x,xw:S.xw,xs:S.xs,world:S.world,codex:S.codex,h:S.h,people:S.people,k:S.k,maps:S.maps,exp:S.exp,unl:S.unl,cnt:S.cnt,gear:S.gear,wounded:S.wounded,t:S.t,res:S.res,pop:S.pop,owned:[...S.owned],bld:S.bld,order:S.order,goal:S.goal,grow:S.grow,starve:S.starve,seen:[...S.seen],hatch:S.hatch,ug:S.ug,dig:S.dig,relics:S.relics,log:S.log,saved:Date.now()}}
 function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="undefined")PMAPS.clear();if(!o||![5,6,7,8,9].includes(o.v)||!Array.isArray(o.owned)||!o.owned.length)return null;
   const ok=i=>Number.isInteger(i)&&i>=0&&i<T.length;
   return{emp:fixEmp(o.emp),fl:o.fl&&typeof o.fl==="object"&&!Array.isArray(o.fl)?o.fl:null,pl:o.pl&&typeof o.pl==="object"&&!Array.isArray(o.pl)?o.pl:{},t:+o.t||0,res:{scrap:+o.res.scrap||0,water:+o.res.water||0,food:+o.res.food||0},pop:Math.max(1,o.pop|0),
@@ -704,7 +707,7 @@ function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="un
     maps:(o.maps&&typeof o.maps==="object")?o.maps:{},exp:o.exp&&ok(o.exp.i)&&(!o.exp.away||(o.x&&o.x.phase==="landed"&&!!XWORLDS[o.exp.w]))?o.exp:null,
     people:Array.isArray(o.people)?o.people:[],   // v5 saves get their people generated from pop
     k:fixK(Object.assign({fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:null,dest:"mire",rations:40,crew:[]},o.k&&typeof o.k==="object"?o.k:{})),
-    unl:o.unl&&typeof o.unl==="object"?o.unl:{},cnt:o.cnt&&typeof o.cnt==="object"?o.cnt:{},gear:o.gear&&typeof o.gear==="object"?o.gear:{},wounded:+o.wounded||0,world:o.world|0,
+    unl:o.unl&&typeof o.unl==="object"?o.unl:{},cnt:o.cnt&&typeof o.cnt==="object"?o.cnt:{},gear:o.gear&&typeof o.gear==="object"?o.gear:{},wmod:o.wmod&&typeof o.wmod==="object"&&!Array.isArray(o.wmod)?Object.fromEntries(Object.keys(WMOD).filter(k=>o.wmod[k]).map(k=>[k,1])):{},wounded:+o.wounded||0,world:o.world|0,
     codex:fixCodex(o.codex),x:sanX(o.x),veh:o.veh&&typeof o.veh==="object"?Object.fromEntries(Object.keys(VEH).filter(k=>o.veh[k]).map(k=>[k,1])):{},
     arts:Array.isArray(o.arts)?o.arts.filter(k=>ARTS[k]):[],glyphs:Math.max(0,Math.min(CFG.veh.glyphs,o.glyphs|0)),wet:o.wet&&typeof o.wet==="object"?o.wet:{},caves:o.caves&&typeof o.caves==="object"?o.caves:{},atlas:fixAtlas(o.atlas),fw:typeof o.fw==="string"?o.fw:"",fab:Array.isArray(o.fab)?o.fab.filter(k=>typeof k==="string"):[],abk:Array.isArray(o.abk)?o.abk.filter(k=>typeof k==="string"):null,beat:o.beat&&typeof o.beat==="object"?o.beat:{},bp:Array.isArray(o.bp)?o.bp.filter(k=>BP[k]):[],rs:o.rs&&BP[o.rs.id]?{id:o.rs.id,left:Math.max(0,+o.rs.left||0)}:null,dfs:fixDfs(o.dfs),raid:fixRaid(o.raid),cbs:o.cbs&&typeof o.cbs==="object"?o.cbs:{},orb:fixOrb(o.orb),wear:o.wear&&typeof o.wear==="object"?o.wear:{},mats:o.mats&&typeof o.mats==="object"?o.mats:{},inside:o.inside&&typeof o.inside==="object"?o.inside:{},xw:o.xw&&typeof o.xw==="object"?o.xw:{},xs:Object.assign({built:[],trips:0},o.xs&&typeof o.xs==="object"?o.xs:{}),
     h:(()=>{const d=JSON.parse('{"secret":false,"active":0,"susp":0,"sealed":false,"arming":0,"crack":null,"detained":null,"silo":{"parts":{},"job":null,"power":true},"insp":{"i":0,"phase":"idle"},"quota":{"next":1800,"due":false,"deadline":0,"amount":0},"hold":{"people":[],"pallets":{"scrap":0,"water":0,"food":0}}}'),x=o.h&&typeof o.h==="object"?o.h:{};const m=Object.assign(d,x);m.silo=Object.assign(d.silo,x.silo||{});m.insp=Object.assign({i:0,phase:"idle"},x.insp||{});m.quota=Object.assign({next:1800,due:false,deadline:0,amount:0},x.quota||{});m.hold=Object.assign({people:[],pallets:{scrap:0,water:0,food:0}},x.hold||{});sideFixH(m);return m})(),log:Array.isArray(o.log)?o.log.slice(0,20):[]}}
@@ -789,7 +792,8 @@ function step(dt,quiet){
   checkGoal(quiet);
 }
 function cost(b){const n=Object.values(S.bld).filter(x=>x===b).length,c={};for(const k in BLD[b].cost)c[k]=Math.ceil(BLD[b].cost[k]*Math.pow(CFG.sameKindScale,n));if(hasBp("alloys")&&c.scrap)c.scrap=Math.ceil(c.scrap*.8);return c}
-function craft(g){if(S.gear[g]||!CFG.gear[g])return;const ok=[...E.on].some(id=>S.ug[id.slice(2)]&&S.ug[id.slice(2)].room==="shop");if(!ok||!afford(CFG.gear[g].cost))return;pay(CFG.gear[g].cost);S.gear[g]=1;say("Crafted "+CFG.gear[g].name.toLowerCase()+".");dirty=true;save()}
+function craft(g){if(S.gear[g]||!CFG.gear[g])return;const ok=[...E.on].some(id=>S.ug[id.slice(2)]&&S.ug[id.slice(2)].room==="shop");if(!ok||!matAfford(CFG.gear[g].cost))return;matPay(CFG.gear[g].cost);S.gear[g]=1;
+  const w=Object.keys(FW).find(k=>FW[k].gear===g);say("Crafted "+CFG.gear[g].name.toLowerCase()+"."+(w&&(g==="claws"||g==="spitter")?" Pick it with Weapon on a threat's card.":""));dirty=true;save()}
 function openHatch(free,quiet){if(S.hatch)return;if(!free){if(!afford(CFG.hatch.cost))return;pay(CFG.hatch.cost)}
   S.hatch=true;const L=SHAFT-1,Rr=SHAFT+1;S.ug={["0,"+SHAFT]:{d:1},["0,"+L]:{d:1,room:"bunks"},["0,"+Rr]:{d:1}};S.order.push("u:0,"+L);
   if(!quiet)say(free?"Eight of you now. Together you pry the old hatch open. There's a room down there, with bunks.":"You pry the hatch open. There's a room down there, with bunks.");dirty=true;save()}
@@ -1350,7 +1354,7 @@ let CRACK_DIST=null;
 function crackDist(sp){if(CRACK_DIST&&CRACK_DIST.sp===sp)return CRACK_DIST.d;const d=new Array(T.length).fill(99);d[sp]=0;const q=[sp];while(q.length){const i=q.shift();for(const j of T[i].n)if(d[j]>d[i]+1){d[j]=d[i]+1;q.push(j)}}CRACK_DIST={sp,d};return d}
 function tickCrack(dt){const c=S.h.crack;if(!c)return;c.t+=dt;if(c.t>=HV.crackSecs)completeJump()}
 function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The "),spared=!!(c.w&&XWORLDS[c.w]),from=spared?XWORLDS[c.w].name:home,dest=arkDest(),dk=S.k.diff,
-    emp=(Array.isArray(S.emp)?S.emp:[]).slice(),keep={unl:S.unl,gear:S.gear,tele:S.k.tele,design:S.k.design,
+    emp=(Array.isArray(S.emp)?S.emp:[]).slice(),keep={unl:S.unl,gear:S.gear,wmod:S.wmod,tele:S.k.tele,design:S.k.design,
     codex:S.codex,nextPid:S.k.nextPid,world:Math.max(S.world|0,...emp.map(w=>w.world|0))+1,side:S.k.side||S.h.side||"",goal:0};
   const rb=!spared&&republicHere()&&S.h.side==="rebel"&&baseOf()?baseEntry(c):null;if(rb)emp.push(rb);
   const plk=spared?[]:plKeep(),plLost=spared&&S.pl&&S.pl[c.w]&&S.pl[c.w].own?S.pl[c.w].people|0:0;for(const e of plk)emp.push(e);if(plLost)delete S.pl[c.w];   // (planets and ships)   // the rebellion: everyone left goes to the hidden base
@@ -1361,7 +1365,7 @@ function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The 
     if(!Array.isArray(S.k.cracked))S.k.cracked=[];if(!S.k.cracked.includes(c.w))S.k.cracked.push(c.w);if(crackedHas(S.k.dest))S.k.dest=Object.keys(XWORLDS).find(k=>!crackedHas(k))||S.k.dest;
     reconcile();E=econ();emp.push(empEntry())}
   keep.codex.worlds.push(from);if(!keep.codex.items.includes("Builder Resonance Map"))keep.codex.items.push("Builder Resonance Map");
-  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;S.k.side=keep.side;
+  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.wmod=keep.wmod||{};S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;S.k.side=keep.side;
   S.people=c.carry.people.concat([]);S.pop=S.people.length+HV.arrivalLocals;for(const k in c.carry.pallets)S.res[k]+=c.carry.pallets[k]*HV.hold.pallet;
   for(let i=0;i<T.length;i++)if(T[i].pent)S.seen.add(i);   // the resonance map shows every Spire on the new world
   S.emp=emp;S.log=["Landed on "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you."+(spared?" "+home+" was spared: everyone you left there lives on, and it sends what it can spare through the Spire link.":"")+
@@ -3040,8 +3044,8 @@ function defTick(dt){if(!S||S.h&&S.h.crack)return;const R0=raidOf();R0.t+=dt;
 function raidNextIn(){const R0=raidOf(),[a,b]=DF.every;return(a+(b-a)*h3(R0.n,R0.won+R0.lost,889))*diff().every}
 // ---- settling it
 function defenderOf(i){const p=E&&E.who?[...E.who].find(([id])=>id==="d:"+i||id===i):null;return p?p[1]:S.people[0]||null}
-function raidFight(mode){const R0=raidOf(),c=R0.cur;if(!c||c.phase!=="here"||FIGHT)return;defAbInit();const P=raidPAt(c),L=c.lvl,F=foeOf(c.foe,c.i,7),wk=fightWeapon(),w1=F.wk==="same"?wk:F.wk,
-    lv=fightLevels(P,L,foeCal(F,wk)),att=c.att=(c.att|0)+1,seed=(c.seed+Math.imul(att,1299709))>>>0,dp=raidDefender(c),you={...lookOf(dp)},foe={big:1,...F.look},ab0=abBring().concat(raidAt(c)==="tile"?defAbs(c.i):[]);
+function raidFight(mode){const R0=raidOf(),c=R0.cur;if(!c||c.phase!=="here"||FIGHT)return;defAbInit();const P=raidPAt(c),L=c.lvl,F=foeOf(c.foe,c.i,7),wk=fightWeapon(),w1=foeWk(F,wk),
+    lv=fightLevels(P,L,foeCal(F,wk)),att=c.att=(c.att|0)+1,seed=(c.seed+Math.imul(att,1299709))>>>0,dp=raidDefender(c),you={...lookOf(dp)},foe={big:1,...F.look},ab0=abBring().concat(modAb(wk),raidAt(c)==="tile"?defAbs(c.i):[]);
   if(mode==="quick"){const g=PUP.quick({weapon0:wk,weapon1:w1,seed,look0:you,look1:foe,ctl0:lv.you,ctl1:lv.foe,needs:[1,1],ab0,ab1:F.ab});raidOutcome(g.over.win===0,null);return}
   FIGHT={kind:"raid",back:VIEW==="fight"?"surface":VIEW,lvYou:lv.you,foe:"the "+(raidAt(c)==="station"?"salvagers":c.foe==="nest"?"mutants":c.foe==="dogs"?"dogs":"raiders"),you:dp?dp.name:"Your people",wk,w1,does:F.does,
     g:PUP.start({weapon0:wk,weapon1:w1,seed,look0:you,look1:foe,ctl0:"cab",ctl1:lv.foe,needs:[fightPops(L),fightLives(P)],ab0,ab1:F.ab}),done:false};fightIn()}
@@ -3903,6 +3907,7 @@ const HELP=[
       "<li><b>Your worlds:</b> a world you don't crack lives on. Crack another planet and home carries on without you, sending your new colony everything it makes beyond its own needs. Each world you keep is listed at the top of Places: tap <b>Go there</b> to step through the Spire link.</li>"+
       "<li><b>Cave bunkers</b> can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"],
   ["side","Rebellion or Republic",()=>sideHelp()],
+  ["arms","Weapons and upgrades",()=>armsHelp()],
   ["fleet","Planets and ships",()=>fleetHelp()]];
 function guideHTML(){const U=ui_(),g=GOALS[S.goal],p=g&&g.p();
   let h='<div class="pane"><div class="tile-h">Guide</div><div class="opt"><span>Goal '+Math.min(S.goal+1,GOALS.length)+" of "+GOALS.length+"</span><p>"+
@@ -4080,7 +4085,18 @@ const ACH=[
   {k:"empire",n:"Little empire",w:"Hold five places at once: your worlds and your planets",t:()=>1+plOwned()+(S.emp||[]).length>=5},
   {k:"btech",n:"Builder's apprentice",w:"Learn Builder tech from a Spire",hide:1,t:()=>!!(S.unl&&S.unl.b_hull)},
   {k:"btall",n:"Builder-minded",w:"Learn every Builder tech",hide:1,t:()=>BTECH.every(b=>S.unl&&S.unl["b_"+b.k])},
-  {k:"fold",n:"Fold",w:"Jump to another galaxy",hide:1,t:()=>(S.k.jumps|0)>=1}];
+  {k:"fold",n:"Fold",w:"Jump to another galaxy",hide:1,t:()=>(S.k.jumps|0)>=1},
+  // (owner, 15 Dec 2026: more weapons and upgrades)
+  {k:"claws",n:"Pincer movement",w:"Make the Crab Claws",t:()=>!!(S.gear&&S.gear.claws)},
+  {k:"spitter",n:"Acid reflux",w:"Make the Acid Spitter",t:()=>!!(S.gear&&S.gear.spitter)},
+  {k:"mod",n:"Tinkerer",w:"Fit a weapon mod",t:()=>Object.keys(wmodOf()).length>=1},
+  {k:"mod4",n:"Arsenal",w:"Fit mods to four weapons",t:()=>Object.keys(wmodOf()).length>=4},
+  {k:"shipw",n:"Broadside",w:"Arm a ship with something better than tack cannons",t:()=>achN("shipw")>=1},
+  {k:"refit",n:"Dry dock",w:"Give a ship a refit",t:()=>achN("refit")>=1},
+  {k:"ace",n:"Ace",w:"A ship of yours wins six battles",t:()=>achN("ace")>=1},
+  {k:"salv",n:"Salvager",w:"Bring home 40 salvage from battles",t:()=>achN("salv")>=40},
+  {k:"dome",n:"Under the dome",w:"Raise a shield dome on a planet",t:()=>plAny(o=>!!o.b&&(o.b.dome|0)>0)},
+  {k:"blance",n:"Builder Lance",w:"Arm a ship with a Builder Lance",hide:1,t:()=>!!S.fl&&flOf().ships.some(s=>s.w==="lance")}];
 let ACHS=null,ACHT=0;
 function achStore(){if(ACHS)return ACHS;let o=null;try{o=JSON.parse(localStorage.getItem(ACH_KEY)||"null")}catch(e){}
   ACHS=o&&typeof o==="object"&&!Array.isArray(o)?o:{};if(!ACHS.got||typeof ACHS.got!=="object")ACHS.got={};if(!ACHS.n||typeof ACHS.n!=="object")ACHS.n={};return ACHS}
@@ -4125,7 +4141,7 @@ const PLK={   // what each kind of planet is good and bad at: room for people, f
   husk:  {pop:.8, fo:.3, wa:.5, sc:1.7,good:"ruins to strip",bad:"dead soil and little water"}};
 const PLB={hab:{name:"Habitat",scrap:60,what:"room for 5 more"},farm:{name:"Farm",scrap:50,rate:.25,r:"fo",what:"grows food"},
   still:{name:"Still",scrap:45,rate:.28,r:"wa",what:"makes water"},mine:{name:"Mine",scrap:40,rate:.22,r:"sc",what:"digs scrap"},
-  guns:{name:"Guns",scrap:70,what:"defend it from attacks"}};
+  guns:{name:"Guns",scrap:70,what:"defend it from attacks"},dome:{name:"Shield Dome",scrap:90,what:"+1 defence, and a deflector when it's attacked"}};
 // people a settlement starts with room for, room per habitat, workers per building, seconds to grow or lose one, seconds of
 // unrest after a fight (longer when locals were taken by force), most of one building, an envoy's gift, a battle's wait
 const PL={base:10,hab:5,work:2,grow:45,starve:45,unrest:300,unrestForce:600,max:6,gift:40,wait:60,
@@ -4133,10 +4149,36 @@ const PL={base:10,hab:5,work:2,grow:45,starve:45,unrest:300,unrestForce:600,max:
 const SHIPS={   // crew from your people, carry: settlers or troops aboard, str: battle strength, up: scrap a second to keep it flying
   colony:{name:"Colony ship",cost:{scrap:160,iron:10,wire:4},crew:2,carry:4,str:0,up:.01,secs:30,what:"carries settlers to an empty planet"},
   envoy: {name:"Envoy",cost:{scrap:80,wire:4},crew:1,str:0,up:.01,secs:20,what:"takes your people and your gifts to a planet's locals"},
-  gun:   {name:"Gunship",cost:{scrap:120,iron:10},crew:2,str:2,up:.02,secs:25,what:"a small warship"},
-  frig:  {name:"Frigate",cost:{scrap:240,iron:24,wire:8},crew:4,str:5,up:.04,secs:45,what:"a real warship"},
-  troop: {name:"Troop ship",cost:{scrap:150,iron:12},crew:2,carry:6,str:1,up:.02,secs:30,what:"lands troops to take and hold a planet"},
+  gun:   {name:"Gunship",cost:{scrap:120,iron:10},crew:2,str:2,up:.02,secs:25,slots:1,what:"a small warship"},
+  frig:  {name:"Frigate",cost:{scrap:240,iron:24,wire:8},crew:4,str:5,up:.04,secs:45,slots:2,what:"a real warship"},
+  troop: {name:"Troop ship",cost:{scrap:150,iron:12},crew:2,carry:6,str:1,up:.02,secs:30,slots:1,what:"lands troops to take and hold a planet"},
   jump:  {name:"Jump ship",cost:{scrap:600,iron:40,wire:20,crystal:20},crew:3,carry:6,str:1,up:.05,secs:90,need:"fold",what:"folds space: carries its people to another galaxy, where they start a colony"}};
+// ---- ship weapons and refits (owner, 15 Dec 2026: "more weapons and upgrades"). Every warship carries a weapon, the one the
+// fleet fights with in the puppet fight, and each weapon is good against someone: against them it counts as SHIPV.good more
+// strength. Refits go in at the yard, one or two to a ship (slots); what a refit brings to a fight comes once, however many
+// ships carry it. A ship that wins battles becomes a veteran (a quarter stronger at each rank), and beaten ships leave salvage.
+// (A ram prow and grapple claws were tried and left out: in the puppet fight a ram beats any star-thrower and grapples lose
+// to any gun, by more than evening out the odds can make up for.)
+const SHIPW={cannon:{name:"Tack Cannons",wk:"gun",cost:{scrap:20},good:[],what:"the standard fit"},
+  harpoon:{name:"Harpoons",wk:"bow",cost:{scrap:60,iron:6,wire:2},good:["pirates"],what:"reel in fast pirate skiffs"},
+  saw:{name:"Saw Launchers",wk:"star",cost:{scrap:60,iron:8},good:["locals"],what:"stars that bounce over a planet's cover"},
+  acid:{name:"Acid Torpedoes",wk:"spit",cost:{scrap:60,gel:6,copper:2},good:["republic"],what:"eat through the Republic's deflectors"},
+  lance:{name:"Builder Lance",wk:"gun",ab:"blance",need:"lance",cost:{scrap:150,crystal:6,wire:6},good:["republic","pirates","locals"],what:"Builder light, straight through any shield"}};
+const SHIPMOD={plating:{name:"Armour Plating",ab:"plate",cost:{scrap:60,iron:10},what:"blocks a hit every round"},
+  deflector:{name:"Deflector",ab:"deflect",cost:{scrap:70,wire:4,copper:3},what:"blocks two hits, once a round"},
+  hooks:{name:"Magnet Hooks",ab:"hooks",cost:{scrap:60,iron:4,copper:3},what:"shots curve to their balloon, once a round"},
+  targeting:{name:"Targeting Array",str:1,cost:{scrap:50,wire:5},what:"+1 strength"},
+  burner:{name:"Afterburners",fast:2/3,cost:{scrap:60,powder:6},what:"trips take a third less time, when every ship going has them"}};
+const SHIPV={need:[1,3,6],rank:["","blooded","a veteran","an ace"],bonus:.25,good:2};
+// who you fight in space, with what, and what their wrecks leave: the Republic (garrisons and strike forces), pirates, and a
+// planet's own people (the Tidefolk too). k: how steeply strength turns into skill against them. In the puppet fight a gap in
+// skill counts for much less against the Republic's guns and a planet's cover than against pirates, so there it's steeper,
+// to give the odds strength promises (measured: a fleet twice as strong wins about two times in three against all of them)
+const SFOE={republic:{wk:"gun",ab:["deflect","rapid"],k:2.5,salv:{iron:1,wire:1},name:"the Republic"},pirates:{wk:"star",ab:["hooks","rapid"],k:1,salv:{powder:1,copper:1},name:"pirates"},
+  locals:{wk:"star",ab:["hooks","cover"],k:2.5,salv:{copper:1,hide:1},name:"a planet's own defenders"}};
+// the skill correction that evens each weapon out against each of them, measured with no refits on your side
+// (tools/ashen-fleet-calibrate.mjs), so a battle's odds follow strength; a weapon that's good against them is on top of that
+const FLEET_CAL=/*FCAL*/{"republic":{"gun":-0.47,"bow":-1.6,"star":-0.92,"spit":-1.27},"pirates":{"gun":0.18,"bow":-0.41,"star":-0.02,"spit":-0.23},"locals":{"gun":-0.27,"bow":-1.58,"star":-0.45,"spit":-1.25}}/*FCAL*/;
 const SHIP_NAMES=["Ember","Lantern","Ashfall","Reed","Halyard","Tern","Flint","Wren","Gale","Pike","Torch","Cinder","Ferry","Kite","Marrow","Sable"];
 const BTECH=[{k:"hull",n:1,name:"Builder hulls",what:"your warships fight half as hard again"},{k:"lance",n:2,name:"Resonance lances",what:"your fleet fights above its size"},
   {k:"hab",n:3,name:"Builder habitats",what:"your settlements hold half as many people again"},{k:"fold",n:4,name:"Fold drive",what:"jump ships can cross to other galaxies"},
@@ -4212,7 +4254,8 @@ function plKeep(){const out=[];if(!S.pl)return out;for(const p of allPlanets()){
 // ---- ships
 function flOf(){let f=S.fl;if(!f||typeof f!=="object")f=S.fl={};const ok=p=>p&&typeof p==="object"&&typeof p.name==="string";
   if(!Array.isArray(f.ships))f.ships=[];f.ships=f.ships.filter(s=>s&&typeof s==="object"&&SHIPS[s.t]);
-  for(const s of f.ships){s.id=s.id|0;s.crew=Array.isArray(s.crew)?s.crew.filter(ok):[];s.cargo=Array.isArray(s.cargo)?s.cargo.filter(ok):[];if(typeof s.at!=="string")s.at="dock"}
+  for(const s of f.ships){s.id=s.id|0;s.crew=Array.isArray(s.crew)?s.crew.filter(ok):[];s.cargo=Array.isArray(s.cargo)?s.cargo.filter(ok):[];if(typeof s.at!=="string")s.at="dock";
+    s.w=shipArmed(s)?(SHIPW[s.w]?s.w:"cannon"):"";s.mods=Array.isArray(s.mods)?[...new Set(s.mods.filter(k=>SHIPMOD[k]))].slice(0,SHIPS[s.t].slots|0):[];s.v=Math.max(0,s.v|0)}
   if(f.job&&!(typeof f.job==="object"&&SHIPS[f.job.t]))f.job=null;if(f.job){f.job.left=+f.job.left||0;f.job.crew=Array.isArray(f.job.crew)?f.job.crew.filter(ok):[];f.job.cargo=Array.isArray(f.job.cargo)?f.job.cargo.filter(ok):[]}
   if(!Array.isArray(f.mis))f.mis=[];f.mis=f.mis.filter(m=>m&&typeof m==="object"&&typeof m.to==="string"&&["settle","envoy","attack"].includes(m.k)&&["out","fight","back"].includes(m.phase));
   for(const m of f.mis){m.t=+m.t||0;m.total=+m.total||30;m.ships=Array.isArray(m.ships)?m.ships.filter(id=>f.ships.some(s=>s.id===id)):[]}
@@ -4223,7 +4266,48 @@ const shipsAt=(t)=>flOf().ships.filter(s=>s.at==="dock"&&(!t||s.t===t));
 function flUse(){let sc=0,wa=0,fo=0;if(!S||!S.fl)return{sc,wa,fo};const f=flOf(),eat=n=>{wa+=n*EAT;fo+=n*EAT};
   for(const s of f.ships){sc+=SHIPS[s.t].up;eat(s.crew.length+s.cargo.length)}if(f.job)eat(f.job.crew.length+f.job.cargo.length);return{sc,wa,fo}}
 const flShort=()=>!!(S.fl&&flOf().ships.length)&&(S.res.food<=0||S.res.water<=0||S.res.scrap<=0);
-function flStr(ships){const k=flShort()?.5:1;return ships.reduce((a,s)=>{const v=SHIPS[s.t].str;return a+v*(v>=2&&S.unl&&S.unl.b_hull?1.5:1)},0)*k}
+const shipArmed=s=>SHIPS[s.t].str>0&&s.t!=="jump";
+const shipRank=s=>{const v=s.v|0,N=SHIPV.need;return v>=N[2]?3:v>=N[1]?2:v>=N[0]?1:0};
+function shipStr(s){const v=SHIPS[s.t].str;if(!v)return 0;return v*(v>=2&&S.unl&&S.unl.b_hull?1.5:1)*(1+SHIPV.bonus*shipRank(s))+((s.mods||[]).includes("targeting")?SHIPMOD.targeting.str:0)}
+function flStr(ships){const k=flShort()?.5:1;return ships.reduce((a,s)=>a+shipStr(s),0)*k}
+// the weapons a fleet carries, and the one it fights with: the one picked for this battle if a ship has it, otherwise the
+// best it has against them (one with a trick of its own wins a tie)
+const plFoe=p=>p.fac==="republic"?"republic":"locals",swBonus=(w,kind)=>SHIPW[w]&&SHIPW[w].good.includes(kind)?SHIPV.good:0,
+  andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1],swGood=w=>andList(SHIPW[w].good.map(k=>SFOE[k].name));
+function flWeapons(ships){const L=[];for(const s of ships)if(shipArmed(s)&&SHIPW[s.w]&&!L.includes(s.w))L.push(s.w);return L.length?L:["cannon"]}
+function flPick(ships,kind,pick){const L=flWeapons(ships);if(pick&&L.includes(pick))return pick;
+  return L.reduce((b,w)=>swBonus(w,kind)>swBonus(b,kind)||(swBonus(w,kind)===swBonus(b,kind)&&SHIPW[w].ab&&!SHIPW[b].ab)?w:b,L[0])}
+const flNext=(ships,kind,cur)=>{const L=flWeapons(ships);return L[(L.indexOf(flPick(ships,kind,cur))+1)%L.length]};
+// what a fleet brings to a fight: its weapon's trick, and each refit's once
+function flAbs(ships,w){const A=[];if(SHIPW[w]&&SHIPW[w].ab)A.push(SHIPW[w].ab);for(const s of ships)for(const m of s.mods||[])if(SHIPMOD[m]&&SHIPMOD[m].ab&&!A.includes(SHIPMOD[m].ab))A.push(SHIPMOD[m].ab);return A}
+const flCal=(kind,wk)=>((FLEET_CAL[kind]||{})[wk]||0)+(S.unl&&S.unl.b_lance?-.75:0);
+const flLevels=(P,L,kind,wk)=>fightLevels(L*Math.pow(Math.max(.01,P)/L,(SFOE[kind]||{}).k||1),L,flCal(kind,wk));
+// a battle won: each ship in it is a win closer to the next rank
+function shipsWin(ships){const up=[];for(const s of ships){const r=shipRank(s);s.v=(s.v|0)+1;const r2=shipRank(s);if(r2>r){up.push("the "+shipName(s)+" is "+SHIPV.rank[r2]+" now");if(r2===3)achBump("ace")}}
+  return up.length?" "+up.join(", ").replace(/^./,c=>c.toUpperCase())+".":""}
+// and what's left of the ships you beat
+function salvage(kind,lvl){const D=(SFOE[kind]||{}).salv||{},got=[];let n=0;for(const k in D){const q=D[k]*Math.max(1,lvl|0)+1;matAdd(k,q);n+=q;got.push(q+" "+matName(k))}if(n)achBump("salv",n);return got.join(" and ")}
+// refits at the yard
+function refitYard(){if(typeof orbOn!=="function"||!orbOn())return"Board a space station first: refits are done at its shipyard.";
+  if(!orbRunning("yard"))return Object.values(S.orb.mods||{}).includes("yard")?"The shipyard isn't running: it needs power and someone to work it.":"Fit a Shipyard at the station to refit ships.";return""}
+function swWhy(s,w){const W=SHIPW[w];if(!W||!s||!shipArmed(s))return"?";if(s.w===w)return"Fitted";if(W.need&&!(S.unl&&S.unl["b_"+W.need]))return"Needs the Builder "+BTECH.find(b=>b.k===W.need).name.toLowerCase();
+  if(s.at!=="dock")return"Only at the yard";const y=refitYard();if(y)return y;if(!matAfford(W.cost))return"Not enough: "+matCostTxt(W.cost);return""}
+function smWhy(s,m){const M=SHIPMOD[m],n=s?SHIPS[s.t].slots|0:0;if(!M||!n)return"?";if(s.mods.includes(m))return"Fitted";if(s.at!=="dock")return"Only at the yard";const y=refitYard();if(y)return y;
+  if(s.mods.length>=n)return"No room: take a refit off first";if(!matAfford(M.cost))return"Not enough: "+matCostTxt(M.cost);return""}
+function swFit(id,w){const s=flOf().ships.find(x=>x.id===id);if(!s||swWhy(s,w))return false;const W=SHIPW[w];matPay(W.cost);s.w=w;if(w!=="cannon")achBump("shipw");
+  say("The "+shipName(s)+" is refitted with "+W.name.toLowerCase()+": "+W.what+(W.good.length?", good against "+swGood(w):"")+".");dirty=true;save();return true}
+function smFit(id,m){const s=flOf().ships.find(x=>x.id===id);if(!s||smWhy(s,m))return false;const M=SHIPMOD[m];matPay(M.cost);s.mods.push(m);achBump("refit");
+  say("The "+shipName(s)+" gets "+M.name.toLowerCase()+": "+M.what+".");dirty=true;save();return true}
+function smStrip(id,m){const s=flOf().ships.find(x=>x.id===id);if(!s||s.at!=="dock"||!s.mods.includes(m))return false;s.mods=s.mods.filter(x=>x!==m);
+  say("The "+SHIPMOD[m].name.toLowerCase()+" comes off the "+shipName(s)+".");dirty=true;save();return true}
+function refitHTML(s){const D=SHIPS[s.t],y=refitYard(),n=D.slots|0;let h='<div class="refit">'+(y?"<p>"+y+"</p>":"");
+  if(shipArmed(s))h+='<p class="meta">Weapons · '+SHIPW[s.w].name+" fitted</p><div class=\"acts\">"+Object.keys(SHIPW).filter(w=>!SHIPW[w].need||(S.unl&&S.unl["b_"+SHIPW[w].need])).map(w=>{const W=SHIPW[w],on=s.w===w,why=swWhy(s,w);
+    return btn("fx:sw:"+s.id+":"+w,(on?"✓ ":"")+W.name,(W.good.length?"Good against "+swGood(w)+" · ":"")+W.what+(on?" · fitted":" · "+matCostTxt(W.cost)+(why?" · "+why:"")),null,on?"primary":"",on||!!why)}).join("")+"</div>";
+  if(n)h+='<p class="meta">Refits · '+s.mods.length+" of "+n+"</p><div class=\"acts\">"+Object.keys(SHIPMOD).map(m=>{const M=SHIPMOD[m],on=s.mods.includes(m),why=smWhy(s,m);
+    return on?btn("fx:smx:"+s.id+":"+m,"✓ "+M.name,M.what+" · tap to take it off (no refund)",null,"primary",s.at!=="dock"):btn("fx:sm:"+s.id+":"+m,M.name,M.what+" · "+matCostTxt(M.cost)+(why?" · "+why:""),null,"",!!why)}).join("")+"</div>";
+  return h+"</div>"}
+// what a weapon line on a battle says: the weapon, and how much it's worth against them
+const flWLine=(w,kind)=>(/s$/.test(SHIPW[w].name)?"":"the ")+"<b>"+SHIPW[w].name+"</b>"+(swBonus(w,kind)?" (good against "+SFOE[kind].name+": +"+swBonus(w,kind)+")":"")+(SHIPW[w].ab?", "+PUP.ABIL[SHIPW[w].ab].say.toLowerCase():"");
 function yardWhy(){if(typeof orbOn!=="function"||!orbOn())return"Board a space station first: ships are built at its shipyard.";
   if(!orbRunning("yard"))return Object.values(S.orb.mods||{}).includes("yard")?"The shipyard isn't running: it needs power and someone to work it.":"Fit a Shipyard at the station to build ships.";
   return flOf().job?"The yard is building a "+SHIPS[flOf().job.t].name.toLowerCase()+": "+Math.ceil(flOf().job.left)+" s left.":""}
@@ -4246,12 +4330,12 @@ function misWhy(k,p){const f=flOf(),fac=plFac(p);if(fac==="giant")return"Nothing
   else return"?";return""}
 function misStart(k,key){const f=flOf(),p=plFind(key);if(!p||misWhy(k,p))return false;
   const ships=k==="settle"?[shipsAt("colony")[0]]:k==="envoy"?[shipsAt("envoy")[0]]:shipsAt().filter(s=>SHIPS[s.t].str>0&&s.t!=="jump");if(k==="envoy")S.res.scrap-=PL.gift;
-  const m={id:f.next++,k,to:key,ships:ships.map(s=>s.id),t:0,total:p.travel,phase:"out"};for(const s of ships)s.at="m"+m.id;f.mis.push(m);
+  const fast=ships.length>0&&ships.every(s=>(s.mods||[]).includes("burner")),m={id:f.next++,k,to:key,ships:ships.map(s=>s.id),t:0,total:p.travel*(fast?SHIPMOD.burner.fast:1),phase:"out",fast:fast?1:0};for(const s of ships)s.at="m"+m.id;f.mis.push(m);
   if(k==="attack"&&p.fac==="republic"&&!(S.k.side||S.h.side)){S.k.side="rebel";say("Attacking the Republic puts you with the rebellion.")}
   say(k==="settle"?"The "+shipName(ships[0])+" leaves for "+p.name+" with "+(ships[0].crew.length+ships[0].cargo.length)+" settlers aboard.":k==="envoy"?"The "+shipName(ships[0])+" takes your envoy and a "+PL.gift+"-scrap gift to "+p.name+".":
     ships.length+" ship"+(ships.length>1?"s set":" sets")+" out to take "+p.name+".");dirty=true;save();return true}
 function misBack(m){const f=flOf(),p=plFind(m.to);m.ships=m.ships.filter(id=>f.ships.some(s=>s.id===id));if(!m.ships.length){f.mis=f.mis.filter(x=>x!==m);return}
-  m.phase="back";m.t=0;m.total=p?p.travel:30}
+  m.phase="back";m.t=0;m.total=p?p.travel*(m.fast?SHIPMOD.burner.fast:1):30}
 function misArrive(m,quiet){const f=flOf(),p=plFind(m.to),ships=m.ships.map(id=>f.ships.find(s=>s.id===id)).filter(Boolean);if(!p||!ships.length){misBack(m);return}if(p.near)achBump("hop");
   if(m.k==="settle"){const s=ships[0];if(plFac(p)!=="empty"){if(!quiet)say("The "+shipName(s)+" finds "+p.name+" taken, and turns for home.");misBack(m);return}
     const n=s.crew.length+s.cargo.length;f.ships=f.ships.filter(x=>x!==s);f.mis=f.mis.filter(x=>x!==m);plSettle(p,n,{natives:""});
@@ -4262,7 +4346,7 @@ function misArrive(m,quiet){const f=flOf(),p=plFind(m.to),ships=m.ships.map(id=>
     misBack(m);dirty=true;return}
   m.phase="fight";m.t=0;if(!quiet)say("Your fleet reaches "+p.name+". The defenders come up to meet it.");dirty=true}
 function flTick(dt,quiet){const f=flOf();
-  if(f.job){f.job.left-=dt;if(f.job.left<=0){const j=f.job;f.job=null;const s={id:f.next++,t:j.t,crew:j.crew,cargo:j.cargo,at:"dock"};f.ships.push(s);if(!quiet)say("The yard launches the "+shipName(s)+", a "+SHIPS[j.t].name.toLowerCase()+".");dirty=true}}
+  if(f.job){f.job.left-=dt;if(f.job.left<=0){const j=f.job;f.job=null;const s={id:f.next++,t:j.t,crew:j.crew,cargo:j.cargo,at:"dock",w:SHIPS[j.t].str>0&&j.t!=="jump"?"cannon":"",mods:[],v:0};f.ships.push(s);if(!quiet)say("The yard launches the "+shipName(s)+", a "+SHIPS[j.t].name.toLowerCase()+".");dirty=true}}
   for(const m of f.mis.slice()){m.t+=dt;
     if(m.phase==="out"&&m.t>=m.total)misArrive(m,quiet);
     else if(m.phase==="fight"&&!(FIGHT&&FIGHT.kind==="fleet"&&FIGHT.mis===m.id)&&(quiet||m.t>=PL.wait))fleetFight("quick",m.id);
@@ -4270,20 +4354,21 @@ function flTick(dt,quiet){const f=flOf();
   plTick(dt,quiet);thrTick(dt,quiet);btechCheck(quiet)}
 // ---- battles: your ships against the defenders, in the puppet fight (or a quick one). Win with troops and the planet is yours.
 function fleetFight(mode,id){const f=flOf(),m=f.mis.find(x=>x.id===id&&x.phase==="fight");if(!m)return;const p=plFind(m.to);if(!p){misBack(m);return}
-  const ships=m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),P=Math.max(.25,flStr(ships)),L=plDef(p),lv=fightLevels(P,L,S.unl&&S.unl.b_lance?-.75:0),
-    att=m.att=(m.att|0)+1,seed=(Math.imul(m.id+7,2654435761)+Math.imul(att,1299709))>>>0,crew=ships.flatMap(s=>s.crew),you={...lookOf(crew[0])},rep=p.fac==="republic",
+  const ships=m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),kind=plFoe(p),D=SFOE[kind],w=m.w=flPick(ships,kind,m.w),W=SHIPW[w],
+    P=Math.max(.25,flStr(ships)+swBonus(w,kind)),L=plDef(p),lv=flLevels(P,L,kind,W.wk),
+    att=m.att=(m.att|0)+1,seed=(Math.imul(m.id+7,2654435761)+Math.imul(att,1299709))>>>0,crew=ships.flatMap(s=>s.crew),you={...lookOf(crew[0])},rep=kind==="republic",
     foe=rep?{name:"THE GARRISON",col:"#5d6f9a",hat:"kepi",big:1}:p.natives==="tide"?{...TIDE_LOOK,name:"THE TIDEFOLK"}:{name:"THE LOCALS",col:"#c49a5a",hat:"band",big:1},
-    wk=rep?"gun":"star",ab1=rep?["deflect","rapid"]:["hooks","cover"],ab0=abBring();
-  if(mode==="quick"){const g=PUP.quick({weapon:wk,seed,look0:you,look1:foe,ctl0:lv.you,ctl1:lv.foe,needs:[1,1],ab0,ab1,skin:"space"});fleetOutcome(g.over.win===0,null,m.id);return}
-  FIGHT={kind:"fleet",back:VIEW==="fight"?"surface":VIEW,lvYou:lv.you,foe:rep?"the Republic garrison":"the defenders of "+p.name,you:crew[0]?crew[0].name:"Your fleet",wk,mis:m.id,
-    g:PUP.start({weapon:wk,seed,look0:you,look1:foe,ctl0:"cab",ctl1:lv.foe,needs:[L>=3?2:1,Math.max(1,Math.min(3,ships.length))],ab0,ab1,skin:"space"}),done:false};fightIn()}
+    o={weapon0:W.wk,weapon1:D.wk,seed,look0:you,look1:foe,ab0:flAbs(ships,w),ab1:D.ab,skin:"space"};
+  if(mode==="quick"){const g=PUP.quick({...o,ctl0:lv.you,ctl1:lv.foe,needs:[1,1]});fleetOutcome(g.over.win===0,null,m.id);return}
+  FIGHT={kind:"fleet",back:VIEW==="fight"?"surface":VIEW,lvYou:lv.you,foe:rep?"the Republic garrison":"the defenders of "+p.name,you:crew[0]?crew[0].name:"Your fleet",wk:W.wk,w1:D.wk,wname:W.name,mis:m.id,
+    g:PUP.start({...o,ctl0:"cab",ctl1:lv.foe,needs:[L>=3?2:1,Math.max(1,Math.min(3,ships.length))],pups:true}),done:false};fightIn()}
 function fleetOutcome(win,g,id){const f=flOf(),m=f.mis.find(x=>x.id===id);if(!m)return;const p=plFind(m.to),ships=m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),sc=g?" ("+g.wins[0]+"–"+g.wins[1]+")":"";
   if(!p){misBack(m);return}
-  if(win){const tr=ships.filter(s=>s.t==="troop");
+  if(win){const tr=ships.filter(s=>s.t==="troop"),sal=salvage(plFoe(p),plDef(p)),vet=shipsWin(ships.filter(s=>s.t!=="troop")),tail=(sal?" Salvage: "+sal+".":"")+vet;
     if(tr.length){const n=Math.ceil(plLocals(p)/2)+tr.reduce((a,s)=>a+s.crew.length+s.cargo.length,0);f.ships=f.ships.filter(s=>!tr.includes(s));m.ships=m.ships.filter(i=>!tr.some(s=>s.id===i));
       plSettle(p,n,{natives:p.natives==="tide"?"tide":p.fac==="republic"?"":"locals",unrest:p.fac==="republic"?PL.unrest:PL.unrestForce,forced:1,fromRep:p.fac==="republic"?1:0});if(p.natives==="tide")tideOf().trust=0;
-      say("Your fleet beats "+(p.fac==="republic"?"the Republic garrison":"the defenders")+" of "+p.name+sc+". The troops land and hold it: "+p.name+" is yours, with "+n+" people. It will take a while to settle down.")}
-    else say("Your fleet beats the defenders of "+p.name+sc+", but with no troops to land, nobody holds the ground.")}
+      say("Your fleet beats "+(p.fac==="republic"?"the Republic garrison":"the defenders")+" of "+p.name+sc+". The troops land and hold it: "+p.name+" is yours, with "+n+" people. It will take a while to settle down."+tail)}
+    else say("Your fleet beats the defenders of "+p.name+sc+", but with no troops to land, nobody holds the ground."+tail)}
   else{const lost=ships.slice().sort((a,b)=>SHIPS[a.t].str-SHIPS[b.t].str||a.id-b.id)[0];
     if(lost){f.ships=f.ships.filter(s=>s!==lost);m.ships=m.ships.filter(i=>i!==lost.id)}
     say("The defenders of "+p.name+" drive your fleet off"+sc+"."+(lost?" The "+shipName(lost)+" is lost, with "+(lost.crew.length+lost.cargo.length)+" aboard.":""))}
@@ -4297,23 +4382,27 @@ function thrOf(){const f=flOf();if(!f.thr||typeof f.thr!=="object")f.thr={next:0
 const plMine=()=>allPlanets().filter(p=>{const o=plAt(p.key);return o&&o.own});
 const thrGap=()=>PL.atkEvery+Math.floor(h3(S.t|0,13,5)*PL.atkJit);
 const plGuns=o=>o&&o.b?(o.b.guns|0):0;
-const pdefP=o=>flStr(shipsAt().filter(s=>SHIPS[s.t].str>=2))+2*plGuns(o);
+const pdefShips=()=>shipsAt().filter(s=>SHIPS[s.t].str>=2),plDomes=o=>o&&o.b?(o.b.dome|0):0,pdefP=o=>flStr(pdefShips())+2*plGuns(o)+plDomes(o);
 function thrTick(dt,quiet){const t=thrOf(),mine=plMine();if(!mine.length){t.next=0;t.cur=null;return}if(!t.next)t.next=S.t+PL.atkFirst;
   if(t.cur){const c=t.cur,o=plAt(c.key);if(!o||!o.own||!plFind(c.key)){t.cur=null;t.next=S.t+thrGap();return}c.t+=dt;
     if(!(FIGHT&&FIGHT.kind==="pdef")&&(quiet||c.t>=PL.warn))pdefFight("quick");return}
   if(S.t<t.next)return;const p=mine.slice().sort((a,b)=>plAt(b.key).people-plAt(a.key).people)[0],o=plAt(p.key),side=S.k.side||S.h.side||"",
     who=o.fromRep||(side==="rebel"&&h3(S.t|0,31,7)<.5)?"republic":"pirates",lvl=Math.max(1,Math.min(4,1+Math.floor(mine.length/2)+(who==="republic"?1:0)));
   t.cur={key:p.key,who,lvl,t:0};if(!quiet){toast((who==="republic"?"A Republic strike force is":"Pirates are")+" coming for "+p.name+": "+PL.warn+" seconds. Guns and warships at the yard defend it.");sfx("ev")}dirty=true}
+const thrKind=c=>c.who==="republic"?"republic":"pirates";
+// the planet's defenders: the warships at the yard (and their weapons), its guns (tack cannons) and its shield domes
+function pdefAbs(o,ships,w){const A=flAbs(ships,w);if(plDomes(o)&&!A.includes("deflect"))A.push("deflect");return A}
 function pdefFight(mode){const t=thrOf(),c=t.cur;if(!c)return;const o=plAt(c.key);if(!o||!o.own){t.cur=null;return}
-  const P=Math.max(.25,pdefP(o)),lv=fightLevels(P,c.lvl,S.unl&&S.unl.b_lance?-.75:0),att=c.att=(c.att|0)+1,seed=(Math.imul((S.t|0)+11,2654435761)+Math.imul(att,1299709))>>>0,
-    crew=shipsAt().flatMap(s=>s.crew),you={...lookOf(crew[0])},rep=c.who==="republic",foe=rep?{name:"STRIKE FORCE",col:"#5d6f9a",hat:"kepi",big:1}:{name:"PIRATES",col:"#9a5d5d",hat:"band",big:1},
-    wk=rep?"gun":"star",ab1=rep?["deflect","rapid"]:["hooks","rapid"],ab0=abBring();
-  if(mode==="quick"){const g=PUP.quick({weapon:wk,seed,look0:you,look1:foe,ctl0:lv.you,ctl1:lv.foe,needs:[1,1],ab0,ab1,skin:"space"});pdefOutcome(g.over.win===0,null);return}
-  FIGHT={kind:"pdef",back:VIEW==="fight"?"surface":VIEW,lvYou:lv.you,foe:rep?"the Republic strike force":"the pirates",you:crew[0]?crew[0].name:"Your defenders",wk,
-    g:PUP.start({weapon:wk,seed,look0:you,look1:foe,ctl0:"cab",ctl1:lv.foe,needs:[c.lvl>=3?2:1,2],ab0,ab1,skin:"space"}),done:false};fightIn()}
+  const ships=pdefShips(),kind=thrKind(c),D=SFOE[kind],w=c.w=flPick(ships,kind,c.w),W=SHIPW[w],
+    P=Math.max(.25,pdefP(o)+swBonus(w,kind)),lv=flLevels(P,c.lvl,kind,W.wk),att=c.att=(c.att|0)+1,seed=(Math.imul((S.t|0)+11,2654435761)+Math.imul(att,1299709))>>>0,
+    crew=shipsAt().flatMap(s=>s.crew),you={...lookOf(crew[0])},rep=kind==="republic",foe=rep?{name:"STRIKE FORCE",col:"#5d6f9a",hat:"kepi",big:1}:{name:"PIRATES",col:"#9a5d5d",hat:"band",big:1},
+    op={weapon0:W.wk,weapon1:D.wk,seed,look0:you,look1:foe,ab0:pdefAbs(o,ships,w),ab1:D.ab,skin:"space"};
+  if(mode==="quick"){const g=PUP.quick({...op,ctl0:lv.you,ctl1:lv.foe,needs:[1,1]});pdefOutcome(g.over.win===0,null);return}
+  FIGHT={kind:"pdef",back:VIEW==="fight"?"surface":VIEW,lvYou:lv.you,foe:rep?"the Republic strike force":"the pirates",you:crew[0]?crew[0].name:"Your defenders",wk:W.wk,w1:D.wk,wname:W.name,
+    g:PUP.start({...op,ctl0:"cab",ctl1:lv.foe,needs:[c.lvl>=3?2:1,2],pups:true}),done:false};fightIn()}
 function pdefOutcome(win,g){const t=thrOf(),c=t.cur;if(!c)return;t.cur=null;t.next=S.t+thrGap();const p=plFind(c.key),o=plAt(c.key),sc=g?" ("+g.wins[0]+"–"+g.wins[1]+")":"",
     nm=c.who==="republic"?"the Republic strike force":"the pirates";if(!p||!o||!o.own){dirty=true;return}
-  if(win){const loot=10*c.lvl;S.res.scrap+=loot;achBump("pdef");say("Your defenders drive "+nm+" off "+p.name+sc+". "+loot+" scrap in what they left.")}
+  if(win){const loot=10*c.lvl,sal=salvage(thrKind(c),c.lvl),vet=shipsWin(pdefShips());S.res.scrap+=loot;achBump("pdef");say("Your defenders drive "+nm+" off "+p.name+sc+". "+loot+" scrap in what they left"+(sal?", and "+sal:"")+"."+vet)}
   else if(c.who==="republic"&&o.fromRep){delete S.pl[p.key];PLC=null;say("The Republic takes "+p.name+" back"+sc+". Everyone there answers to it again.")}
   else{const lost=Math.max(1,Math.ceil(o.people/4)),bs=Object.keys(PLB).filter(b=>b!=="hab"&&(o.b[b]|0)>0),hit=bs.length?bs[Math.floor(h3(S.t|0,7,3)*bs.length)]:"";
     o.people=Math.max(0,o.people-lost);if(hit)o.b[hit]--;
@@ -4329,10 +4418,10 @@ function jumpDest(){const home=atlParse(LIB.home),cur=S.k&&S.k.gal?S.k.gal.f:hom
 function jumpWhy(s){if(!s||s.t!=="jump")return"?";if(s.at!=="dock")return"It's away";if(!(S.unl&&S.unl.b_fold))return"Needs the Builder fold drive";if(S.h&&S.h.crack)return"Not while a world is breaking";return empWhyNot()}
 function jumpGo(id){const f=flOf(),s=f.ships.find(x=>x.id===id);if(!s||jumpWhy(s))return false;
   S.k.jumps=(S.k.jumps|0)+1;const dest=jumpDest(),dk=S.k.diff,emp=(Array.isArray(S.emp)?S.emp:[]).slice(),from=worldName().replace(/^the /,"The "),
-    keep={unl:S.unl,gear:S.gear,tele:S.k.tele,design:S.k.design,codex:S.codex,nextPid:S.k.nextPid,world:Math.max(S.world|0,...emp.map(w=>w.world|0))+1,side:S.k.side||S.h.side||"",jumps:S.k.jumps|0};
+    keep={unl:S.unl,gear:S.gear,wmod:S.wmod,tele:S.k.tele,design:S.k.design,codex:S.codex,nextPid:S.k.nextPid,world:Math.max(S.world|0,...emp.map(w=>w.world|0))+1,side:S.k.side||S.h.side||"",jumps:S.k.jumps|0};
   const ppl=s.crew.concat(s.cargo);f.ships=f.ships.filter(x=>x!==s);FLARM=0;reconcile();E=econ();emp.push(empEntry());
   if(!keep.codex.worlds.includes(from))keep.codex.worlds.push(from);
-  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;S.k.side=keep.side;S.k.jumps=keep.jumps;
+  regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.wmod=keep.wmod||{};S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;S.k.side=keep.side;S.k.jumps=keep.jumps;
   S.people=ppl;S.pop=ppl.length;for(let i=0;i<T.length;i++)if(T[i].pent)S.seen.add(i);
   S.emp=emp;S.log=["Out of the fold over "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you: it stays yours, and sends what it can spare."];reconcile();E=econ();
   CAMS={surface:null,away:null};CAMV="surface";PATH=[];CARD=null;ui_().tab="";setView("surface");R=faceR(T[START].c);sel=START;selOrb=-1;focus=null;zoom=1;
@@ -4341,7 +4430,10 @@ function jumpGo(id){const f=flOf(),s=f.ships.find(x=>x.id===id);if(!s||jumpWhy(s
 function fleetAct(a){const[k,x,y]=a.split(":");
   if(k==="build")shipBuild(x);else if(k==="scrap")shipScrap(+x);else if(k==="settle"||k==="envoy"||k==="attack")misStart(k,x);else if(k==="b")plBuild(x,y);
   else if(k==="fight")fleetFight("play",+x);else if(k==="quick")fleetFight("quick",+x);else if(k==="dfight")pdefFight("play");else if(k==="dquick")pdefFight("quick");
-  else if(k==="near"){const U=ui_();U.near=U.near===x?"":x;dirty=true}else if(k==="jumparm"){FLARM=+x;dirty=true}else if(k==="jumpno"){FLARM=0;dirty=true}else if(k==="jumpgo")jumpGo(FLARM)}
+  else if(k==="near"){const U=ui_();U.near=U.near===x?"":x;dirty=true}else if(k==="jumparm"){FLARM=+x;dirty=true}else if(k==="jumpno"){FLARM=0;dirty=true}else if(k==="jumpgo")jumpGo(FLARM);
+  else if(k==="refit"){const U=ui_();U.refit=U.refit===+x?0:+x;dirty=true}else if(k==="sw")swFit(+x,y);else if(k==="sm")smFit(+x,y);else if(k==="smx")smStrip(+x,y);
+  else if(k==="mw"){const f=flOf(),m=f.mis.find(q=>q.id===+x&&q.phase==="fight"),p=m&&plFind(m.to);if(p){m.w=flNext(m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),plFoe(p),m.w);dirty=true}}
+  else if(k==="dw"){const c=thrOf().cur;if(c){c.w=flNext(pdefShips(),thrKind(c),c.w);dirty=true}}}
 function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100)/100).toString(),sg=v=>(v>=0?"+":"")+r2(v),
     chip=(a,l,dis)=>'<button class="plchip" type="button" data-act="fx:'+a+'"'+(dis?" disabled":"")+">"+l+"</button>",row=(name,chips,note)=>'<div class="plrow"><b>'+name+"</b>"+chips+(note?"<small>"+note+"</small>":"")+"</div>";
   let h='<div class="pane"><div class="tile-h">Fleet</div><p class="meta">'+sysName()+" · your ships and the planets around you</p>";
@@ -4351,8 +4443,11 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
   h+='<div class="opt"><span>Your ships · '+f.ships.length+(f.ships.length?" · battle strength "+r2(flStr(shipsAt())):"")+"</span>";if(!f.ships.length&&!f.job)h+="<p>No ships yet.</p>";
   for(const s of f.ships){const D=SHIPS[s.t],m=s.at==="dock"?null:f.mis.find(x=>"m"+x.id===s.at),p=m?sysPlanets().find(x=>x.key===m.to):null;
     const where=!m?"At the yard":m.phase==="fight"?"Fighting over "+(p?p.name:"a planet"):(m.phase==="out"?"On its way to ":"Coming back from ")+(p?p.name:"a planet")+", "+Math.max(0,Math.ceil(m.total-m.t))+" s";
-    h+=row(shipName(s)+" · "+D.name.toLowerCase(),s.at==="dock"?(s.t==="jump"&&!jumpWhy(s)?chip("jumparm:"+s.id,"Jump"):"")+chip("scrap:"+s.id,"Break up"):"",
-      where+" · crew "+s.crew.length+(s.cargo.length?" · "+s.cargo.length+(s.t==="troop"?" troops":" aboard"):"")+(D.str?" · strength "+D.str:""));
+    const rk=shipRank(s),open=ui_().refit===s.id&&(shipArmed(s)||(D.slots|0)>0);
+    h+=row(shipName(s)+" · "+D.name.toLowerCase()+(rk?" "+"★".repeat(rk):""),(s.at==="dock"?(s.t==="jump"&&!jumpWhy(s)?chip("jumparm:"+s.id,"Jump"):""):"")+(shipArmed(s)||(D.slots|0)>0?chip("refit:"+s.id,open?"Close":"Refit"):"")+(s.at==="dock"?chip("scrap:"+s.id,"Break up"):""),
+      where+" · crew "+s.crew.length+(s.cargo.length?" · "+s.cargo.length+(s.t==="troop"?" troops":" aboard"):"")+(D.str?" · strength "+r2(shipStr(s)):"")+
+      (shipArmed(s)?" · "+SHIPW[s.w].name+(s.mods.length?" + "+s.mods.map(m=>SHIPMOD[m].name).join(", "):""):"")+(s.v?" · "+(rk?SHIPV.rank[rk].replace(/^an? /,"")+", ":"")+s.v+" battle"+(s.v>1?"s":"")+" won":""));
+    if(open)h+=refitHTML(s);
     if(FLARM===s.id)h+="<p><b>Jump to another galaxy?</b> The "+shipName(s)+" and its "+(s.crew.length+s.cargo.length)+" people fold space to a galaxy they can't come back from. They start a colony there; "+worldName()+" stays yours and sends what it can spare.</p>"+
       '<div class="acts">'+btn("fx:jumpgo","Yes, jump","Fold space",null,"primary")+btn("fx:jumpno","Not yet","Stay",null)+"</div>"}
   h+="</div>";
@@ -4361,8 +4456,12 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
     Object.keys(SHIPS).filter(k=>!SHIPS[k].need||(S.unl&&S.unl["b_"+SHIPS[k].need])).map(k=>{const D=SHIPS[k],w=why||shipWhy(k);
       return btn("fx:build:"+k,D.name,matCostTxt(D.cost)+" · crew "+D.crew+(D.carry?" + "+D.carry+(k==="troop"?" troops":" settlers"):"")+" · "+D.what+(w&&!why?" · "+w:""),null,"",!!w)}).join("")+"</div></div>";
   // the planets
-  const tc=thrOf().cur,tp=tc&&plFind(tc.key);if(tc&&tp)h+='<div class="opt"><span>Under attack</span><p><b>'+(tc.who==="republic"?"A Republic strike force is":"Pirates are")+" coming for "+tp.name+"</b>, "+Math.max(0,Math.ceil(PL.warn-tc.t))+" s. Defence there: "+r2(pdefP(plAt(tc.key)))+" against their "+tc.lvl+" of 4.</p>"+
-    '<div class="acts">'+btn("fx:dfight","Fight it out","Your defenders against them",null,"primary")+btn("fx:dquick","Quick fight","Let it play out",null,"")+"</div></div>";
+  for(const m of f.mis.filter(x=>x.phase==="fight")){const p=plFind(m.to);if(!p)continue;const ships=m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),kind=plFoe(p),w=flPick(ships,kind,m.w),WL=flWeapons(ships);
+    h+='<div class="opt"><span>Battle over '+p.name+"</span><p>The defenders come up to meet your fleet, "+Math.max(0,Math.ceil(PL.wait-m.t))+" s. Your strength "+r2(flStr(ships)+swBonus(w,kind))+" against their defence "+plDef(p)+" of 4. You fight with "+flWLine(w,kind)+".</p>"+
+      '<div class="acts">'+btn("fx:fight:"+m.id,"Fight it out","You work the stick",null,"primary")+btn("fx:quick:"+m.id,"Quick fight","Let it play out",null,"")+(WL.length>1?btn("fx:mw:"+m.id,"Weapon: "+SHIPW[w].name,"Tap to switch",null,""):"")+"</div></div>"}
+  const tc=thrOf().cur,tp=tc&&plFind(tc.key);if(tc&&tp){const kind=thrKind(tc),w=flPick(pdefShips(),kind,tc.w),WL=flWeapons(pdefShips()),to=plAt(tc.key);
+    h+='<div class="opt"><span>Under attack</span><p><b>'+(tc.who==="republic"?"A Republic strike force is":"Pirates are")+" coming for "+tp.name+"</b>, "+Math.max(0,Math.ceil(PL.warn-tc.t))+" s. Defence there: "+r2(pdefP(to)+swBonus(w,kind))+" against their "+tc.lvl+" of 4. Your defenders fight with "+flWLine(w,kind)+(plDomes(to)?", under a shield dome":"")+".</p>"+
+    '<div class="acts">'+btn("fx:dfight","Fight it out","Your defenders against them",null,"primary")+btn("fx:dquick","Quick fight","Let it play out",null,"")+(WL.length>1?btn("fx:dw","Weapon: "+SHIPW[w].name,"Tap to switch",null,""):"")+"</div></div>"}
   const planetRows=L=>{let h="";for(const p of L){const fac=plFac(p),K=PLK[p.kind],o=plAt(p.key),m=f.mis.find(x=>x.to===p.key),pre=kindName(p.kind)+(K?" · good: "+K.good+" · bad: "+K.bad:"")+(S.world>0&&p.spires?" · "+p.spires+" Spire"+(p.spires>1?"s":""):"")+". ";
     const doing=m?(m.k==="settle"?"Settlers on the way":m.k==="envoy"?"Your envoy is "+(m.phase==="back"?"coming back":"on the way"):m.phase==="fight"?"Your fleet is fighting there":"Your fleet is "+(m.phase==="back"?"coming back":"on the way"))+(m.phase==="fight"?"":", "+Math.max(0,Math.ceil(m.total-m.t))+" s")+". ":"";
     if(fac==="you"){const q=plRates(p,o),cap=plCap(p,o);
@@ -4388,15 +4487,22 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
 function fleetHelp(){return"<ul><li><b>Your planets:</b> settle empty planets with a colony ship; talk neutral ones round with an envoy (a "+PL.gift+"-scrap gift each visit, and at 3 of 3 they join you) or take them by force; take the Republic's by force. Troop ships hold the ground you win. Each kind of planet is good for something and bad for something.</li>"+
   "<li><b>Build them up</b> from the Fleet tab: habitats (room for people), farms, stills and mines. Two people work each building. What a planet makes beyond its own needs comes to your colony, and a planet that can't feed itself draws on the colony.</li>"+
   "<li><b>Your ships</b> are built at the station's shipyard. Every ship takes its crew from your people, and crews eat and drink and ships wear: your planets' surplus is what keeps them flying. Short of supplies, they fight at half strength.</li>"+
+  "<li><b>Weapons:</b> every warship carries one, and your fleet fights with the best it has against whoever it meets (or the one you pick). Tack cannons to start; "+Object.keys(SHIPW).filter(w=>SHIPW[w].good.length).map(w=>SHIPW[w].name.toLowerCase()+" against "+swGood(w)).join("; ")+". Against the ones it's good against, a weapon counts as +"+SHIPV.good+" strength.</li>"+
+  "<li><b>Refits:</b> tap <b>Refit</b> on a ship at the yard. A gunship or troop ship takes one, a frigate two: "+Object.keys(SHIPMOD).map(m=>SHIPMOD[m].name.toLowerCase()+" ("+SHIPMOD[m].what+")").join(", ")+".</li>"+
+  "<li><b>Veterans and salvage:</b> every battle a ship wins makes it tougher: blooded after "+SHIPV.need[0]+", a veteran after "+SHIPV.need[1]+", an ace after "+SHIPV.need[2]+", a quarter stronger each time. Beaten ships leave salvage (iron, circuits, powder, copper), what new weapons and refits are made of.</li>"+
+  "<li><b>Fight a battle by hand</b> and wreckage drifts through it: touch a crate, or hook it with a shot, to take what's inside (a second balloon, a shield, two weapons at once, and more).</li>"+
   "<li><b>Nearby stars:</b> the star systems beside yours have planets of their own. Ships reach them in a few minutes.</li>"+
-  "<li><b>Attacks:</b> pirates hit your planets now and then, and the Republic comes back for what you took from it. Guns on a planet and warships at the yard defend it; a planet taken from the Republic goes back to it if you lose.</li>"+
+  "<li><b>Attacks:</b> pirates hit your planets now and then, and the Republic comes back for what you took from it. Guns and shield domes on a planet and warships at the yard defend it; a planet taken from the Republic goes back to it if you lose.</li>"+
   "<li><b>Builder tech:</b> every Spire you hold after the crack teaches more: "+BTECH.map(b=>b.name.toLowerCase()+" ("+b.n+")").join(", ")+". The fold drive lets a jump ship take its people to another galaxy without cracking a world.</li>"+
   "<li><b>Spires:</b> the Ashen World has twelve. Each world the ark or a jump ship lands on has two, enough for a launch pad and a crack. Other planets have none, one or two.</li></ul>"}
 function FLDEV(){return{of:()=>flOf(),planets:()=>sysPlanets(),pl:k=>plAt(k),act:a=>{fleetAct(a);renderPanel()},tick:(dt,q)=>flTick(dt,!!q),html:()=>fleetHTML(),help:()=>fleetHelp(),
   str:()=>flStr(shipsAt()),use:()=>flUse(),pin:()=>plIn(),rates:k=>{const p=sysPlanets().find(x=>x.key===k);return plRates(p,plAt(k))},cap:k=>{const p=sysPlanets().find(x=>x.key===k);return plCap(p,plAt(k))},
   why:(k,key)=>misWhy(k,sysPlanets().find(x=>x.key===key)),yard:()=>yardWhy(),ship:k=>shipWhy(k),fight:(mode,id)=>fleetFight(mode,id),outcome:(win,id)=>{fleetOutcome(!!win,null,id);renderPanel()},jump:id=>jumpGo(id),jumpWhy:id=>jumpWhy(flOf().ships.find(s=>s.id===id)),
   bs:()=>bsList(),spires:()=>[...spireSet()],dest:()=>jumpDest(),near:()=>sysNear(),all:()=>allPlanets(),thr:()=>thrOf(),def:k=>pdefP(plAt(k)),
-  dfight:mode=>pdefFight(mode),doutcome:win=>{pdefOutcome(!!win,null);renderPanel()},PLK,SHIPS,BTECH,PL}}
+  dfight:mode=>pdefFight(mode),doutcome:win=>{pdefOutcome(!!win,null);renderPanel()},PLK,SHIPS,BTECH,PL,
+  SHIPW,SHIPMOD,SHIPV,SFOE,FLEET_CAL,shipStr,shipRank,pick:(ids,kind,w)=>flPick(ids.map(i=>flOf().ships.find(s=>s.id===i)).filter(Boolean),kind,w),
+  abs:(ids,w)=>flAbs(ids.map(i=>flOf().ships.find(s=>s.id===i)).filter(Boolean),w),dabs:k=>pdefAbs(plAt(k),pdefShips(),flPick(pdefShips(),thrKind(thrOf().cur||{}),thrOf().cur&&thrOf().cur.w)),
+  sw:(id,w)=>swWhy(flOf().ships.find(s=>s.id===id),w),sm:(id,m)=>smWhy(flOf().ships.find(s=>s.id===id),m),cal:flCal,levels:flLevels}}
 // ==== FLEET (end) ====
 // ==== POL (start) ====
 // A polish pass. (1) Teaching at a Spire is hard to miss: a lesson card on top of the Here tab and the People tab with
@@ -4647,7 +4753,7 @@ function reveal(ms,k,rad){const RW=ms.w||MW,RH=(ms.rev.length/RW)|0,x0=k%RW,y0=(
 // sight: daylight, the lookout and the scanner on the surface; caves and seabeds are dark (slice 2: the skimmer, the Builder Lens and the Deep Lamp)
 const sightR=i=>{const e=S.exp,deep=!!(e&&(e.cave||e.sea));
   return(hasBp("maps")?1:0)+(deep?1+(hasArt("lamp")?1:0)+(S.gear.lamps?1:0):(smooth(-.12,.3,dot(sunAt(S.t),T[i].c))>.4?2:1)+(S.unl.lookout?1:0)+(skimOn()?1:0))+(S.gear.scanner?1:0)+(hasArt("lens")?1:0)};
-function squadP(){const base=Math.min(2,1+Math.floor(S.pop/8)),gear=Math.min(3,(S.gear.spear?1:0)+(S.gear.armor?1:0))+matStr()+(crawlOn()&&!(S.exp&&(S.exp.cave||S.exp.sea))?(S.gear.crawlplate?2:1):0),morale=E&&(E.med||E.radio)?1:0;return{P:base+gear+morale+(hasBp("drills")?1:0),base,gear,morale}}
+function squadP(){const base=Math.min(2,1+Math.floor(S.pop/8)),gear=Math.min(3,(S.gear.spear?1:0)+(S.gear.armor?1:0))+matStr()+modStr()+(crawlOn()&&!(S.exp&&(S.exp.cave||S.exp.sea))?(S.gear.crawlplate?2:1):0),morale=E&&(E.med||E.radio)?1:0;return{P:base+gear+morale+(hasBp("drills")?1:0),base,gear,morale}}
 const tripSteps=()=>XC.steps+(hasBp("packs")?6:0)+(S.k.lantern?4:0)+(S.gear.pack?CFG.gear.pack.steps:0)+(S.gear.mule?CFG.gear.mule.steps:0)+(S.cnt.watch>0?6:0)-(S.cnt.decon>0?5:0);
 function sendBlock(){if(S.wounded>0)return"The squad is still recovering ("+Math.ceil(S.wounded)+" s).";if(S.pop<=XC.squad)return"You need more than "+XC.squad+" people to send a squad.";return null}
 let PATH=[],CARD=null,stepT=0,GM={cs:1,ox:0,oy:0,w:11,h:9};
@@ -4891,7 +4997,7 @@ function mapHTML(){const e=S.exp,i=e.i,M=xGen(i),ms=xMS(i),t=xTile(i),bi=xBio(i)
       if(th.lvl>0)h=foePic(FO)+h+threatAbHTML(FO);
       const payB=aw?btn("pay",th.payTxt,"Costs "+th.pay+" steps of rations · always works",null,th.lvl>0?"":"primary",S.x.steps<th.pay):btn("pay",th.payTxt,"Costs "+costText(th.pay)+" · always works",th.pay,th.lvl>0?"":"primary");
       h+='<div class="acts">'+(th.lvl>0?btn("play","Fight it out","You work the stick · "+FW[fightWeapon()].name.toLowerCase(),null,"primary")+btn("fight","Quick fight",pct+"% to win",null):"")+payB+matBombBtn(th)+btn("back","Step back","Deal with it later",null)+
-        (th.lvl>0&&fightWeapons().length>1?btn("fw","Weapon: "+FW[fightWeapon()].name,"Tap to switch",null):"")+(th.lvl>0&&abKnown().some(abActive)?btn("fab","Abilities","Pick the two you bring",null):"")+"</div>";return h}
+        (th.lvl>0&&fightWeapons().length>1?btn("fw","Weapon: "+FW[fightWeapon()].name,(modAb(fightWeapon()).length?WMOD[fightWeapon()].name+" fitted · ":"")+"Tap to switch",null):"")+(th.lvl>0&&abKnown().some(abActive)?btn("fab","Abilities","Pick the two you bring",null):"")+"</div>";return h}
     if(CARD.kind==="village")return tideCardHTML();if(CARD.kind==="event"&&aw){const ev=AEVENTS[M.pois[CARD.pi].e];return'<div class="meta">Event</div><div class="tile-h">'+ev.title+"</div><p>"+ev.text+'</p><div class="acts">'+
       ev.opts.map((o,j)=>btn("ev:"+o[1],o[0],(o[2]?"Costs "+o[2]+" steps"+(o[3]?" · ":""):"")+(o[3]||(o[1]==="close"?"It stays here for later":"")),null,j===0?"primary":"",o[2]>S.x.steps)).join("")+"</div>"}
     if(CARD.kind==="landmark"&&aw){const c=CODEX[M.pois[CARD.pi].cx];return'<div class="meta">Site · for the codex</div><div class="tile-h">'+c.site.charAt(0).toUpperCase()+c.site.slice(1)+"</div><p>"+c.desc+"</p><p><b>"+c.name+".</b> "+c.txt+" "+(CARD.note||"It goes in the codex when the crew gets home.")+'</p><div class="acts">'+btn("ok","Keep exploring","",null,"primary")+"</div>"}
@@ -5112,7 +5218,7 @@ function sanX(x){if(!x||typeof x!=="object"||!XWORLDS[x.w]||!Array.isArray(x.cre
     enc:x.enc&&typeof x.enc==="object"&&SPACE_FOES[x.enc.k]?{k:x.enc.k,t:+x.enc.t||0,seed:x.enc.seed>>>0,att:x.enc.att|0}:null,encLeg:typeof x.encLeg==="string"?x.encLeg:""}}
 function holdMsg(what,k,v){const x=S.x,take=Math.min(v,Math.max(0,x.cap-holdUsed()));x.hold[k]+=take;
   return what+(take>=v?": "+v+" "+k+" into the hold.":take>0?": "+take+" "+k+" into the hold, which is now full. You leave "+(v-take)+".":", but the hold is full. You leave the "+v+" "+k+".")}
-function crewP(){const c=S.x?S.x.crew:[],base=Math.min(2,c.length),gear=Math.min(3,(S.gear.spear?1:0)+(S.gear.armor?1:0))+matStr(),scav=c.some(p=>p.sk==="scav"&&p.lv>=2)?1:0,
+function crewP(){const c=S.x?S.x.crew:[],base=Math.min(2,c.length),gear=Math.min(3,(S.gear.spear?1:0)+(S.gear.armor?1:0))+matStr()+modStr(),scav=c.some(p=>p.sk==="scav"&&p.lv>=2)?1:0,
   song=S.x&&S.exp&&S.x.boost===S.exp.i?1:0,veh=S.x&&S.x.veh==="crawler"&&!(S.exp&&(S.exp.cave||S.exp.sea))?(S.gear.crawlplate?2:1):0,shell=hasArt("shell")?1:0;
   return{P:base+gear+veh+scav+song+shell,base,gear:gear+veh,morale:scav+song+shell}}
 function defaultCrew(){return S.people.slice().sort((a,b)=>((b.sk==="scav")*b.lv-(a.sk==="scav")*a.lv)||a.id-b.id).slice(0,Math.min(SP.parts.capsule.seats,Math.max(0,S.people.length-2))).map(p=>p.id)}
@@ -5842,10 +5948,13 @@ function newFighter(i, look, ctl) {
 }
 // o: { weapon, seed, mode ("arcade", "free", "friend", "demo", "test"), look0, look1, ctl0, ctl1, tier, need, intro, pups }
 // A controller is "cab" (the cabinet), "p2" (player 2's keys or pad), "idle", "script" (tests) or a rival's skill.
+function standOf(w, look) { return w === "claw" && !(look && look.beast) ? WPN.box : WPN[w]; }
 function newMatch(o) {
   // (Ashen Sphere) each side has its own weapon, and the closer one sets how far apart the puppets stand
   // (a creature that walks in fights at the other side's distance; otherwise the closer weapon sets it)
-  var w0 = o.weapon0 || o.weapon, w1 = o.weapon1 || o.weapon, D0 = o.look1.walk ? WPN[w0].D : o.look0.walk ? WPN[w1].D : Math.min(WPN[w0].D, WPN[w1].D), Wd = { D: D0, minD: Math.min(WPN[w0].minD, WPN[w1].minD, Math.round(D0 * 0.86)) };
+  // (a person's claws are worn on the hands, so they stand as close as fists; a crab's are on long arms)
+  var w0 = o.weapon0 || o.weapon, w1 = o.weapon1 || o.weapon, A0 = standOf(w0, o.look0), A1 = standOf(w1, o.look1),
+    D0 = o.look1.walk ? A0.D : o.look0.walk ? A1.D : Math.min(A0.D, A1.D), Wd = { D: D0, minD: Math.min(A0.minD, A1.minD, Math.round(D0 * 0.86)) };
   var g = { seed: o.seed >>> 0, r: mulberry((o.seed >>> 0) || 7), mode: o.mode, wk: w0, W: Wd, D: Wd.D, boardHW: Wd.D / 2 + 125, abLog: [],
     t: 0, pt: 0, rt: 0, phase: "inflate", round: 1, wins: [0, 0], needs: o.needs || [NEED, NEED], start: o.start || null, tier: o.tier || 0, demo: !!o.demo, test: !!o.test,
     f: [], shots: [], fx: [], ev: [], cap: null, pops: [], popLog: [], over: null, score: 0, nid: 1, closing: false,
@@ -7624,7 +7733,16 @@ var ABIL = {
   hooks: { name: "MAGNET HOOKS", k: "magnet", t: 6, use: "atk", col: "#ff4d6d", say: "Stars curve to the balloon" },
   phase: { name: "PHASE", k: "ui", t: 5, use: "def", col: "#d8ecff", say: "Slips out of the way" },
   blight: { name: "BUILDER LIGHT", k: "freeze", t: 1.5, fz: "flash", use: "def", col: "#fff3b0", say: "Blinded for a moment", ic: "sun" },
-  glock: { name: "GLYPH LOCK", k: "flip", t: 4, use: "now", col: "#d78bff", say: "Stick turned upside down" }
+  glock: { name: "GLYPH LOCK", k: "flip", t: 4, use: "now", col: "#d78bff", say: "Stick turned upside down" },
+  // (Ashen Sphere) a weapon mod's trick, and the Builder Lance a ship can carry: on all through every round
+  gloves: { name: "LOADED GLOVES", k: "dual", t: 99, when: "start", col: "#ffb547", say: "Every punch counts twice" },
+  twin: { name: "TWIN SPEARS", k: "dual", t: 99, when: "start", col: "#ffb547", say: "Two blades at once" },
+  hair: { name: "HAIR TRIGGER", k: "auto", t: 99, when: "start", col: "#ff7a45", say: "Hold to keep firing, and it reels back fast" },
+  nock: { name: "DOUBLE NOCK", k: "dual", t: 99, when: "start", col: "#ffb547", say: "Two arrows at once" },
+  chain: { name: "LONG CHAIN", k: "extendo", t: 99, when: "start", col: "#ffd166", say: "Longer reach, longer string" },
+  pincer: { name: "LONG PINCERS", k: "extendo", t: 99, when: "start", col: "#ffd166", say: "Reaches further" },
+  gush: { name: "GUSHER", k: "auto", t: 99, when: "start", col: "#aaf05a", say: "Hold to keep spitting" },
+  blance: { name: "BUILDER LANCE", k: "drill", t: 99, when: "start", col: "#f2c14e", say: "Straight through shields" }
 };
 function activeAb(F) { var a = [], i; for (i = 0; i < F.ab.length; i++) if (ABIL[F.ab[i]] && !ABIL[F.ab[i]].when) a.push(F.ab[i]); return a; }
 // the start of a round: actives are ready again, and what's always on comes on
@@ -8132,9 +8250,12 @@ function foeOf(t,i,pi){if(t==="nest")return mutant(i,pi);const F=FOES[t];if(!F)r
 // How much sharper each side is in a quick fight, for each creature and each weapon you could bring, so a quick fight
 // comes out at the odds the card shows: your strength against its danger. Measured, not guessed: bots fight each
 // pairing out hundreds of times (tools/ashen-fight-calibrate.mjs). A mutant takes the average for its kind of attack.
-const FOE_CAL=/*CAL*/{"dogs":{"box":-0.37,"sword":-0.02,"gun":0.57,"bow":0.57,"star":0.57},"raiders":{"box":0.02,"sword":-0.33,"gun":0.37,"bow":0.25,"star":0.21},"warden":{"box":-0.06,"sword":-0.88,"gun":-0.29,"bow":-1,"star":-0.33},"crawlers":{"box":-0.25,"sword":0.29,"gun":0.29,"bow":0.21,"star":0.29},"hunter":{"box":0.96,"sword":0.88,"gun":0.18,"bow":-0.18,"star":0.18},"eels":{"box":-0.64,"sword":0.02,"gun":0.61,"bow":-0.18,"star":1.11},"crab":{"box":0.29,"sword":0.29,"gun":-0.21,"bow":-0.64,"star":-0.18},"leech":{"box":-0.33,"sword":-0.02,"gun":0.61,"bow":0.68,"star":0.61},"stalker":{"box":0.21,"sword":0.57,"gun":0.29,"bow":0.25,"star":0.53},"wyrm":{"box":0.21,"sword":0.29,"gun":-0.21,"bow":-0.45,"star":-0.14},"space:cutter":{"gun":0.33},"space:salvage":{"star":0.18},"space:sentinel":{"bow":-1.66}}/*CAL*/;
-function foeCal(F,wk){const c=FOE_CAL[F.key];if(c&&F.key!=="nest")return c[wk]||0;
-  const same=Object.keys(FOES).filter(k=>FOES[k].wk===F.wk&&FOE_CAL[k]);return same.length?same.reduce((s,k)=>s+(FOE_CAL[k][wk]||0),0)/same.length:0}
+const FOE_CAL=/*CAL*/{"dogs":{"box":-0.37,"sword":-0.02,"gun":0.57,"bow":0.57,"star":0.57,"claw":-0.41,"spit":0.53},"raiders":{"box":0.02,"sword":-0.33,"gun":0.37,"bow":0.25,"star":0.21,"claw":1.39,"spit":0.8},"warden":{"box":-0.06,"sword":-0.88,"gun":-0.29,"bow":-1,"star":-0.33,"claw":1.7,"spit":-0.1},"crawlers":{"box":-0.25,"sword":0.29,"gun":0.29,"bow":0.21,"star":0.29,"claw":-0.37,"spit":-0.14},"hunter":{"box":0.96,"sword":0.88,"gun":0.18,"bow":-0.18,"star":0.18,"claw":0.61,"spit":0.1},"eels":{"box":-0.64,"sword":0.02,"gun":0.61,"bow":-0.18,"star":1.11,"claw":-0.57,"spit":0.33},"crab":{"box":0.29,"sword":0.29,"gun":-0.21,"bow":-0.64,"star":-0.18,"claw":0.25,"spit":-1.66},"leech":{"box":-0.33,"sword":-0.02,"gun":0.61,"bow":0.68,"star":0.61,"claw":-0.25,"spit":0.57},"stalker":{"box":0.21,"sword":0.57,"gun":0.29,"bow":0.25,"star":0.53,"claw":0.21,"spit":0.21},"wyrm":{"box":0.21,"sword":0.29,"gun":-0.21,"bow":-0.45,"star":-0.14,"claw":0.61,"spit":-0.37},"cinderling":{"claw":-0.14,"spit":0.21},"forgehound":{"claw":-0.57,"spit":0.21},"slagback":{"claw":0.41,"spit":-1.23},"rimemite":{"claw":-0.1,"spit":0.25},"howler":{"claw":0.02,"spit":0.18},"icewyrm":{"claw":0.68,"spit":0.49},"space:cutter":{"gun":0.33},"space:salvage":{"star":0.18},"space:sentinel":{"bow":-1.66}}/*CAL*/;
+// what it fights with: its own weapon, or yours if it fights with whatever you bring (nobody grows claws or acid glands,
+// so against those it puts up its fists)
+const foeWk=(F,wk)=>F.wk!=="same"?F.wk:wk==="claw"||wk==="spit"?"box":wk;
+function foeCal(F,wk){const c=FOE_CAL[F.key];if(c&&F.key!=="nest"&&c[wk]!==undefined)return c[wk];   // (a creature measured for some weapons only: the rest as below)
+  const same=Object.keys(FOES).filter(k=>FOES[k].wk===F.wk&&FOE_CAL[k]&&FOE_CAL[k][wk]!==undefined);return same.length?same.reduce((s,k)=>s+FOE_CAL[k][wk],0)/same.length:0}
 // a picture of it for the threat card, drawn by the fight's own code (made once, then kept)
 const PICS={};
 function foePic(F){const pw=F.wk==="same"?(F.key==="raiders"?"gun":"box"):F.wk,key=JSON.stringify(F.look)+pw;if(PICS[key]!==undefined)return PICS[key];let h="";
@@ -8146,7 +8267,27 @@ function foeIcon(t,i,pi){const F=foeOf(t,i,pi),pw=F.wk==="same"?(F.key==="raider
   try{cv=document.createElement("canvas");cv.width=150;cv.height=100;const c=cv.getContext&&cv.getContext("2d");if(c)PUP.portrait(c,150,100,{big:1,...F.look},pw);else cv=null}catch(e){cv=null}
   return ICONS[key]=cv}
 // the weapon a fight is fought with. Fists are always there; the rest are crafted
-const FW={box:{name:"Fists",gear:null},sword:{name:"Salvage Spear",gear:"spear"},gun:{name:"Tack Gun",gear:"tackgun"},bow:{name:"Scrap Bow",gear:"bow"},star:{name:"Saw Stars",gear:"stars"}};
+const FW={box:{name:"Fists",gear:null},sword:{name:"Salvage Spear",gear:"spear"},gun:{name:"Tack Gun",gear:"tackgun"},bow:{name:"Scrap Bow",gear:"bow"},star:{name:"Saw Stars",gear:"stars"},
+  claw:{name:"Crab Claws",gear:"claws"},spit:{name:"Acid Spitter",gear:"spitter"}};
+// ---- weapon mods (owner, 15 Dec 2026: "more weapons and upgrades"): one for each weapon, made at a running Workshop. Fight with
+// a modded weapon and the squad is a step stronger, and the mod's trick is on all through every round.
+const WMOD={box:{name:"Loaded Gloves",ab:"gloves",cost:{scrap:30,bone:3,hide:2}},sword:{name:"Twin Spears",ab:"twin",cost:{scrap:50,iron:4,bone:2}},
+  gun:{name:"Hair Trigger",ab:"hair",cost:{scrap:50,wire:3,copper:2}},bow:{name:"Double Nock",ab:"nock",cost:{scrap:45,bone:3,hide:2}},
+  star:{name:"Long Chain",ab:"chain",cost:{scrap:45,iron:4}},claw:{name:"Long Pincers",ab:"pincer",cost:{scrap:40,chitin:6}},spit:{name:"Gusher",ab:"gush",cost:{scrap:40,gel:6}}};
+function wmodOf(){if(!S.wmod||typeof S.wmod!=="object"||Array.isArray(S.wmod))S.wmod={};for(const k in S.wmod)if(!WMOD[k]||!S.wmod[k])delete S.wmod[k];return S.wmod}
+const modAb=wk=>WMOD[wk]&&wmodOf()[wk]?[WMOD[wk].ab]:[],modStr=()=>wmodOf()[fightWeapon()]?1:0;
+function wmodWhy(k){const M=WMOD[k];if(!M)return"?";if(wmodOf()[k])return"Fitted";if(FW[k].gear&&!S.gear[FW[k].gear])return"Make the "+FW[k].name.toLowerCase()+" first";
+  if(!matAfford(M.cost))return"Not enough: "+matCostTxt(M.cost);return""}
+function wmodMake(k){if(!matShopReady()||wmodWhy(k))return false;const M=WMOD[k];matPay(M.cost);wmodOf()[k]=1;
+  say("Fitted "+M.name.toLowerCase()+" to the "+(k==="box"?"squad's fists":FW[k].name.toLowerCase())+": "+PUP.ABIL[M.ab].say.toLowerCase()+", all through every round, and the squad fights a step stronger with it.");E=econ();dirty=true;save();return true}
+function wmodHTML(){const ks=Object.keys(WMOD).filter(k=>!FW[k].gear||S.gear[FW[k].gear]),M=wmodOf();
+  return'<p class="meta">Weapon mods</p><p>Fight with a modded weapon and the squad is 1 stronger, and the mod\'s trick is on all through every round.</p><div class="acts">'+
+    ks.map(k=>{const W=WMOD[k],on=!!M[k],why=wmodWhy(k);return btn("wm:"+k,(on?"✓ ":"")+W.name,FW[k].name+": "+PUP.ABIL[W.ab].say.toLowerCase()+(on?" · fitted":" · "+matCostTxt(W.cost)+(why?" · "+why:"")),null,on?"primary":"",on||!!why)}).join("")+"</div>"}
+function armsHelp(){return"<ul><li><b>Squad weapons</b> are made at a running Workshop: the salvage spear, tack gun, scrap bow and saw stars from scrap, and two from what beasts leave behind: <b>Crab Claws</b> (chitin: one clean pinch pops it) and the <b>Acid Spitter</b> (mutagel and hide: globs that arc, drop and splash). Switch weapons on a threat's card.</li>"+
+  "<li><b>Weapon mods</b>, at the Workshop too, one for each weapon. Fight with a modded weapon and your squad is 1 stronger, and its trick is on all through every round: "+Object.keys(WMOD).map(k=>FW[k].name.toLowerCase()+", "+WMOD[k].name.toLowerCase()+" ("+PUP.ABIL[WMOD[k].ab].say.toLowerCase()+")").join("; ")+".</li>"+
+  "<li><b>Matchups:</b> every weapon fights some things better than others, and the odds on a threat's card already allow for that. The crab's shell turns acid that falls on it; raiders and the Warden can't grow claws or acid glands, so against those they put up their fists.</li>"+
+  "<li><b>Armour and heavier weapons</b> come from the materials bench: each adds 1 to the squad's strength and wears out with use.</li>"+
+  "<li><b>Ships</b> carry weapons and refits of their own: see <b>Planets and ships</b>.</li></ul>"}
 const fightWeapons=()=>Object.keys(FW).filter(k=>!FW[k].gear||S.gear[FW[k].gear]);
 const fightWeapon=()=>{const a=fightWeapons();return a.includes(S.fw)?S.fw:a[a.length-1]};
 // How strong each side is. A quick fight is bots on both sides, a single balloon each, with the skill gap set so the odds
@@ -8184,7 +8325,7 @@ function abCheck(quiet){const k=abKnown();if(!Array.isArray(S.abk)){S.abk=k;retu
 function abChip(id,dim){const A=PUP.ABIL[id];return'<i class="abchip'+(dim?" dim":"")+(A.when?" on":"")+'" style="background:'+A.col+'"></i>'}
 const abList=ids=>ids.map(id=>abChip(id)+abName(id)+(PUP.ABIL[id].when?" <span class=\"dim\">(always on)</span>":"")).join(", ");
 // what the threat card says about the fight to come: how it fights and what it has, and what you bring
-function threatAbHTML(F){const mine=abBring();
+function threatAbHTML(F){const mine=abBring().concat(modAb(fightWeapon()));
   return"<p>"+(F.does?F.does+" ":"")+(F.ab.length?(F.look.plural?"They have ":"It has ")+abList(F.ab)+".":"")+"</p>"+
     "<p>"+(mine.length?"You bring "+abList(mine)+".":"Your people have no abilities yet: they learn them from what you build and find.")+"</p>"}
 // choosing the two to bring
@@ -8195,9 +8336,9 @@ function abPickHTML(){const k=abKnown(),act=k.filter(abActive),on=abLoadout(),pa
 let FIGHT=null;
 function threatFight(mode){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")return;const M=xGen(e.i),ms=xMS(e.i),p=M.pois[CARD.pi],th=thOf(p.t),aw=!!e.away;if(th.lvl<=0)return;
   const P=(aw?crewP():squadP()).P;ms.att=ms.att||{};const att=ms.att[CARD.pi]||0;ms.att[CARD.pi]=att+1;
-  const F=foeOf(p.t,e.i,CARD.pi),wk=fightWeapon(),w1=F.wk==="same"?wk:F.wk,lv=fightLevels(P,th.lvl,foeCal(F,wk)),
+  const F=foeOf(p.t,e.i,CARD.pi),wk=fightWeapon(),w1=foeWk(F,wk),lv=fightLevels(P,th.lvl,foeCal(F,wk)),
     seed=(Math.imul(e.i+1,7919)+Math.imul(CARD.pi+1,104729)+Math.imul(att+1,1299709)+(aw?15485863:0))>>>0,
-    you={...lookOf(squadPeople()[0])},foe={big:1,...F.look,name:F.look.name||th.name.toUpperCase()},ab0=abBring();
+    you={...lookOf(squadPeople()[0])},foe={big:1,...F.look,name:F.look.name||th.name.toUpperCase()},ab0=abBring().concat(modAb(wk));
   if(mode==="quick"){const g=PUP.quick({weapon0:wk,weapon1:w1,seed,look0:you,look1:foe,ctl0:lv.you,ctl1:lv.foe,needs:[1,1],ab0,ab1:F.ab});threatOutcome(g.over.win===0,null);return}
   FIGHT={kind:"threat",back:"map",lvYou:lv.you,foe:"the "+th.name.toLowerCase(),you:squadPeople()[0]?squadPeople()[0].name:"Your squad",wk,w1,does:F.does,
     g:PUP.start({weapon0:wk,weapon1:w1,seed,look0:you,look1:foe,ctl0:"cab",ctl1:lv.foe,needs:[fightPops(th.lvl),fightLives(P)],ab0,ab1:F.ab}),done:false};
@@ -8222,10 +8363,10 @@ function fightGiveUp(){const F=FIGHT;if(!F||F.done)return;F.done=true;F.g.over={
 // the abilities a side has in this fight, and whether each is still to use this round
 function fightAbs(f){return f.ab.map(id=>abChip(id,!PUP.ABIL[id].when&&f.abU[id])+abName(id)+(PUP.ABIL[id].when?" <span class=\"dim\">(always on)</span>":f.abU[id]?" <span class=\"dim\">(used)</span>":"")).join(", ")}
 function fightHTML(){const F=FIGHT;if(!F)return"";const g=F.g,A=g.f[0],B=g.f[1],W0=PUP.WPN[F.wk],auto=A.ctl!=="cab";
-  return'<div class="meta">'+(F.kind==="space"||F.kind==="fleet"||F.kind==="pdef"?"Space battle":F.kind==="raid"?"Raid":"Fight")+" · "+W0.name.toLowerCase()+'</div><div class="tile-h">'+F.you+" against "+F.foe+"</div>"+
+  return'<div class="meta">'+(F.kind==="space"||F.kind==="fleet"||F.kind==="pdef"?"Space battle":F.kind==="raid"?"Raid":"Fight")+" · "+(F.wname||W0.name).toLowerCase()+'</div><div class="tile-h">'+F.you+" against "+F.foe+"</div>"+
     '<p class="fscore">Pops: <b>'+g.wins[0]+"</b> of "+g.needs[0]+" · they need <b>"+(g.needs[1]-g.wins[1])+"</b> more</p>"+
     "<p>"+(auto?"Your puppet is fighting on its own now.":"The stick is your rod: up stands tall and aims high, down ducks, forward leans in. "+W0.tip)+"</p>"+
-    (F.does?"<p>"+F.does+"</p>":"")+
+    (F.does?"<p>"+F.does+"</p>":"")+(g.pups?"<p>Wreckage drifts through the battle: touch a crate, or hook it with a shot, to take what's in it.</p>":"")+
     (A.ab.length?"<p>Yours: "+fightAbs(A)+".</p>":"")+(B.ab.length?"<p>Theirs: "+fightAbs(B)+".</p>":"")+
     '<div class="acts">'+(auto?"":btn("fauto","Let them fight it out","Your puppet goes on by itself",null))+btn("fquit","Give up","Counts as a loss",null,"warn")+"</div>"}
 // the ability buttons in the drawer: one for each ability you can use (once a round), lit while it's ready
@@ -8384,7 +8525,7 @@ function belowHTML(){
     if(cell.f==="aquifer")h+=" Water runs through this wall.";if(cell.room==="mine")h+=mineNote(selU);
     h+="</p>"+tempNote(cell.room);
     if(cell.room==="shop"){const left=Object.keys(CFG.gear).filter(g=>!S.gear[g]);
-      h+=on?(left.length?"<p>Craft gear for the squad. Each piece is made once and kept.</p><div class=\"acts\">"+left.map(g=>btn("gear:"+g,CFG.gear[g].name,CFG.gear[g].what+" · "+costText(CFG.gear[g].cost),CFG.gear[g].cost)).join("")+"</div>":"<p>All squad gear is made.</p>"):"<p>When this workshop is running you can craft squad gear here.</p>";if(on)h+=matShopHTML()}
+      h+=on?(left.length?"<p>Craft gear for the squad. Each piece is made once and kept.</p><div class=\"acts\">"+left.map(g=>btn("gear:"+g,CFG.gear[g].name,CFG.gear[g].what+" · "+matCostTxt(CFG.gear[g].cost),CFG.gear[g].cost)).join("")+"</div>":"<p>All squad gear is made.</p>"):"<p>When this workshop is running you can craft squad gear here.</p>";if(on)h+=matShopHTML()+wmodHTML()}
     return h+'<div class="acts">'+btn("uraze","Strip it","Get some parts back",null,"warn")+"</div>"}
   if(cell&&cell.d){
     if(shaft)return h+(S.h.secret?siloHTML():'<div class="tile-h">Elevator shaft</div><p>Connects every row. Dig the cell below it to open the next row down.</p>');
@@ -8423,7 +8564,7 @@ function renderPanel(){
   $("goal").innerHTML=g?"<span>Goal: "+g.text+"</span><b>"+Math.min(g.p()[0],g.p()[1])+" / "+g.p()[1]+"</b>":"<span>"+arkGoalDone()+"</span><b>✓</b>";
   $("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("");
 }
-function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]"))b.disabled=!afford(JSON.parse(b.dataset.cost))}
+function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]"))b.disabled=!matAfford(JSON.parse(b.dataset.cost))}
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
 function doAct(a){
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
@@ -8439,7 +8580,7 @@ function doAct(a){
   else if(a==="down"||a==="enter")resolve(a);else if(a==="upcave")exitCave();else if(a.startsWith("veh:"))buildVeh(a.slice(4));   // slice 2
   else if(a==="view:home")setView("surface");else if(a==="view:away")setView("away");
   else if(a==="claim")claim(sel);else if(a==="raze")raze(sel);else if(a.startsWith("build:"))build(sel,a.slice(6));
-  else if(a.startsWith("gear:"))craft(a.slice(5));else if(a.startsWith("silo:"))startSilo(a.slice(5));else if(a==="hide")hideAll();else if(a==="resume")resumeSilo();
+  else if(a.startsWith("gear:"))craft(a.slice(5));else if(a.startsWith("wm:"))wmodMake(a.slice(3));else if(a.startsWith("silo:"))startSilo(a.slice(5));else if(a==="hide")hideAll();else if(a==="resume")resumeSilo();
   else if(a==="quota")payQuota();else if(a==="release")releaseDetained();else if(a.startsWith("hold:"))holdAct(a.slice(5));
   else if(a==="harvest-arm"){S.h.arming=1;dirty=true}else if(a==="harvest-cancel"){S.h.arming=0;dirty=true}else if(a==="harvest-go")harvestGo();
   else if(a.startsWith("crk:")){const k=a.slice(4);if(k==="home"||(XWORLDS[k]&&S.world===0)){S.h.target=k;S.h.arming=0;dirty=true;save()}}else if(a.startsWith("rk:"))designAct(a.slice(3));else if(a==="launch")launch();else if(a==="survey")doSurvey();
@@ -8537,7 +8678,7 @@ function start(data){
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},
       atlas:{chart:chartSystem,page:libPage,names:libNames,code:atlCode,fromCode:atlFromCode,galaxy,tiles:worldTiles,act:a=>{atlAct(a);renderPanel()},ui:()=>ATL,LIB,GLYPHS,SKIND,WKIND,nameOk:libNameOk,hash:libHash,rng:libRng,fix:fixAtlas},
       ser,deser,frame:t=>frame(t),draw:()=>{const n=performance.now();if(VIEW==="map"&&S.exp)drawMap(n);else if(VIEW==="below")drawBelow(n);else if(VIEW==="cave")drawCave(n);else if(VIEW==="station")drawStation(n);else if(VIEW==="stars")drawStars(n);else if(VIEW==="fight")drawFight(1/60);else draw(n)},
-      fight:{state:()=>FIGHT,tick:t=>fightTick(t),PUP,lookOf,fightLevels,threatFight,spaceFight,spaceRoll:()=>S.x&&spaceRoll(S.x),SPACE_FOES,FOES,foeOf,mutant,FOE_CAL,foeCal,abKnown,abBring,abLoadout,abCheck,abToggle,threatAbHTML,foePic,THREAT,ATHREAT}}};
+      fight:{state:()=>FIGHT,tick:t=>fightTick(t),PUP,lookOf,fightLevels,threatFight,spaceFight,spaceRoll:()=>S.x&&spaceRoll(S.x),SPACE_FOES,FOES,foeOf,mutant,FOE_CAL,foeCal,foeWk,abKnown,abBring,abLoadout,abCheck,abToggle,threatAbHTML,foePic,THREAT,ATHREAT}}};
   last=performance.now();requestAnimationFrame(frame);
   const sp=$("splash"),hadSave=!!loadSaved();
   try{if(new URLSearchParams(location.search).get("from")==="archives")$("to-archives").hidden=false}catch(e){}

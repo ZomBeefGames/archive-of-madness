@@ -57,7 +57,7 @@ test('settle Cinderfall with a colony ship and build it up: a forge world digs s
   same(F.use(), { sc: 0, wa: 0, fo: 0 }); assert.match(S.log.join(' '), /6 people start a settlement/);
   // build it up: a mine, a farm and a still; a forge world is all metal
   rich(S); const sc0 = S.res.scrap; for (const b of ['mine', 'farm', 'still']) dev.act('fx:b:cinder:' + b);
-  assert.equal(S.res.scrap, sc0 - 40 - 50 - 45); same(o.b, { hab: 0, farm: 1, still: 1, mine: 1, guns: 0 });
+  assert.equal(S.res.scrap, sc0 - 40 - 50 - 45); same(o.b, { hab: 0, farm: 1, still: 1, mine: 1, guns: 0, dome: 0 });
   const q = F.rates('cinder'); assert.ok(q.sc > .4, 'plenty of scrap: ' + JSON.stringify(q)); assert.ok(q.fo < 0 && q.wa < 0, 'but it eats more than it grows');
   dev.run(0.01); same(dev.E().pl, F.pin(), 'what it makes reaches the colony');
   assert.equal(F.cap('cinder'), 6, 'a forge world has room for few'); dev.act('fx:b:cinder:hab'); assert.equal(F.cap('cinder'), 9);
