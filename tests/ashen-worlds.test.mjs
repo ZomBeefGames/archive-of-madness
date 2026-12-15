@@ -95,10 +95,12 @@ test('your worlds are in the save, a broken entry is dropped, and a colony save 
 test('crack home later, and the colony you made lives on', () => {
   const { dev } = crackGlass(); dev.emp.go('w0'); const M = dev.S(), T = dev.home();
   for (const k of SILO) M.h.silo.parts[k] = 1; M.h.ark = { done: ['keel', 'hull', 'hold', 'drive'], job: null };
+  M.h.side = 'rebel'; M.h.base = { w: 'mire', i: dev.away('mire').findIndex(t => t.b !== 'msea' && !t.pent), at: 0 };   // (home cracks only for the rebellion, with a hidden base)
   const sp = T.findIndex(t => t.pent); M.owned.add(sp); rich(M); M.h.hold.people = [M.people[0].id]; M.h.target = 'home';
   dev.run(0.01); rich(M); const pf = dev.ark.pre(); assert.ok(pf.every(c => c[1]), pf.filter(c => !c[1]).map(c => c[0]).join('; '));
   dev.act('harvest-arm'); dev.act('harvest-go'); dev.run(10);
-  const Z = dev.S(); assert.equal(Z.world, 2, 'a third world'); assert.equal(Z.emp.length, 1, 'home is gone'); assert.equal(Z.emp[0].world, 1, 'the colony lives on');
+  const Z = dev.S(), kept = Z.emp.filter(w => !w.base); assert.equal(Z.world, 2, 'a third world'); assert.equal(kept.length, 1, 'home is gone'); assert.equal(kept[0].world, 1, 'the colony lives on');
+  assert.equal(Z.emp.filter(w => w.base).length, 1, 'everyone left at home went to the hidden base');
   const landed = Z.log.find(x => /Landed on /.test(x)) || ''; assert.doesNotMatch(landed, /spared/);
-  dev.emp.go('w1'); assert.equal(dev.S().world, 1); assert.equal(dev.S().emp.length, 1); assert.equal(dev.S().emp[0].world, 2);
+  dev.emp.go('w1'); const C = dev.S(); assert.equal(C.world, 1); same(C.emp.filter(w => !w.base).map(w => w.world), [2]); assert.equal(C.emp.filter(w => w.base).length, 1, 'the base comes along');
 });

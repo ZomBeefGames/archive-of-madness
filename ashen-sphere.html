@@ -691,7 +691,7 @@ const pickStarters=()=>{const nb=T[START].n.filter(land).filter(j=>!T[j].pent);
   const w=nb.find(j=>T[j].coast)??nb[0],f=nb.filter(j=>j!==w).sort((a,b)=>(T[b].b==="woods")-(T[a].b==="woods"))[0];return[[w,"still"],[f,"green"]]};
 let STARTERS=pickStarters();
 function fresh(){const s={t:0,res:{scrap:CFG.start.scrap,water:CFG.start.water,food:CFG.start.food},pop:CFG.start.people,owned:new Set([START]),bld:{[START]:"bunker"},order:[],goal:0,grow:0,starve:0,
-  seen:null,hatch:false,ug:{},dig:null,relics:0,maps:{},exp:null,unl:{},cnt:{},gear:{},wounded:0,world:0,codex:{worlds:[],items:[],found:[]},x:null,xw:{},xs:{built:[],trips:0},veh:{},arts:[],glyphs:0,wet:{},caves:{},atlas:{at:"0,0,0,1,1,1",marks:[]},fw:"",fab:[],abk:[],beat:{},bp:[],rs:null,h:{secret:false,active:0,susp:0,sealed:false,arming:0,crack:null,detained:null,silo:{parts:{},job:null,power:true},insp:{i:0,phase:"idle"},quota:{next:1800,due:false,deadline:0,amount:0},hold:{people:[],pallets:{scrap:0,water:0,food:0}}},people:[],k:{tut:1,fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:{engine:"roc",tanks:["large","large","large","large"],pods:1,antenna:true},dest:"mire",rations:40,crew:[],veh:""},log:["Day 1. Five of you, a bunker, a still and a greenhouse."]};
+  seen:null,hatch:false,ug:{},dig:null,relics:0,maps:{},exp:null,unl:{},cnt:{},gear:{},wounded:0,world:0,codex:{worlds:[],items:[],found:[]},x:null,xw:{},xs:{built:[],trips:0},veh:{},arts:[],glyphs:0,wet:{},caves:{},atlas:{at:"0,0,0,1,1,1",marks:[]},fw:"",fab:[],abk:[],beat:{},bp:[],rs:null,h:{secret:false,active:0,susp:0,sealed:false,arming:0,crack:null,detained:null,side:"",rank:0,merit:0,base:null,silo:{parts:{},job:null,power:true},insp:{i:0,phase:"idle"},quota:{next:1800,due:false,deadline:0,amount:0},hold:{people:[],pallets:{scrap:0,water:0,food:0}}},people:[],k:{tut:1,fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:{engine:"roc",tanks:["large","large","large","large"],pods:1,antenna:true},dest:"mire",rations:40,crew:[],veh:""},log:["Day 1. Five of you, a bunker, a still and a greenhouse."]};
   for(const[i,b]of STARTERS){s.owned.add(i);s.bld[i]=b;s.order.push(i)}s.seen=ring(s.owned,2);return s}
 function ser(){return{v:9,emp:S.emp,dfs:S.dfs,raid:S.raid,cbs:S.cbs,orb:S.orb,wear:S.wear,mats:S.mats,inside:S.inside,fw:S.fw,fab:S.fab,abk:S.abk,beat:S.beat,bp:S.bp,rs:S.rs,atlas:S.atlas,veh:S.veh,arts:S.arts,glyphs:S.glyphs,wet:S.wet,caves:S.caves,x:S.x,xw:S.xw,xs:S.xs,world:S.world,codex:S.codex,h:S.h,people:S.people,k:S.k,maps:S.maps,exp:S.exp,unl:S.unl,cnt:S.cnt,gear:S.gear,wounded:S.wounded,t:S.t,res:S.res,pop:S.pop,owned:[...S.owned],bld:S.bld,order:S.order,goal:S.goal,grow:S.grow,starve:S.starve,seen:[...S.seen],hatch:S.hatch,ug:S.ug,dig:S.dig,relics:S.relics,log:S.log,saved:Date.now()}}
 function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="undefined")PMAPS.clear();if(!o||![5,6,7,8,9].includes(o.v)||!Array.isArray(o.owned)||!o.owned.length)return null;
@@ -705,7 +705,7 @@ function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="un
     unl:o.unl&&typeof o.unl==="object"?o.unl:{},cnt:o.cnt&&typeof o.cnt==="object"?o.cnt:{},gear:o.gear&&typeof o.gear==="object"?o.gear:{},wounded:+o.wounded||0,world:o.world|0,
     codex:fixCodex(o.codex),x:sanX(o.x),veh:o.veh&&typeof o.veh==="object"?Object.fromEntries(Object.keys(VEH).filter(k=>o.veh[k]).map(k=>[k,1])):{},
     arts:Array.isArray(o.arts)?o.arts.filter(k=>ARTS[k]):[],glyphs:Math.max(0,Math.min(CFG.veh.glyphs,o.glyphs|0)),wet:o.wet&&typeof o.wet==="object"?o.wet:{},caves:o.caves&&typeof o.caves==="object"?o.caves:{},atlas:fixAtlas(o.atlas),fw:typeof o.fw==="string"?o.fw:"",fab:Array.isArray(o.fab)?o.fab.filter(k=>typeof k==="string"):[],abk:Array.isArray(o.abk)?o.abk.filter(k=>typeof k==="string"):null,beat:o.beat&&typeof o.beat==="object"?o.beat:{},bp:Array.isArray(o.bp)?o.bp.filter(k=>BP[k]):[],rs:o.rs&&BP[o.rs.id]?{id:o.rs.id,left:Math.max(0,+o.rs.left||0)}:null,dfs:fixDfs(o.dfs),raid:fixRaid(o.raid),cbs:o.cbs&&typeof o.cbs==="object"?o.cbs:{},orb:fixOrb(o.orb),wear:o.wear&&typeof o.wear==="object"?o.wear:{},mats:o.mats&&typeof o.mats==="object"?o.mats:{},inside:o.inside&&typeof o.inside==="object"?o.inside:{},xw:o.xw&&typeof o.xw==="object"?o.xw:{},xs:Object.assign({built:[],trips:0},o.xs&&typeof o.xs==="object"?o.xs:{}),
-    h:(()=>{const d=JSON.parse('{"secret":false,"active":0,"susp":0,"sealed":false,"arming":0,"crack":null,"detained":null,"silo":{"parts":{},"job":null,"power":true},"insp":{"i":0,"phase":"idle"},"quota":{"next":1800,"due":false,"deadline":0,"amount":0},"hold":{"people":[],"pallets":{"scrap":0,"water":0,"food":0}}}'),x=o.h&&typeof o.h==="object"?o.h:{};const m=Object.assign(d,x);m.silo=Object.assign(d.silo,x.silo||{});m.insp=Object.assign({i:0,phase:"idle"},x.insp||{});m.quota=Object.assign({next:1800,due:false,deadline:0,amount:0},x.quota||{});m.hold=Object.assign({people:[],pallets:{scrap:0,water:0,food:0}},x.hold||{});return m})(),log:Array.isArray(o.log)?o.log.slice(0,20):[]}}
+    h:(()=>{const d=JSON.parse('{"secret":false,"active":0,"susp":0,"sealed":false,"arming":0,"crack":null,"detained":null,"silo":{"parts":{},"job":null,"power":true},"insp":{"i":0,"phase":"idle"},"quota":{"next":1800,"due":false,"deadline":0,"amount":0},"hold":{"people":[],"pallets":{"scrap":0,"water":0,"food":0}}}'),x=o.h&&typeof o.h==="object"?o.h:{};const m=Object.assign(d,x);m.silo=Object.assign(d.silo,x.silo||{});m.insp=Object.assign({i:0,phase:"idle"},x.insp||{});m.quota=Object.assign({next:1800,due:false,deadline:0,amount:0},x.quota||{});m.hold=Object.assign({people:[],pallets:{scrap:0,water:0,food:0}},x.hold||{});sideFixH(m);return m})(),log:Array.isArray(o.log)?o.log.slice(0,20):[]}}
 const KEY="ashen-sphere-v9",OLD_KEYS=["ashen-sphere-v8","ashen-sphere-v7","ashen-sphere-v6","ashen-sphere-v5"];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ser()))}catch(e){}}
 function loadSaved(){try{let raw=localStorage.getItem(KEY);for(const k of OLD_KEYS)raw=raw||localStorage.getItem(k);return raw?JSON.parse(raw):null}catch(e){return null}}
@@ -959,7 +959,7 @@ function draw(now){
     else if(MP[i]&&OWN.has(i)&&LMOF(i))obs.push([z,"flag",x,y,s,a,dl,i,1]);
     else if(MP[i]&&!OWN.has(i)){ctx.fillStyle="#f0a43a";ctx.beginPath();ctx.arc(x,y,Math.max(1.5*DPR,s*.22),0,6.2832);ctx.fill()}}
   walkers(vis,cx,cy,r,tr,now,obs,AW);if(!AW)cbMarks(vis,cx,cy,r,tr,obs);if(!AW)defMarks(vis,cx,cy,r,tr,obs,now);   // people out on your tiles (the WALK block)
-  obs.sort((p,q)=>p[0]-q[0]);for(const o of obs){if(o[1]==="_w")drawWalker(o,now);else if(o[1]==="_cb")cbMark(o,now);else if(o[1]==="_df")defModel(o,now);else if(o[1]==="_rd")defBand(o,now);else if(o[1]==="_dw")defSmoke(o,now);else if(o[1]==="_f")wkFire(o,now);else if(o[1]==="village"||o[1]==="outpost")tideModel(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7]);else model(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7],o[8])}
+  obs.sort((p,q)=>p[0]-q[0]);for(const o of obs){if(o[1]==="_w")drawWalker(o,now);else if(o[1]==="_cb")cbMark(o,now);else if(o[1]==="_df")defModel(o,now);else if(o[1]==="_rd")defBand(o,now);else if(o[1]==="_dw")defSmoke(o,now);else if(o[1]==="_f")wkFire(o,now);else if(o[1]==="village"||o[1]==="outpost"||o[1]==="hideout")tideModel(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7]);else model(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7],o[8])}
   walkAfter(now,cx,cy,r,tr)}
   if(!CW)drawOrbits(true,cx,cy,r,now);if(!AW)drawFlight(cx,cy,r,now);
   if(ck){const p=applyM(R,T[CW?ck.spire:START].c),a=1+Math.max(0,cp-.35)*1.4,x=cx+p[0]*r*a,y=cy-p[1]*r*a;if(p[2]>-.2){ctx.fillStyle="#efe2c4";ctx.strokeStyle="#16110c";ctx.lineWidth=DPR;ctx.beginPath();ctx.arc(x,y,5*DPR,0,6.2832);ctx.fill();ctx.stroke()}
@@ -1080,6 +1080,7 @@ function launch(){const ms=mission();if(ms==="crew"||ms==="exped"||S.k.flight)re
 function flightStage(f){const t=f.t,L=SP.flightSecs;if(f.fail&&t>L*.55)return"Lost: the rocket broke apart";
   return t<2?"Ignition":t<L*.25?"Liftoff":t<L*.45?"Max Q: the hardest push":t<L*.7?"Main engine cut-off":t<L*.9?"Coasting to orbit":"Orbit"}
 function learnSecret(quiet){if(S.h.secret)return;S.h.secret=true;if(!quiet){say("Kestrel's logs come through the scout: the Spires are Builder engines. Harvest one and the world itself becomes the launch. The Republic must never know.");
+  say("A rebel signal rides in on Kestrel's relay: they know the secret too, and want to know whose side you're on. The choice is at the bunker: the rebellion, or the Republic.");
   toast("The secret: the Spires are Builder engines. Build an ark in a hidden silo under your bunker, then harvest a Spire to launch. Hide it from the Republic.")}}
 function resolveFlight(quiet){const f=S.k.flight;S.k.flight=null;
   if(f.ms==="exped"){if(f.fail)abortExp(f,quiet);else if(S.x){S.x.phase="out";S.x.t=0;S.x.total=XWORLDS[S.x.w].travel;
@@ -1148,8 +1149,9 @@ function startSilo(key){const p=HV.silo.find(x=>x.key===key);if(!p||siloDone(key
 function hideAll(){if(!S.h.silo.parts.floor){if(!S.h.sealed){if(S.res.scrap<HV.hideCost)return;S.res.scrap-=HV.hideCost}}S.h.sealed=true;S.h.silo.power=false;if(S.h.silo.job)S.h.silo.job.stashed=true;
   say("Hatch sealed, silo dark, parts stashed. Up top it looks like an ordinary colony.");dirty=true;save()}
 function resumeSilo(){S.h.sealed=false;S.h.silo.power=true;if(S.h.silo.job)S.h.silo.job.stashed=false;say("Back to work in the silo.");dirty=true;save()}
-function payQuota(){const q=S.h.quota;if(!q.due||!afford({scrap:q.amount}))return;pay({scrap:q.amount});q.due=false;S.h.susp=Math.max(0,S.h.susp+HV.susp.quotaPaid);S.res.food+=10;
-  say("Quota sent to the Republic: "+q.amount+" scrap. A supply drop brings 10 food.");dirty=true;save()}
+function payQuota(){const q=S.h.quota;if(!q.due||!afford({scrap:q.amount}))return;pay({scrap:q.amount});q.due=false;
+  if(S.h.side==="republic"){const d=rankDrop();S.res.food+=d.food;S.res.water+=d.water;S.h.merit=(S.h.merit|0)+1;say("Quota sent to the Republic: "+q.amount+" scrap. A supply drop brings "+dropTxt(d)+".");rankUp()}   // it counts toward your rank
+  else{S.h.susp=Math.max(0,S.h.susp+HV.susp.quotaPaid);S.res.food+=10;say("Quota sent to the Republic: "+q.amount+" scrap. A supply drop brings 10 food.")}dirty=true;save()}
 function releaseDetained(){const d=S.h.detained;if(!d||!afford({scrap:HV.releaseCost}))return;pay({scrap:HV.releaseCost});freeDetained();dirty=true}
 function freeDetained(){const d=S.h.detained;if(!d)return;S.people.push(d.person);S.pop=S.people.length;S.h.detained=null;say(d.person.name+" is back from Republic questioning.")}
 function evidence(){const ev=[],X=HV.susp;if(!S.h.secret)return ev;
@@ -1168,13 +1170,13 @@ function inspect(){const ev=evidence(),add=ev.reduce((a,e)=>a+e[1],0),X=HV.susp;
   say(msg);toast(msg);dirty=true;save()}
 function tickActive(dt){if(!S||S.h.crack)return;S.h.active+=dt;defTick(dt);const a=S.h.active,I=S.h.insp;
   if(S.h.detained){S.h.detained.left-=dt;if(S.h.detained.left<=0)freeDetained()}
-  if(!republicHere())return;
-  const floor=siloAny()?25:0;if(S.h.susp>floor)S.h.susp=Math.max(floor,S.h.susp-dt*HV.susp.decayPerMin/60);
-  const times=inspTimes();if(I.i<times.length){const at=times[I.i];
-    if(I.phase!=="warn"&&a>=at-HV.warnSecs&&a<at){I.phase="warn";toast("Republic inspectors land in "+HV.warnSecs+" seconds. Hide what you need to hide.");dirty=true}
-    if(a>=at){I.phase="idle";I.i++;inspect()}}
-  const q=S.h.quota;if(!q.due&&a>=q.next){q.due=true;q.deadline=a+HV.quotaGrace;q.amount=HV.quotaScrap;q.next=a+HV.quotaEvery;toast("The Republic wants its quota: "+q.amount+" scrap within "+HV.quotaGrace+" seconds.");dirty=true}
-  if(q.due&&a>=q.deadline){q.due=false;S.h.susp=Math.min(100,S.h.susp+HV.susp.quotaMissed);say("You missed the Republic's quota. They will remember.");dirty=true}}
+  if(!republicHere())return;const ly=S.h.side==="republic";   // with the Republic: no inspections, and the quota counts toward your rank
+  if(ly){S.h.susp=0;I.phase="idle"}else{const floor=siloAny()?25:0;if(S.h.susp>floor)S.h.susp=Math.max(floor,S.h.susp-dt*HV.susp.decayPerMin/60);
+  const times=inspTimes(),ws=HV.warnSecs*(S.h.side==="rebel"?SIDE.tipoff:1);if(I.i<times.length){const at=times[I.i];   // (a rebel tip-off warns you twice as early)
+    if(I.phase!=="warn"&&a>=at-ws&&a<at){I.phase="warn";toast("Republic inspectors land in "+ws+" seconds"+(ws>HV.warnSecs?" (a rebel tip-off)":"")+". Hide what you need to hide.");dirty=true}
+    if(a>=at){I.phase="idle";I.i++;inspect()}}}
+  const q=S.h.quota;if(!q.due&&a>=q.next){q.due=true;q.deadline=a+HV.quotaGrace;q.amount=quotaAmt();q.next=a+HV.quotaEvery;toast("The Republic wants its quota: "+q.amount+" scrap within "+HV.quotaGrace+" seconds.");dirty=true}
+  if(q.due&&a>=q.deadline){q.due=false;if(ly){S.h.merit=Math.max(0,(S.h.merit|0)-1);say("You missed the Republic's quota. It counts against your next rank.")}else{S.h.susp=Math.min(100,S.h.susp+HV.susp.quotaMissed);say("You missed the Republic's quota. They will remember.")}dirty=true}}
 // everything going on right now that wants an answer or a look, most pressing first. The events bar shows an icon for
 // each of them (the UI block); alertText() is the first. k: which one, ic: its icon, n: seconds left (-1: no clock),
 // hot: 0 steady, 1 flashing, 2 flashing fast (it wants an answer now), t: what it says, b: its buttons
@@ -1186,6 +1188,7 @@ function alertList(){if(!S||!S.h||S.h.crack)return[];const L=[],I=S.h.insp,a=S.h
   if(republicHere()&&S.h.quota.due){const n=Math.max(0,Math.ceil(S.h.quota.deadline-a));L.push({k:"quota",ic:"crate",n,hot:1,t:"Quota due: "+S.h.quota.amount+" scrap in "+n+" s",b:[["quota","Send it"]]})}
   {const les=(S.k.lessons|0)-(S.k.taught|0);if(les>0&&!FIGHT)L.push({k:"lesson",ic:"spire",n:-1,hot:1,t:"A Spire can teach someone"+(les>1?" ("+les+" lessons waiting)":"")+": pick who studies it",b:[["les:show","Choose who"]]})}polAlerts(L);
   if(S.h.detained){const n=Math.ceil(S.h.detained.left);L.push({k:"held",ic:"bars",n,hot:1,t:S.h.detained.person.name+" is held for questioning ("+n+" s)",b:[["release","Pay "+HV.releaseCost+" scrap to release"]]})}
+  if(S.h.secret&&republicHere()&&!S.h.side)L.push({k:"side",ic:"fork",n:-1,hot:0,t:"Rebellion or Republic: a choice waits",b:[["side:show","Choose a side"]]});
   return L}
 function alertText(){const L=alertList();return L.length?{t:L[0].t,b:L[0].b}:null}
 function holdSlots(){const H=S.h.hold;return H.people.length+H.pallets.scrap+H.pallets.water+H.pallets.food}
@@ -1193,22 +1196,93 @@ function holdAct(a){const H=S.h.hold,P=HV.hold;
   if(a.startsWith("p:")){const id=+a.slice(2),ix=H.people.indexOf(id);if(ix>=0)H.people.splice(ix,1);else if(H.people.length<P.people&&holdSlots()<P.slots)H.people.push(id)}
   else{const [k,d]=a.split(":");if(d==="+"&&holdSlots()<P.slots&&S.res[k]>=(H.pallets[k]+1)*P.pallet)H.pallets[k]++;if(d==="-"&&H.pallets[k]>0)H.pallets[k]--}
   H.people=H.people.filter(id=>S.people.some(p=>p.id===id));dirty=true;save()}
+// ---- rebellion or Republic (owner, 14 Dec 2026). Once you know the Spires' secret you choose a side, once.
+// Stay with the Republic: you hand them Kestrel's logs, the inspectors stop coming, and every quota you pay counts toward
+// your next rank (a bigger supply drop with each quota, a crate of scrap with each new insignia, and a Governor's quota is
+// half). The Ashen World is never cracked, though the ark can still crack another world. Join the rebellion: the inspectors
+// keep coming (a rebel tip-off warns you twice as early), and before the Ashen World can crack you raise a hidden base on
+// another world of the system (an expedition crew builds it). When home cracks, everyone the ark doesn't take goes to the
+// base and lives on with the rebellion: it joins your worlds and sends what it can spare (no Spire link to step through).
+// State: S.h.side ("", "rebel" or "republic"), S.h.rank and S.h.merit (quotas paid), S.h.base {w, i, at}. Numbers: C.
+const SIDE={ranks:["Colonist","Overseer","Prefect","Commissioner","Governor"],need:[0,0,1,3,6],crate:30,tipoff:2,
+  base:{cost:50,rate:{sc:.05,wa:.04,fo:.04}}};
+let SIDEARM="";   // the side the bunker panel is asking you to confirm
+const rankName=r=>SIDE.ranks[Math.max(0,Math.min(SIDE.ranks.length-1,r|0))];
+const rankTop=()=>(S.h.rank|0)>=SIDE.ranks.length-1;
+const rankDrop=()=>{const r=Math.max(1,S.h.rank|0);return{food:10*r,water:10*(r-1)}};   // with each quota
+const dropTxt=d=>d.food+" food"+(d.water?" and "+d.water+" water":"");
+const quotaAmt=()=>S.h.side==="republic"&&rankTop()?Math.ceil(HV.quotaScrap/2):HV.quotaScrap;
+function sideFixH(h){h.side=h.side==="rebel"||h.side==="republic"?h.side:"";h.rank=h.side==="republic"?Math.max(1,Math.min(SIDE.ranks.length-1,h.rank|0)):0;h.merit=Math.max(0,h.merit|0);
+  const b=h.base;h.base=h.side==="rebel"&&b&&typeof b==="object"&&XWORLDS[b.w]&&Number.isInteger(b.i)&&b.i>=0&&b.i<T.length?{w:b.w,i:b.i,at:+b.at||0}:null;return h}
+const baseOf=()=>S&&S.h&&S.h.side==="rebel"&&S.h.base&&XWORLDS[S.h.base.w]?S.h.base:null;
+const rebelHome=()=>republicHere()&&!!baseOf();
+const homeCrackWhy=()=>!republicHere()?"":S.h.side==="republic"?"You stayed with the Republic":S.h.side!=="rebel"?"Join the rebellion first":!baseOf()?"Raise a hidden base first":"";
+function sideJoin(k){if(!S.h.secret||!republicHere()||S.h.side||S.h.crack||(k!=="rebel"&&k!=="republic"))return false;S.h.side=k;S.h.arming=0;SIDEARM="";
+  if(k==="republic"){S.h.rank=1;S.h.merit=0;S.h.susp=0;S.h.insp.phase="idle";S.h.sealed=false;S.h.silo.power=true;if(S.h.silo.job)S.h.silo.job.stashed=false;if(S.h.target==="home")delete S.h.target;
+    if(S.h.detained)freeDetained();
+    say("You send Kestrel's logs to the Republic. A cutter comes down with your insignia: you're "+rankName(1)+" of the Ashen World now, and the inspectors won't be back.");
+    toast("You stayed with the Republic. No more inspections, and every quota you pay counts toward your next rank.")}
+  else{say("You answer the rebel signal. First a hidden base on another world, out of the Republic's sight. Then the Ashen World cracks under them.");
+    toast("You joined the rebellion. Next: a hidden base on Mirewater, Cinderfall or Glasswind. An expedition crew can raise it.")}
+  dirty=true;save();return true}
+function rankUp(){let up=false;while(!rankTop()&&(S.h.merit|0)>=SIDE.need[(S.h.rank|0)+1]){S.h.rank=(S.h.rank|0)+1;const c=SIDE.crate*S.h.rank;S.res.scrap+=c;up=true;
+    say("The Republic makes you "+rankName(S.h.rank)+" of the Ashen World. A crate comes down with the insignia: "+c+" scrap."+(rankTop()?" A Governor's quota is half what it was.":""));
+    toast("Promoted to "+rankName(S.h.rank)+". The supply drops grow with your rank.")}return up}
+function sideShow(){SIDEARM="";if(VIEW==="fight"||(VIEW==="map"&&S.exp))return;if(VIEW!=="surface")setView("surface");sel=START;selOrb=-1;focus=START;DEFP=-1;uiTabSet("here");ui_().poke=uiNow();dirty=true}
+function sideAct(a){if(a==="show")sideShow();else if(a==="no"){SIDEARM="";dirty=true}
+  else if(a.startsWith("arm:")){const k=a.slice(4);if((k==="rebel"||k==="republic")&&!S.h.side){SIDEARM=k;dirty=true}}
+  else if(a==="go"){if(SIDEARM)sideJoin(SIDEARM);SIDEARM=""}else if(a==="base")baseBuild()}
+function sideHTML(){if(!S.h.secret||!republicHere()||S.h.crack)return"";const sd=S.h.side;
+  if(!sd){const h='<p class="meta">Rebellion or Republic</p>';
+    if(SIDEARM)return h+(SIDEARM==="rebel"?"<p><b>Join the rebellion?</b> You keep the Spires' secret, and the inspectors keep coming. Raise a hidden base on Mirewater, Cinderfall or Glasswind, then crack the Ashen World: everyone the ark doesn't take goes to the base and lives on with the rebellion. This can't be undone.</p>"
+        :"<p><b>Stay with the Republic?</b> You hand them Kestrel's logs. The inspectors stop coming, and every quota you pay counts toward your next rank: bigger supply drops, and a crate with each new insignia. The Ashen World is never cracked, but the ark can still crack another world. This can't be undone.</p>")+
+      '<div class="acts">'+btn("side:go","Yes, "+(SIDEARM==="rebel"?"join the rebellion":"stay with the Republic"),"Your side, for good",null,"primary")+btn("side:no","Not yet","Think it over",null)+"</div>";
+    return h+"<p>Kestrel's logs say the Republic must never know what the Spires are. A rebel signal on the relay says the same, and asks whose side you're on. You choose once.</p>"+
+      '<div class="acts">'+btn("side:arm:rebel","Join the rebellion","Keep the secret · a hidden base on another world, then crack this one · the inspectors keep coming",null)+
+      btn("side:arm:republic","Stay with the Republic","Tell them · no more inspections · you rise in rank · this world is never cracked",null)+"</div>"}
+  if(sd==="republic"){const r=S.h.rank|0,nx=r+1<SIDE.ranks.length?r+1:0;
+    return'<p class="meta">The Republic · '+rankName(r)+"</p><p>"+(nx?"No more inspections. Each quota you pay counts toward "+rankName(nx)+": "+Math.min(S.h.merit|0,SIDE.need[nx])+" of "+SIDE.need[nx]+" paid. ":
+      "You're Governor of the Ashen World, as high as the Republic goes out here, and your quota is half what it was. ")+"With each quota, a supply drop brings "+dropTxt(rankDrop())+".</p>"}
+  const b=baseOf();return'<p class="meta">The rebellion</p><p>'+(b?"Your hidden base is dug in on "+XWORLDS[b.w].name+". When the Ashen World cracks, everyone the ark doesn't take goes there and lives on with the rebellion.":
+    "Raise a hidden base on another world: fly a crew to Mirewater, Cinderfall or Glasswind, land, and build it where the ship stands or on land you've charted ("+SIDE.base.cost+" scrap from the ship's hold). Then crack the Ashen World.")+"</p>"}
+function sideHelp(){const sd=S.h&&S.h.side,b=baseOf();return"<p>Once you know what the Spires are, you choose a side, once. The choice is at the bunker.</p><ul>"+
+  "<li><b>Stay with the Republic:</b> no more inspections. Each quota you pay counts toward your next rank: "+SIDE.ranks.slice(1).join(", then ")+". Each rank brings a bigger supply drop with every quota and a crate of scrap with the insignia, and a Governor's quota is half. The Ashen World is never cracked, but the ark can still crack another world whose Spire your crew has charted.</li>"+
+  "<li><b>Join the rebellion:</b> the inspectors keep coming, though a rebel tip-off warns you twice as early. Fly a crew to Mirewater, Cinderfall or Glasswind and raise a hidden base ("+SIDE.base.cost+" scrap from the ship's hold) where the ship stands or on land you've charted. Then crack the Ashen World: everyone the ark doesn't take goes to the base, lives on with the rebellion, and sends you what it can spare.</li></ul>"+
+  (sd?"<p>You "+(sd==="republic"?"stayed with the Republic: you're "+rankName(S.h.rank)+".":"joined the rebellion"+(b?", and your hidden base is on "+XWORLDS[b.w].name+".":". Your hidden base isn't built yet."))+"</p>"
+    :S.h&&S.h.secret?'<div class="acts">'+btn("side:show","Go to the choice","At the bunker",null,"primary")+"</div>":"<p>You don't know the Spires' secret yet.</p>")}
+// the hidden base: one, on land your crew stands on (where the ship is, or charted); never water, a Spire, or the Tidefolk's shore
+function baseSpot(i){const x=S.x;if(!x||x.phase!=="landed"||!republicHere()||S.h.side!=="rebel"||baseOf()||!Number.isInteger(i)||i<0||i>=T.length)return false;const A=awayTiles(x.w),w=xw(x.w);
+  if(A[i].b==="msea"||A[i].pent||!(w.charted[i]||i===x.site))return false;if(x.w==="mire"){const o=outOf();if(i===tideTile()||(o&&o.i===i))return false}return true}
+function baseNote(i){const b=baseOf();return b&&S.x&&b.w===S.x.w&&b.i===i?"<p><b>Your hidden base</b> is dug in here, out of the Republic's sight.</p>":""}
+function baseHTML(i){if(!baseSpot(i))return"";const x=S.x;return"<p>The rebellion needs a base off the Ashen World, somewhere the Republic doesn't look. Here would do.</p>"+
+  '<div class="acts">'+btn("side:base","Raise a hidden base",SIDE.base.cost+" scrap from the hold · "+Math.floor(x.hold.scrap)+" aboard",null,"primary",x.hold.scrap<SIDE.base.cost)+"</div>"}
+function baseBuild(){const x=S.x,i=sel;if(!baseSpot(i)||x.hold.scrap<SIDE.base.cost)return false;x.hold.scrap-=SIDE.base.cost;S.h.base={w:x.w,i,at:S.t};
+  say("The crew digs in a hidden base on "+XWORLDS[x.w].name+": a buried dome under a camouflage net, and a mast only the rebellion listens to. When the Ashen World cracks, your people can come here.");
+  toast("The hidden base is ready. Now the Ashen World can crack: everyone the ark leaves goes to the base.");dirty=true;save();return true}
+// when home cracks: everyone the ark doesn't take goes to the base, which joins your worlds and sends what it can spare
+function baseEntry(c){const b=baseOf(),ids=new Set(c.carry.people.map(p=>p.id)),n=S.people.filter(p=>!ids.has(p.id)).length+cbPeople()+orbCrew().length,R=SIDE.base.rate,
+    f=r=>Math.round(Math.min(EMP.cap,r*n)*100)/100;
+  return{id:"rb",base:true,w:b.w,world:0,name:"The hidden base on "+XWORLDS[b.w].name,gal:"the Ashen system",save:null,at:Date.now(),rates:{sc:f(R.sc),wa:f(R.wa),fo:f(R.fo)},sent:{scrap:0,water:0,food:0},people:n}}
+function SIDEDEV(){return{of:()=>({side:S.h.side,rank:S.h.rank,merit:S.h.merit,base:S.h.base}),join:k=>{const r=sideJoin(k);renderPanel();return r},act:a=>{sideAct(a);renderPanel()},html:()=>sideHTML(),help:()=>sideHelp(),
+  active:sec=>{for(let l=sec;l>0;l-=1)tickActive(Math.min(1,l))},times:()=>inspTimes(),pay:()=>payQuota(),build:i=>{const s=sel;sel=i;const r=baseBuild();sel=s;renderPanel();return r},spot:i=>baseSpot(i),
+  baseHTML:i=>baseHTML(i),drop:()=>rankDrop(),amt:()=>quotaAmt(),homeWhy:()=>homeCrackWhy(),learn:()=>learnSecret(false),SIDE}}
 // ---- which world to crack (owner, 13 Dec 2026: you choose, and it needn't be home). Home (a Spire you hold), or any other
 // world in this system whose Spire your crew has charted (its Warden beaten): the ark flies out, the coupling bites into
 // that Spire, and that world breaks instead. Home is spared: everyone you leave behind lives on. Each world and Spire
 // throws the ark somewhere else.
-const crackKeys=()=>S.world===0?["home",...Object.keys(XWORLDS).filter(k=>!crackedHas(k))]:["home"];
-const crackTarget=()=>{const k=S.h&&S.h.target;return S.world===0&&k&&XWORLDS[k]&&!crackedHas(k)?k:"home"};
+const crackKeys=()=>S.world===0?[...(S.h&&S.h.side==="republic"?[]:["home"]),...Object.keys(XWORLDS).filter(k=>!crackedHas(k))]:["home"];   // with the Republic, never home
+const crackTarget=()=>{const k=S.h&&S.h.target;if(S.world===0&&k&&XWORLDS[k]&&!crackedHas(k))return k;return S.world===0&&S.h&&S.h.side==="republic"&&Object.keys(XWORLDS).find(x=>!crackedHas(x))||"home"};
 const crackName=k=>k==="home"?worldName().replace(/^the /,"the "):XWORLDS[k].name;
 function crackSpire(k){if(k==="home")return spireHeld();const w=S.xw&&S.xw[k];if(!XWORLDS[k]||!w||!w.charted)return undefined;const A=awayTiles(k),i=A.findIndex((t,j)=>t.pent&&w.charted[j]);return i>=0?i:undefined}
 function crackPickHTML(){const ks=crackKeys();if(ks.length<2)return"";const cur=crackTarget();
-  let h='<p class="meta">Which world to crack</p><p>The ark can break any world whose Spire you hold or have charted. Crack another world and '+worldName()+" is spared: everyone you leave behind lives on. Each world throws the ark somewhere else.</p><div class=\"acts\">";
-  for(const k of ks){const sp=crackSpire(k),ok=sp!==undefined,d=ok?arkDest(sp,k):null;
-    h+=btn("crk:"+k,(k===cur?"✓ ":"")+(k==="home"?"Home: "+worldName().replace(/^the /,""):XWORLDS[k].name),ok?"Throws the ark toward "+d.name:k==="home"?"Claim a Spire first":"Chart its Spire first: beat its Warden",null,k===cur?"primary":"",!ok&&k!==cur)}
+  let h='<p class="meta">Which world to crack</p><p>'+(S.h.side==="republic"?"You stayed with the Republic, so "+worldName()+" is never cracked. The ark can break another world whose Spire your crew has charted.":"The ark can break any world whose Spire you hold or have charted. Crack another world and "+worldName()+" is spared: everyone you leave behind lives on.")+" Each world throws the ark somewhere else.</p><div class=\"acts\">";
+  for(const k of ks){const sp=crackSpire(k),why=k==="home"?homeCrackWhy():"",ok=sp!==undefined&&!why,d=sp!==undefined?arkDest(sp,k):null;
+    h+=btn("crk:"+k,(k===cur?"✓ ":"")+(k==="home"?"Home: "+worldName().replace(/^the /,""):XWORLDS[k].name),why||(ok?"Throws the ark toward "+d.name:k==="home"?"Claim a Spire first":"Chart its Spire first: beat its Warden"),null,k===cur?"primary":"",!ok&&k!==cur)}
   return h+"</div>"}
 function preflight(){const H=S.h.hold,P=HV.hold,k=crackTarget();return[
   ["You know the Spires' secret",S.h.secret],["The silo is complete ("+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts)",siloComplete()],
-  ...arkChecks(),k==="home"?["You hold a Spire for the coupling",spireHeld()!==undefined]:["A Spire charted on "+XWORLDS[k].name+" for the coupling (beat its Warden)",crackSpire(k)!==undefined],["Fuel: "+Math.floor(S.k.fuel)+" of "+HV.launchFuel,S.k.fuel>=HV.launchFuel],
+  ...arkChecks(),k==="home"?["You hold a Spire for the coupling",spireHeld()!==undefined]:["A Spire charted on "+XWORLDS[k].name+" for the coupling (beat its Warden)",crackSpire(k)!==undefined],
+  ...(k==="home"&&republicHere()?(S.h.side==="republic"?[["Not "+worldName()+": you stayed with the Republic",false]]:[["You've joined the rebellion",S.h.side==="rebel"],["A hidden base on another world, for everyone the ark leaves behind",!!baseOf()]]):[]),["Fuel: "+Math.floor(S.k.fuel)+" of "+HV.launchFuel,S.k.fuel>=HV.launchFuel],
   ["At least one person aboard ("+H.people.length+" of "+P.people+")",H.people.length>0],
   ["Pallets in the hold are in stock",["scrap","water","food"].every(k=>S.res[k]>=H.pallets[k]*P.pallet)],
   ["The expedition ship is home",!S.x],
@@ -1222,16 +1296,16 @@ function harvestHTML(){const H=S.h.hold,P=HV.hold;let h="";
   h+=crackPickHTML();const tk=crackTarget(),far=tk!=="home";
   const pf=preflight(),ok=pf.every(c=>c[1]);
   h+='<div class="plist">'+pf.map(c=>'<div class="prow '+(c[1]?"ok":"no")+'"><div>'+(c[1]?"✓ ":"✗ ")+c[0]+"</div></div>").join("")+"</div>";
-  if(S.h.arming)return h+"<p><b>This cannot be undone.</b> "+(far?"The ark flies out to "+XWORLDS[tk].name+" and harvests its Spire: "+XWORLDS[tk].name+" cracks. "+worldName().replace(/^the /,"The ")+" is spared, and everyone not in the hold lives on there without you.":"Harvesting the Spire cracks this world. Your buildings, your land and everyone not in the hold stay behind.")+" The ark rides the blast out, to a new galaxy.</p>"+
+  if(S.h.arming)return h+"<p><b>This cannot be undone.</b> "+(far?"The ark flies out to "+XWORLDS[tk].name+" and harvests its Spire: "+XWORLDS[tk].name+" cracks. "+worldName().replace(/^the /,"The ")+" is spared, and everyone not in the hold lives on there without you.":rebelHome()?"Harvesting the Spire cracks this world, and the Republic's hold on it. Rebel ships lift everyone not in the hold to your hidden base on "+XWORLDS[baseOf().w].name+" first: they live on there with the rebellion. Your buildings and your land stay behind.":"Harvesting the Spire cracks this world. Your buildings, your land and everyone not in the hold stay behind.")+" The ark rides the blast out, to a new galaxy.</p>"+
     '<div class="acts"><button class="act primary" data-act="harvest-go"'+(ok?"":" disabled")+"><span>Yes, harvest the Spire</span><small>Crack "+(far?XWORLDS[tk].name:"the world")+" and launch</small></button>"+btn("harvest-cancel","Not yet","Keep building",null)+"</div>";
   return h+'<div class="acts"><button class="act primary" data-act="harvest-arm"'+(ok?"":" disabled")+"><span>Harvest the Spire</span><small>"+(ok?"You'll be asked once more":"Fix the red checks first")+"</small></button></div>"}
 function siloHTML(){let h='<div class="tile-h">The silo</div>';
   if(!S.h.secret)return h+"<p>Just the elevator shaft for now.</p>";
-  h+="<p>The ark's drive core and its Spire coupling are built in this shaft, out of sight of the Republic. The rest of the ark goes together at the station's shipyard. Each part needs workers and power while it's fitted. Shaft digging here ignores the population limits.</p>";
+  h+="<p>The ark's drive core and its Spire coupling are built in this shaft, "+(S.h.side==="republic"?"with the Republic's blessing now":"out of sight of the Republic")+". The rest of the ark goes together at the station's shipyard. Each part needs workers and power while it's fitted. Shaft digging here ignores the population limits.</p>";
   h+='<div class="plist">'+HV.silo.map(p=>{const done=siloDone(p.key),job=S.h.silo.job&&S.h.silo.job.key===p.key;
     return'<div class="prow '+(done?"ok":"")+'"><div>'+(done?"✓ ":job?"⚙ ":"○ ")+"<b>"+p.name+"</b>"+(p.row>=0?" · row "+(p.row+1):" · surface")+"</div><small>"+(job?(S.h.silo.job.stashed?"stashed":S.h.sealed||!S.h.silo.power?"paused":E.siloRunning?Math.ceil(S.h.silo.job.left)+" s left":"waiting for "+p.workers+" free people and "+p.power+" power"):costText(siloCost(p))+" · "+p.workers+" workers · "+p.power+" power")+"</small></div>"}).join("")+"</div>";
   const n=siloNext();if(n&&!S.h.silo.job){const why=siloBlock(n);h+='<div class="acts">'+(why?"<p>"+why+"</p>":btn("silo:"+n.key,"Fit the "+n.name.toLowerCase(),"Costs "+costText(siloCost(n))+" · "+n.secs+" s",siloCost(n),"primary"))+"</div>"}
-  h+='<div class="acts">'+(S.h.sealed||!S.h.silo.power?btn("resume","Resume silo work","Unseal and power up",null):btn("hide","Hide everything","Seal, power down, stash"+(siloDone("floor")?"":" · "+HV.hideCost+" scrap"),null))+"</div>";
+  if(S.h.side!=="republic")h+='<div class="acts">'+(S.h.sealed||!S.h.silo.power?btn("resume","Resume silo work","Unseal and power up",null):btn("hide","Hide everything","Seal, power down, stash"+(siloDone("floor")?"":" · "+HV.hideCost+" scrap"),null))+"</div>";
   return h}
 // ---- your worlds (owner, 13 Dec 2026: the worlds you don't crack survive; home is where colonies begin, and it produces
 // for your expansion). S.emp lists the worlds you're not on. Each keeps its own save and carries on while you're away (it
@@ -1241,7 +1315,7 @@ function siloHTML(){let h='<div class="tile-h">The silo</div>';
 // blueprints, unlocks) travels with you. Travel between them is the Spire link: instant, from the Places tab.
 const EMP={share:1,cap:3};
 function fixEmp(a){if(!Array.isArray(a))return[];const n=v=>Math.max(0,Math.min(EMP.cap,+v||0));
-  return a.filter(w=>w&&typeof w==="object"&&typeof w.id==="string"&&w.save&&typeof w.save==="object"&&Array.isArray(w.save.owned)).map(w=>({id:w.id,world:w.world|0,name:String(w.name||"A world"),gal:String(w.gal||""),save:w.save,at:+w.at||Date.now(),
+  return a.filter(w=>w&&typeof w==="object"&&typeof w.id==="string"&&(w.base?!!XWORLDS[w.w]:w.save&&typeof w.save==="object"&&Array.isArray(w.save.owned))).map(w=>({id:w.id,world:w.world|0,name:String(w.name||"A world"),gal:String(w.gal||""),save:w.base?null:w.save,...(w.base?{base:true,w:w.w}:{}),at:+w.at||Date.now(),
     rates:{sc:n(w.rates&&w.rates.sc),wa:n(w.rates&&w.rates.wa),fo:n(w.rates&&w.rates.fo)},sent:{scrap:Math.max(0,+(w.sent&&w.sent.scrap)||0),water:Math.max(0,+(w.sent&&w.sent.water)||0),food:Math.max(0,+(w.sent&&w.sent.food)||0)},people:w.people|0}))}
 function empIn(){const r={sc:0,wa:0,fo:0};if(!S||!Array.isArray(S.emp))return r;for(const w of S.emp){r.sc+=w.rates.sc;r.wa+=w.rates.wa;r.fo+=w.rates.fo}return r}
 function empSent(dt){for(const w of S.emp){w.sent.scrap+=w.rates.sc*dt;w.sent.water+=w.rates.wa*dt;w.sent.food+=w.rates.fo*dt}}
@@ -1252,7 +1326,7 @@ function empEntry(){const L=S.emp;let o;S.emp=undefined;try{o=JSON.parse(JSON.st
 const empSettle=(left,after,sent)=>Math.max(Math.min(left,after),after-sent);
 const empWhyNot=()=>FIGHT?"Not in the middle of a fight":S.h&&S.h.crack?"Not while a world is breaking":S.exp?"Bring your "+(S.exp.away?"crew":"squad")+" back first":"";
 // go to another of your worlds: this one waits (and sends you supplies), that one catches up and stops sending
-function empGo(id){if(empWhyNot())return false;const L=Array.isArray(S.emp)?S.emp:[],ix=L.findIndex(w=>w.id===id);if(ix<0)return false;const tgt=L[ix],d=deser(tgt.save);if(!d)return false;
+function empGo(id){if(empWhyNot())return false;const L=Array.isArray(S.emp)?S.emp:[],ix=L.findIndex(w=>w.id===id);if(ix<0||L[ix].base)return false;const tgt=L[ix],d=deser(tgt.save);if(!d)return false;
   E=econ();const mine=empEntry(),rest=L.filter((w,j)=>j!==ix),know={found:S.codex&&S.codex.found||[],items:S.codex&&S.codex.items||[],worlds:S.codex&&S.codex.worlds||[],unl:S.unl||{},bp:S.bp||[],pid:S.k.nextPid|0};
   S=d;regen(S.world|0);S.emp=[];spireFix();reconcile();if(S.k.flight)resolveFlight(true);if(S.x&&S.x.phase==="ascent"){S.x.phase="out";S.x.t=0}if(S.exp&&S.exp.away&&!(S.x&&S.x.phase==="landed"))S.exp=null;refreshSeen();
   E=econ();const left={...S.res},away=Math.max(0,(Date.now()-tgt.at)/1000);if(away>=1)guard("step",()=>catchUp(away));   // it carried on while you were gone
@@ -1267,13 +1341,14 @@ const crackedHas=k=>!!(S&&S.k&&Array.isArray(S.k.cracked)&&S.k.cracked.includes(
 function harvestGo(){if(!preflight().every(c=>c[1]))return;const H=S.h.hold,P=HV.hold;
   const carry={people:S.people.filter(p=>H.people.includes(p.id)),pallets:{...H.pallets}};for(const k in carry.pallets)S.res[k]-=carry.pallets[k]*P.pallet;S.k.fuel-=HV.launchFuel;
   const tk=crackTarget(),sp=crackSpire(tk);S.h.crack={t:0,spire:sp,carry,dist:null,w:tk==="home"?null:tk};S.h.arming=0;sel=-1;selOrb=-1;showPeople=false;setView("surface");focus=sp;
-  say(tk==="home"?"The coupling bites into the Spire. The ground starts to sing.":"The ark leaves orbit for "+XWORLDS[tk].name+". On its Spire the coupling bites, and the whole world starts to sing.");dirty=true;save()}
+  say(tk==="home"?(rebelHome()?"Rebel ships lift everyone the ark won't carry to the hidden base on "+XWORLDS[baseOf().w].name+". ":"")+"The coupling bites into the Spire. The ground starts to sing.":"The ark leaves orbit for "+XWORLDS[tk].name+". On its Spire the coupling bites, and the whole world starts to sing.");dirty=true;save()}
 let CRACK_DIST=null;
 function crackDist(sp){if(CRACK_DIST&&CRACK_DIST.sp===sp)return CRACK_DIST.d;const d=new Array(T.length).fill(99);d[sp]=0;const q=[sp];while(q.length){const i=q.shift();for(const j of T[i].n)if(d[j]>d[i]+1){d[j]=d[i]+1;q.push(j)}}CRACK_DIST={sp,d};return d}
 function tickCrack(dt){const c=S.h.crack;if(!c)return;c.t+=dt;if(c.t>=HV.crackSecs)completeJump()}
 function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The "),spared=!!(c.w&&XWORLDS[c.w]),from=spared?XWORLDS[c.w].name:home,dest=arkDest(),dk=S.k.diff,
     emp=(Array.isArray(S.emp)?S.emp:[]).slice(),keep={unl:S.unl,gear:S.gear,tele:S.k.tele,design:S.k.design,
     codex:S.codex,nextPid:S.k.nextPid,world:Math.max(S.world|0,...emp.map(w=>w.world|0))+1,goal:0};
+  const rb=!spared&&republicHere()&&S.h.side==="rebel"&&baseOf()?baseEntry(c):null;if(rb)emp.push(rb);   // the rebellion: everyone left goes to the hidden base
   // a world you didn't crack carries on: the ark and its crew are gone, the coupling stays in the broken Spire, and it
   // goes on producing for your new colony (it can build another ark, and crack another world)
   if(spared){const ids=new Set(c.carry.people.map(p=>p.id));S.people=S.people.filter(p=>!ids.has(p.id));S.pop=S.people.length;S.h.crack=null;S.h.arming=0;S.h.target="home";
@@ -1284,7 +1359,8 @@ function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The 
   regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;
   S.people=c.carry.people.concat([]);S.pop=S.people.length+HV.arrivalLocals;for(const k in c.carry.pallets)S.res[k]+=c.carry.pallets[k]*HV.hold.pallet;
   for(let i=0;i<T.length;i++)if(T[i].pent)S.seen.add(i);   // the resonance map shows every Spire on the new world
-  S.emp=emp;S.log=["Landed on "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you."+(spared?" "+home+" was spared: everyone you left there lives on, and it sends what it can spare through the Spire link.":"")];reconcile();E=econ();R=faceR(T[START].c);sel=START;focus=null;
+  S.emp=emp;S.log=["Landed on "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you."+(spared?" "+home+" was spared: everyone you left there lives on, and it sends what it can spare through the Spire link.":"")+
+    (rb?" The Republic has lost "+home.replace(/^The /,"the ")+". Everyone you left went to the hidden base on "+XWORLDS[rb.w].name+": "+rb.people+" people living on with the rebellion, sending you what they can spare.":"")];reconcile();E=econ();R=faceR(T[START].c);sel=START;focus=null;
   toast("Landfall in a new galaxy, "+dest.name+": "+worldName()+". "+c.carry.people.map(p=>p.name).join(" and ")+" made it, and "+HV.arrivalLocals+" locals join you. The resonance map shows this world's Spires. There's no end from here: it's yours to settle and to chart.");
   dirty=true;save()}
 
@@ -1914,8 +1990,8 @@ function tideOutHTML(i){const x=S.x;if(!x||x.w!=="mire"||x.phase!=="landed")retu
   if(o&&o.i===i)return'<p><b>Your outpost.</b> It gathers '+tideYield(i)+". In stock: "+stockTxt(o.stock)+". "+(haulOf()?"The hauler collects it.":"Build a hauler at your launch pad and it comes home on its own.")+'</p><div class="acts">'+btn("tf:collect","Load the stock into the hold","What fits",null,"",holdUsed()>=x.cap||!R3.some(k=>o.stock[k]>=1))+"</div>";
   if(o||i===tideTile()||A[i].b==="msea"||A[i].pent)return"";
   return"<p>An outpost here would gather "+tideYield(i)+' while you are away.</p><div class="acts">'+btn("tf:outpost","Build an outpost",TIDE.out.cost+" scrap from the hold",null,"",x.hold.scrap<TIDE.out.cost)+"</div>"}
-function tideTileNote(i){if(!S.x||S.x.w!=="mire")return"";const t=tideOf();if(i===tideTile()&&(t.seen||t.met))return"<p><b>The Tidefolk village.</b> "+(t.met?"They are "+tideWord(t.trust)+". Walk in to trade.":"Webbed tracks lead here.")+"</p>";
-  const o=outOf();return o&&o.i===i?"<p><b>Your outpost</b> stands here.</p>":""}
+function tideTileNote(i){if(!S.x||S.x.w!=="mire")return baseNote(i);const t=tideOf();if(i===tideTile()&&(t.seen||t.met))return"<p><b>The Tidefolk village.</b> "+(t.met?"They are "+tideWord(t.trust)+". Walk in to trade.":"Webbed tracks lead here.")+"</p>";
+  const o=outOf();return(o&&o.i===i?"<p><b>Your outpost</b> stands here.</p>":"")+baseNote(i)}
 // the trade route: a hauler that flies to the outpost and back by itself
 function haulWhere(h){const tr=XWORLDS.mire.travel,left=Math.max(0,Math.ceil(tr-h.t));
   return h.phase==="out"?"on its way to Mirewater, "+left+" s out":h.phase==="there"?"docked at your outpost, loading":h.phase==="back"?"on its way home, "+left+" s out":h.note==="fuel"?"on the pad, waiting for "+haulFuel()+" fuel":h.note==="nopost"?"on the pad: there's no outpost to fly to":"on the pad, loading"}
@@ -1959,7 +2035,7 @@ function tickTide(dt,quiet){if(S.world!==0)return;const o=outOf();
   else if(h.phase==="back"){if(h.t<tr)return;const store=E?E.store:CFG.store,got=[];for(const k of R3){const v=Math.floor(h.cargo[k]);if(v>0){S.res[k]=Math.min(store,S.res[k]+v);got.push(v+" "+k)}h.cargo[k]=0}
     h.trips++;h.phase="home";h.t=0;if(!quiet)say("The hauler is home from Mirewater"+(got.length?" with "+got.join(", "):", empty")+".");dirty=true}}
 // on the Mirewater globe: the ship, your outpost, and the village once you know where it is
-function tideBlds(){const x=S.x,o={};if(!x)return o;if(x.site>=0)o[x.site]="ship";if(x.w==="mire"){const p=outOf(),t=tideOf();if(p&&!o[p.i])o[p.i]="outpost";if(t.seen||t.met)o[tideTile()]="village"}return o}
+function tideBlds(){const x=S.x,o={};if(!x)return o;if(x.site>=0)o[x.site]="ship";if(x.w==="mire"){const p=outOf(),t=tideOf();if(p&&!o[p.i])o[p.i]="outpost";if(t.seen||t.met)o[tideTile()]="village"}{const hb=baseOf();if(hb&&hb.w===x.w&&!o[hb.i])o[hb.i]="hideout"}return o}
 // people on the Mirewater globe: villagers about their day, and the crew by the ship while it waits
 function wkAway(){const x=S.x,out=[];if(!x||x.w!=="mire")return out;const t=tideOf();
   if(t.seen||t.met)for(let k=0;k<3;k++)out.push({p:{id:990001+k,name:TIDE.names[k],kin:"tide"},i:tideTile(),job:"tide",slot:k});
@@ -1975,6 +2051,11 @@ function tideModel(type,x,y,s,a,lx,dl,now,i){ctx.save();ctx.translate(x,y);ctx.r
       ctx.fillStyle=night?"#ffcf7a":F([60,52,42]);ctx.fillRect(X-w*.18,Y-h*.4,w*.36,h*.3)}
     ctx.strokeStyle=F([112,92,68]);ctx.lineWidth=Math.max(1,s*.07);ctx.beginPath();ctx.moveTo(-s*.58,s*.16);ctx.lineTo(s*.64,s*.2);ctx.stroke();
     if(night){ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(0,-s*.1,0,0,-s*.1,s*1.5);g.addColorStop(0,"rgba(255,190,110,.42)");g.addColorStop(1,"rgba(255,190,110,0)");ctx.fillStyle=g;ctx.fillRect(-s*1.5,-s*1.6,s*3,s*3);ctx.globalCompositeOperation="source-over"}}
+  else if(type==="hideout"){   // the rebellion's hidden base: a mound over a buried dome, a camouflage net, a low door and a mast with a dim light
+    ctx.beginPath();ctx.moveTo(-s*.95,s*.45);ctx.quadraticCurveTo(0,-s*.42,s*.95,s*.45);ctx.closePath();ctx.fillStyle=F([104,96,74]);ctx.fill();ctx.stroke();
+    ctx.strokeStyle=F([66,82,54]);ctx.lineWidth=Math.max(.6,s*.05);ctx.beginPath();for(let k=-2;k<=2;k++){ctx.moveTo(k*s*.3-s*.18,s*.42);ctx.lineTo(k*s*.3+s*.16,-s*.02)}ctx.stroke();
+    ctx.strokeStyle=INK;ctx.lineWidth=Math.max(.8,s*.08);ctx.fillStyle=night?"#a8e6a0":F([48,54,42]);ctx.fillRect(-s*.15,s*.17,s*.3,s*.28);ctx.strokeRect(-s*.15,s*.17,s*.3,s*.28);
+    ctx.beginPath();ctx.moveTo(s*.42,s*.14);ctx.lineTo(s*.5,-s*.62);ctx.stroke();ctx.fillStyle=(reduced||Math.floor(now/1300)%2)?"#7ad07a":"#2c4a2c";ctx.beginPath();ctx.arc(s*.5,-s*.64,Math.max(1,s*.075),0,6.2832);ctx.fill()}
   else{ctx.beginPath();ctx.moveTo(-s*.7,s*.45);ctx.arc(0,s*.45,s*.7,Math.PI,0);ctx.closePath();ctx.fillStyle=F([176,184,170]);ctx.fill();ctx.stroke();   // a dome, a mast, crates
     ctx.beginPath();ctx.moveTo(s*.5,s*.1);ctx.lineTo(s*.62,-s*1.2);ctx.stroke();ctx.fillStyle=(reduced||Math.floor(now/800)%2)?"#ff5a40":"#6a2a20";ctx.beginPath();ctx.arc(s*.62,-s*1.22,Math.max(1.2,s*.09),0,6.2832);ctx.fill();
     ctx.fillStyle=F([138,108,72]);ctx.fillRect(-s*1.05,s*.12,s*.36,s*.32);ctx.strokeRect(-s*1.05,s*.12,s*.36,s*.32);
@@ -3554,7 +3635,8 @@ const UI_ICON={
   crate:uiSvg('<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'),   // the quota
   bars:uiSvg('<rect x="4" y="4" width="16" height="16" rx="1.500"/><path d="M9.300 4v16M14.700 4v16"/>'),   // someone is held
   wrench:uiSvg('<path d="M14.5 5.500a4 4 0 0 0-5.300 5.300L3.500 16.500l2.500 2.500 5.700-5.700a4 4 0 0 0 5.300-5.300l-2.600 2.600-2.200-.6-.6-2.200z"/>'),   // something to repair
-  spire:uiSvg('<path d="M12 2.500l2.600 15h-5.200zM7 21h10M9.400 17.500h5.200"/><circle class="f" cx="12" cy="9.500" r="1.300"/>')};   // a Spire has a lesson to give
+  spire:uiSvg('<path d="M12 2.500l2.600 15h-5.200zM7 21h10M9.400 17.500h5.200"/><circle class="f" cx="12" cy="9.500" r="1.300"/>'),   // a Spire has a lesson to give
+  fork:uiSvg('<path d="M12 21v-6.500M12 14.500L6.500 7M12 14.500L17.500 7M4.300 9.200L6.500 7l2.900.6M19.700 9.200L17.500 7l-2.900.6"/>')};   // rebellion or Republic: a choice waits
 const uiAlN=n=>n<0?"":n>=100?Math.ceil(n/60)+"m":n+"s";
 function uiAlerts(L){const U=ui_(),box=uiEl("evicons"),ab=uiEl("alert");if(!box||!ab)return;
   if(U.al&&!L.some(a=>a.k===U.al))U.al=null;   // it is over: it closes
@@ -3752,8 +3834,8 @@ function placesHTML(){const chip=(act,label,cls)=>'<button class="plchip'+(cls?"
   // your worlds: the ones you didn't crack carry on, and send what they can spare
   const L=Array.isArray(S.emp)?S.emp:[];if(L.length){const why=empWhyNot(),ei=E&&E.emp||{sc:0,wa:0,fo:0},f=v=>(Math.round(v*10)/10).toString();
     h+='<div class="opt"><span>Your worlds</span>'+row(worldName().replace(/^the /,"The "),'<span class="plchip here">You are here</span>',S.people.length+" people"+(ei.sc+ei.wa+ei.fo>0?" · your other worlds send you +"+f(ei.sc)+" scrap, +"+f(ei.wa)+" water and +"+f(ei.fo)+" food a second":""));
-    for(const w of L)h+=row(w.name,why?"":chip("wh:world:"+w.id,"Go there","go"),(w.gal?w.gal+" · ":"")+w.people+" people · sends +"+f(w.rates.sc)+" scrap, +"+f(w.rates.wa)+" water, +"+f(w.rates.fo)+" food a second"+(why?". "+why+" to go there":""));
-    h+="<small>The worlds you don't crack carry on without you. Travel between them is the Spire link, and takes no time.</small></div>"}
+    for(const w of L)h+=w.base?row(w.name,"",w.people+" people with the rebellion · sends +"+f(w.rates.sc)+" scrap, +"+f(w.rates.wa)+" water, +"+f(w.rates.fo)+" food a second"):row(w.name,why?"":chip("wh:world:"+w.id,"Go there","go"),(w.gal?w.gal+" · ":"")+w.people+" people · sends +"+f(w.rates.sc)+" scrap, +"+f(w.rates.wa)+" water, +"+f(w.rates.fo)+" food a second"+(why?". "+why+" to go there":""));
+    h+="<small>"+(L.every(w=>w.base)?"Your hidden base carries on with the rebellion. There's no Spire link to step through: it sends what it can spare.":"The worlds you don't crack carry on without you. Travel between them is the Spire link, and takes no time.")+"</small></div>"}
   // the bunkers: home (it can't be abandoned) and the cave bunkers
   const rooms=S.order.filter(k=>typeof k==="string"&&k.startsWith("u:")&&S.ug[k.slice(2)]&&S.ug[k.slice(2)].room).length,silo=S.h&&S.h.secret&&!siloComplete()?" · the silo: "+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts":"";
   h+='<div class="opt"><span>Bunkers</span>'+row("Home bunker",(S.hatch?chip("wh:below","Go below","go"):"")+chip("wh:go:"+START,"Tile "+START),S.people.length+" people · "+rooms+" room"+(rooms===1?"":"s")+silo+". Your first bunker: it stays.");
@@ -3813,7 +3895,8 @@ const HELP=[
       "<li><b>This panel:</b> drag its handle up or down. The tabs are its windows; Here is whatever you tapped last.</li>"+
       "<li><b>Places</b> (a tab): every bunker you have and every building that does a job, with tile numbers. Tap one to go there: below the bunker, down a cave bunker, up to the station, or across the planet.</li>"+
       "<li><b>Your worlds:</b> a world you don't crack lives on. Crack another planet and home carries on without you, sending your new colony everything it makes beyond its own needs. Each world you keep is listed at the top of Places: tap <b>Go there</b> to step through the Spire link.</li>"+
-      "<li><b>Cave bunkers</b> can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"]];
+      "<li><b>Cave bunkers</b> can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"],
+  ["side","Rebellion or Republic",()=>sideHelp()]];
 function guideHTML(){const U=ui_(),g=GOALS[S.goal],p=g&&g.p();
   let h='<div class="pane"><div class="tile-h">Guide</div><div class="opt"><span>Goal '+Math.min(S.goal+1,GOALS.length)+" of "+GOALS.length+"</span><p>"+
     (g?"<b>"+g.text+"</b> · "+Math.min(p[0],p[1])+" of "+p[1]+" · reward "+costText(g.reward):arkGoalDone())+"</p></div>";
@@ -4785,7 +4868,7 @@ function shipHTML(){const x=S.x,D=XWORLDS[x.w],u=holdUsed();
     (x.arts.length||x.glyphs?'<div class="prow"><div><b>Finds</b> · '+(x.arts.length+x.glyphs)+"</div><small>"+x.arts.map(k=>ARTS[k].name).concat(x.glyphs?[x.glyphs+" glyph"+(x.glyphs>1?"s":"")]:[]).join(" · ")+". They come home with the crew.</small></div>":"")+"</div>";
   h+='<div class="acts">'+btn("xwalk","Walk the landing site","Free",null,"",x.hurt>0)+btn("flyhome","Fly home",D.travel+" s back to the Ashen World",null,"primary")+"</div>";
   if(u)h+='<div class="acts">'+["scrap","water","food"].filter(k=>x.hold[k]>0).map(k=>btn("dump:"+k,"Leave "+Math.min(XP.hold.unit,Math.floor(x.hold[k]))+" "+k,"Make room in the hold",null)).join("")+"</div>";
-  return h+tideOutHTML(x.site)}
+  return h+tideOutHTML(x.site)+baseNote(x.site)+baseHTML(x.site)}
 function awayHTML(){const x=S.x,D=XWORLDS[x.w],A=awayTiles(x.w),w=xw(x.w);
   const nc=Object.keys(w.charted).length;let h='<div class="row"><button class="linkbtn" data-act="sys">← System map</button><span class="meta">'+D.name+" · "+nc+" tile"+(nc===1?"":"s")+" charted</span></div>";
   if(x.phase!=="orbit"&&x.phase!=="landed")return h+"<p>The ship is "+xWhere()+".</p>";
@@ -4800,7 +4883,7 @@ function awayHTML(){const x=S.x,D=XWORLDS[x.w],A=awayTiles(x.w),w=xw(x.w);
   h+='<div class="tile-h">'+bi.name+"</div><p>"+bi.desc+"</p>";
   h+=tideTileNote(sel);if(t.b==="msea"&&XWORLDS[x.w].nobell)return h+"<p>Nothing goes down into molten rock: the bell would melt.</p>";if(t.b==="msea"&&x.veh!=="bell")return h+"<p>With the diving bell aboard, the crew could go down there"+(x.w==="glass"?", cutting through the ice":"")+".</p>";
   const s=t.b==="msea"?null:aSite(x.w,sel);
-  if(chart)return h+tideOutHTML(sel)+"<p>Charted. Walking it costs no rations."+(s&&s.got?" You've been to "+CODEX[s.cx].site+" here.":"")+"</p>"+'<div class="acts">'+btn("xwalk","Walk this tile","Free on charted land",null,"",x.hurt>0)+"</div>";
+  if(chart)return h+tideOutHTML(sel)+baseHTML(sel)+"<p>Charted. Walking it costs no rations."+(s&&s.got?" You've been to "+CODEX[s.cx].site+" here.":"")+"</p>"+'<div class="acts">'+btn("xwalk","Walk this tile","Free on charted land",null,"",x.hurt>0)+"</div>";
   if(!reachAway(x.w,sel,x.veh))return h+"<p>Out of reach from what you've charted. Clear the tiles between first"+(x.veh==="skimmer"?".":", or bring the skimmer to fly over one.")+"</p>";
   const tl=aThreats(x.w,sel);
   h+="<p>"+(w.maps[sel]?Math.round(aExplored(x.w,sel)*100)+"% explored. "+tl+" threat"+(tl===1?"":"s")+" left. ":"The crew thinks there "+(tl===1?"is 1 threat":"are "+tl+" threats")+" out there. ")+
@@ -4823,7 +4906,7 @@ function starsHTML(){const b=sBody;let h=(S.x&&S.x.enc?spaceHTML():"")+'<div cla
   else{const D=XWORLDS[b],w=S.xw&&S.xw[b];h+='<div class="tile-h">'+D.name+"</div><p>"+D.desc+"</p>";
     if(D.far&&!(w&&w.visits))h+="<p><b>Far out.</b> "+D.dv+" m/s there and back is more than a Roc engine can give, unless the ship leaves from the top of the space elevator. The Spires are Builder engines: Mirewater's Spire marks open the <b>Spire Drive</b>, a small one for your ship.</p>";
     {const nc=w&&w.charted?Object.keys(w.charted).length:0;h+='<p class="meta">'+D.dv+" m/s there and back · "+D.travel+" s each way"+(w&&w.visits?" · visited "+w.visits+" time"+(w.visits>1?"s":""):"")+(nc?" · "+nc+" tile"+(nc===1?"":"s")+" charted":"")+"</p>";
-      if(b==="mire")h+=tideStarsNote();
+      if(b==="mire")h+=tideStarsNote();{const hb=baseOf();if(hb&&hb.w===b)h+="<p><b>Your hidden base</b> is dug in here, out of the Republic's sight.</p>"}
       const here=S.x&&S.x.w===b&&(S.x.phase==="orbit"||S.x.phase==="landed");
       if(here)h+='<div class="acts">'+btn("view:away",S.x.phase==="orbit"?"Choose a landing site":"Go to the crew",S.x.phase==="orbit"?"The ship is waiting in orbit":"On the ground on "+D.name,null,"primary")+"</div>";
       else if(!S.x)h+="<p>Plan a trip at your launch pad.</p>"}}
@@ -7807,7 +7890,7 @@ const SPACE_FOES={
     payTxt:"Power down and drift past",drift:20,win:"The sentinel folds up and drifts away. A mark on its hull is a glyph.",lose:"It shears the antenna off and lets you go."}};
 // one chance per leg, from the second trip on: decided once, from the trip and the leg, so a reload changes nothing
 function spaceRoll(x){const leg=(S.xs.trips|0)+":"+x.phase;if(x.encLeg===leg)return;x.encLeg=leg;if((S.xs.trips|0)<1)return;
-  const r=h3((S.xs.trips|0)+1,x.phase==="out"?3:5,7331);if(r>.32)return;const k=r<.1&&S.glyphs>=2?"sentinel":r<.2&&republicHere()?"cutter":"salvage";
+  const r=h3((S.xs.trips|0)+1,x.phase==="out"?3:5,7331);if(r>.32)return;const k=r<.1&&S.glyphs>=2?"sentinel":r<.2&&republicHere()&&S.h.side!=="republic"?"cutter":"salvage";
   x.enc={k,t:0,seed:(Math.imul((S.xs.trips|0)+1,2654435761)+(x.phase==="out"?17:31))>>>0};say(SPACE_FOES[k].hail);dirty=true}
 const spaceP=()=>{const x=S.x;return 1+Math.min(2,x?x.crew.length:1)+(x&&x.crew.some(p=>p.sk==="eng"&&p.lv>=2)?1:0)+(S.gear.armor?1:0)};
 function spaceFight(mode){const x=S.x;if(!x||!x.enc)return;const D=SPACE_FOES[x.enc.k],P=spaceP(),lv=fightLevels(P,D.lvl,(FOE_CAL["space:"+x.enc.k]||{})[D.weapon]),att=x.enc.att=(x.enc.att|0)+1,seed=(x.enc.seed+Math.imul(att,1299709))>>>0,
@@ -7888,7 +7971,7 @@ function panelHTML(){
   let h='<div class="meta">Tile '+sel+" · "+(t.pent?"five sides":"six sides")+" · "+latlon(t.c)+(t.coast&&seen?" · shore":"")+"</div>";
   if(!seen)return h+'<div class="tile-h">Unexplored</div><p>Too far to see. Claim land closer to it, or raise a radio tower.</p>';
   h+='<div class="tile-h">'+(b?BLD[b].name+" on "+bi.name.toLowerCase():bi.name)+"</div>";
-  if(b==="bunker")return h+defTileHTML(sel)+(S.h.secret?harvestHTML():"")+"<p>Where you started. It sleeps "+CFG.bunker.cap+" and scrapes together a little scrap. Under it is an old hatch to the ground below.</p>"+
+  if(b==="bunker")return h+defTileHTML(sel)+(S.h.secret?sideHTML()+harvestHTML():"")+"<p>Where you started. It sleeps "+CFG.bunker.cap+" and scrapes together a little scrap. Under it is an old hatch to the ground below.</p>"+
     (S.hatch?'<div class="acts">'+btn("below","Go below","See the cutaway and dig",null,"primary")+"</div>"
      :"<p>The hatch is rusted shut. Pay to force it, or wait until "+CFG.hatch.freeAt+" people live here and pry it open together.</p>"+'<div class="acts">'+btn("hatch","Force the hatch","Costs "+costText(CFG.hatch.cost),CFG.hatch.cost,"primary")+"</div>");
   if(b){const working=!BLD[b].staff||E.st.has(sel),m=mult(sel,b);
@@ -7974,7 +8057,7 @@ function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
 function doAct(a){
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
-  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("wh:")){whereAct(a.slice(3));return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
+  if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("wh:")){whereAct(a.slice(3));return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("side:")){sideAct(a.slice(5));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
   if(a==="play"){threatFight("play");return}if(a==="fauto"){if(FIGHT)PUP.hand(FIGHT.g,0,FIGHT.lvYou);dirty=true;return}if(a==="fquit"){fightGiveUp();return}
   if(a==="fw"){const ws=fightWeapons();S.fw=ws[(ws.indexOf(fightWeapon())+1)%ws.length];dirty=true;return}
   if(a==="fab"){if(CARD)CARD.abPick=!CARD.abPick;dirty=true;return}if(a.startsWith("fab:")){abToggle(a.slice(4));dirty=true;return}   // abilities
@@ -8017,7 +8100,7 @@ function hud(){
   $("r-pop").textContent=S.pop+" / "+E.cap;matHud();
   const unstaffed=E.needStaff-E.st.size,dp=$("d-pop");dp.textContent=S.exp&&!S.exp.away?XC.squad+" out exploring":S.wounded>0?"squad resting":unstaffed>0?unstaffed+" job"+(unstaffed>1?"s":"")+" empty":
     S.x?S.x.crew.length+" on the expedition":E.idle>0?E.idle+" idle":"all working";if(S.cbs&&cbPeople()&&dp.textContent==="all working")dp.textContent="+"+cbPeople()+" in caves";if(orbCrew().length&&dp.textContent==="all working")dp.textContent="+"+orbCrew().length+" on the station";dp.className=unstaffed>0?"neg":"";
-  $("clock").innerHTML=(S.world?worldName()+" · ":"")+spdTag()+"Day <b>"+day()+"</b> · "+partOfDay()+(S.x?" · "+xShort():"")+(republicHere()&&S.h.secret?" · suspicion <b"+(S.h.susp>=50?' class="hot"':"")+">"+Math.round(S.h.susp)+"</b>":"");
+  $("clock").innerHTML=(S.world?worldName()+" · ":"")+spdTag()+"Day <b>"+day()+"</b> · "+partOfDay()+(S.x?" · "+xShort():"")+(republicHere()&&S.h.secret?(S.h.side==="republic"?" · <b>"+rankName(S.h.rank)+"</b>":" · suspicion <b"+(S.h.susp>=50?' class="hot"':"")+">"+Math.round(S.h.susp)+"</b>"):"");
   const tl=VIEW==="map"&&S.exp?xThreatsLeft(S.exp.i):0;
   if(VIEW==="fight"&&FIGHT){const g=FIGHT.g,sig=g.wins.join()+g.f[0].ctl+g.f.map(f=>Object.keys(f.abU).join("")).join("|");if(sig!==lastFSig){lastFSig=sig;dirty=true}}
   $("legend").textContent=VIEW==="fight"&&FIGHT?(FIGHT.kind==="space"?"Space battle":FIGHT.kind==="raid"?"Defending "+(S.raid&&S.raid.cur?raidPlace(S.raid.cur):""):"Fight")+" · "+PUP.WPN[FIGHT.wk].name.toLowerCase()+" · pop them "+FIGHT.g.needs[0]+"× before they pop you "+FIGHT.g.needs[1]+"×":VIEW==="map"&&S.exp?(S.exp.cave?(S.exp.cave.kind&&PLACES[S.exp.cave.kind]?"Inside the "+PLACES[S.exp.cave.kind].name.toLowerCase()+" · ":"In the cave · "):S.exp.sea?"Under water · ":"")+(PATH.length?"Walking "+pathCost(PATH)+" steps · ":"")+(S.exp.sup>=0?S.exp.sup+" steps of "+(S.exp.away?"rations":"supplies"):S.exp.cave||S.exp.sea?"no supplies needed":S.exp.away?"Charted land":"Your land")+" · "+tl+" threat"+(tl===1?"":"s")+" left · "+Math.round(xExplored(S.exp.i)*100)+"% explored":
@@ -8077,7 +8160,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),side:SIDEDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GRC}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selC=k;dirty=true},at:()=>CBI,info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,home:()=>T,selU:k=>{selU=k;dirty=true;renderPanel()},genMap,caveMap,
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},

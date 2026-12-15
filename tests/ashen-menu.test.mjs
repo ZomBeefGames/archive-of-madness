@@ -87,7 +87,7 @@ test('a small tutorial: a new world starts with it, doing each step ticks it, an
 });
 
 test("a Spire's lesson is offered where you can see it: an icon in the events bar, a dot on People, and the Guide says how", () => {
-  const { dev, S, T } = base(10), U = dev.uix;
+  const { dev, S, T } = base(10), U = dev.uix; S.h.side = 'rebel';   // (a side is chosen: no other choice waits in the bar)
   assert.ok(!U.alerts().some(a => a.k === 'lesson')); assert.doesNotMatch(U.tabs(), /class="tab dot"/);
   const spire = T.findIndex(t => t.pent && t.n.some(n => T[n].b !== 'sea')), nb = T[spire].n.find(n => T[n].b !== 'sea'); S.owned.add(nb); S.seen.add(spire); S.res.scrap = 5000;
   dev.setView('surface'); dev.sel(spire); dev.act('claim'); assert.ok(S.owned.has(spire)); assert.equal(S.k.lessons, 1);

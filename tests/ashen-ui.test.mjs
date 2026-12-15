@@ -94,7 +94,7 @@ test('the events bar can be closed and opened again, and it is remembered', () =
 });
 
 test('what is going on right now is an icon in the bar: it flashes, a tap opens it with its buttons, and it closes when it is over', () => {
-  const { dev, S, T } = base(10), U = dev.uix, i = dev.def.border()[0];
+  const { dev, S, T } = base(10), U = dev.uix, i = dev.def.border()[0]; S.h.side = 'rebel';   // (a side is chosen: no choice waits in the bar)
   U.tick(); assert.equal(U.alerts().length, 0); assert.equal(U.icons(), ''); assert.equal(U.alertBox().hidden, true, 'nothing on: no icons, nothing open');
   const c = raidAt(dev, S, T, i); c.foe = 'dogs'; c.phase = 'coming'; c.left = 61; U.tick();
   const [a] = U.alerts(); assert.equal(a.k, 'raid'); assert.equal(a.ic, 'paw', 'feral dogs get a paw'); assert.equal(a.n, 61); assert.equal(a.hot, 1);
