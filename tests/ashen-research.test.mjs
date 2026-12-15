@@ -18,7 +18,8 @@ test('you start with one smart person, who researches a simple blueprint from st
   assert.ok(Math.abs(dev.E().rsRate - 0.4) < 1e-9, 'they make 0.4 research a second');
   els.get('people-chip').onclick(); dev.act('noop');
   assert.match(dev.panel(), /Research: <b>0\.4 a second<\/b>/);
-  dev.act('rs');
+  dev.act('rs'); assert.match(dev.panel(), /<b>Power<\/b><small>0 of 5 done · \d you can research/, 'each branch folds under what it holds');
+  dev.act('fold:rs0:0'); dev.act('fold:rs2:0');
   const panel = dev.panel();
   assert.match(panel, /data-act="bp:turbine"(?![^>]*disabled)/, 'simple blueprints can be started');
   assert.match(panel, /data-act="bp:growlamp"[^>]*disabled/, 'advanced ones need someone a Spire has taught');

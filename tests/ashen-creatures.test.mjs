@@ -114,10 +114,11 @@ test('you pick two to bring; the pick is saved; the buttons and keys work in a f
   const acts = F.abKnown().filter(k => !P.ABIL[k].when);
   assert.ok(acts.length >= 3, 'more than two to choose from: ' + acts);
   toThreat(dev);
-  assert.match(dev.panel(), /You bring/); assert.match(dev.panel(), /It has|They/);
-  dev.act('fab'); assert.match(dev.panel(), /Pick two to bring/);
+  assert.doesNotMatch(dev.panel(), /You bring/, 'the card keeps it short'); dev.act('win:threat'); assert.equal(dev.win.k(), 'threat');
+  assert.match(dev.win.html(), /You bring/); assert.match(dev.win.html(), /It has|They/);
+  dev.act('fab'); assert.match(dev.win.html(), /Pick two to bring/);
   dev.act('fab:scare'); assert.equal(F.abLoadout()[0], 'scare', 'the one you tap comes first');
-  dev.act('fab'); assert.doesNotMatch(dev.panel(), /Pick two to bring/);
+  dev.act('fab'); assert.doesNotMatch(dev.win.html(), /Pick two to bring/); dev.act('win:close'); assert.equal(dev.win.k(), '');
   const back = dev.deser(JSON.parse(JSON.stringify(dev.ser()))); assert.deepEqual([...back.fab], [...S.fab], 'the pick is saved');
   dev.act('play');
   const Fi = F.state(), g = Fi.g, mine = P.activeAb(g.f[0]);

@@ -1,4 +1,4 @@
-// Ashen Sphere: zoom and move around the cutaways (the bunker below, and the cave bunkers). The + and − buttons, a
+// Ashen Sphere: zoom and move around the cutaways (the bunker below, and every other bunker). The + and − buttons, a
 // pinch or Ctrl-wheel zoom up to 3x about a point; a drag moves around; ⌂ shows the whole thing again; a tap still picks
 // the cell under the finger, wherever the view is.
 import test from 'node:test';
@@ -36,10 +36,11 @@ test('the cave bunker zooms and moves the same way, and its taps follow', () => 
   const b = boot(); readyBase(b.dev); const { dev } = b, S = dev.S(), T = dev.home(); S.res = { scrap: 3000, water: 900, food: 900 }; S.pop = 16; dev.run(0.01);
   const i = T.findIndex((t, j) => t.b !== 'sea' && !t.pent && !S.owned.has(j) && S.bld[j] !== 'bunker' && dev.genMap(j).pois.some(p => p.type === 'cave'));
   S.owned.add(i); S.seen.add(i); dev.setView('surface'); dev.sel(i); dev.act('walk'); const ms = dev.mapState(); ms.rev = '1'.repeat(ms.rev.length); dev.act('leave');
-  dev.setView('surface'); dev.cave.found(i); assert.equal(dev.view(), 'cave'); dev.draw();
+  dev.setView('surface'); dev.cave.found(i); assert.equal(dev.view(), 'below'); assert.equal(dev.cave.at(), String(i)); dev.draw();
   const Z = dev.zoomx, W = Z.W(), H = Z.H(); assert.equal(Z.btn('z-in'), false);
-  const g0 = Z.grc(); Z.tap(W * .5, g0.gy + g0.ch * 1.5); const p0 = dev.panel();
-  Z.click('z-in'); dev.draw(); assert.ok(Math.abs(Z.grc().cw - g0.cw * 1.4) < 1e-6);
-  Z.tap(W * .5, (g0.gy + g0.ch * 1.5) * 1.4 - Z.cam('cave').oy); assert.equal(dev.panel(), p0, 'the same chamber');
+  const g0 = Z.gr(); Z.tap(W * .5, g0.gy + g0.ch * 1.5); const p0 = dev.panel(); assert.match(p0, /Row 2/);
+  Z.click('z-in'); dev.draw(); assert.ok(Math.abs(Z.gr().cw - g0.cw * 1.4) < 1e-6);
+  Z.tap(W * .5, (g0.gy + g0.ch * 1.5) * 1.4 - Z.cam('below').oy); assert.equal(dev.panel(), p0, 'the same chamber');
+  Z.tap(W * .5, g0.gy + g0.ch * 8.5 * 1.4 - Z.cam('below').oy); assert.equal(dev.panel(), p0, 'a tap under its six rows picks nothing');
   assert.equal(Z.W(), W); dev.setView('surface'); assert.equal(Z.btn('z-in'), false, 'the globe keeps its buttons');
 });

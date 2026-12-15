@@ -31,12 +31,12 @@ const more = (S, n) => { for (let k = 0; k < n; k++) S.pop++; };
 
 test('two more squad weapons, made from what beasts leave behind: crab claws (chitin) and an acid spitter (mutagel)', () => {
   const { dev, S, T, A } = base(); workshop(dev, S);
-  S.mats = {}; let h = text(dev.panel()); assert.match(h, /Crab Claws Fight with claws: one clean pinch pops it · 40 scrap \+ 6 chitin/);
+  S.mats = {}; dev.act('fold:gear:0'); let h = text(dev.panel()); assert.match(h, /Crab Claws Fight with claws: one clean pinch pops it · 40 scrap \+ 6 chitin/);
   assert.match(h, /Acid Spitter Fight by spitting acid: globs that arc, drop and splash · 40 scrap \+ 5 mutagel \+ 2 hide/);
   dev.act('gear:claws'); assert.ok(!S.gear.claws, 'nothing without the chitin');
   S.mats = { chitin: 6, gel: 5, hide: 2 }; const sc = S.res.scrap;
   dev.act('gear:claws'); dev.act('gear:spitter'); assert.ok(S.gear.claws && S.gear.spitter); assert.equal(S.res.scrap, sc - 80);
-  same(S.mats, { chitin: 0, gel: 0, hide: 0 }, 'paid in what the beasts left'); assert.match(S.log[0], /Crafted acid spitter\. Pick it with Weapon on a threat's card/);
+  same(S.mats, { chitin: 0, gel: 0, hide: 0 }, 'paid in what the beasts left'); assert.match(S.log[0], /Crafted acid spitter\. Pick it with Weapon in a threat's Details/);
   // every creature has odds worked out for both (the measured table, or its kind's average)
   const Fi = dev.fight;
   for (const k of Object.keys(Fi.FOES)) for (const w of ['claw', 'spit']) { const c = Fi.foeCal({ ...Fi.FOES[k], key: k }, w); assert.ok(Number.isFinite(c) && Math.abs(c) < 2.5, k + ' ' + w + ' ' + c); }
@@ -46,7 +46,7 @@ test('two more squad weapons, made from what beasts leave behind: crab claws (ch
   assert.equal(Fi.foeWk({ ...Fi.FOES.raiders, key: 'raiders' }, 'gun'), 'gun'); assert.equal(Fi.foeWk({ ...Fi.FOES.crab, key: 'crab' }, 'spit'), 'claw');
   // fight with the claws: worn on the hands, so the puppets stand as close as for fists
   atThreat(dev, S, T, 'police'); while (S.fw !== 'claw') dev.act('fw');
-  assert.match(text(dev.panel()), /Weapon: Crab Claws Tap to switch/); assert.match(text(dev.panel()), /You work the stick · crab claws/);
+  assert.match(text(dev.panel()), /You work the stick · crab claws/); dev.act('win:threat'); assert.match(text(dev.win.html()), /Weapon: Crab Claws Tap to switch/, 'the switch is in the threat\'s window'); dev.act('win:close');
   dev.act('play'); let F = Fi.state(); assert.equal(F.g.f[0].wk, 'claw'); assert.equal(F.g.W.D, Fi.PUP.WPN.box.D);
   for (let k = 0; k < 240; k++) Fi.tick(1 / 60); assert.ok(F.g.t > 1, 'it runs'); dev.act('fquit'); assert.equal(Fi.state(), null);
   // and the spitter: played, then settled as a quick fight (a squad that gave up comes home hurt: patch them up first)
@@ -58,7 +58,7 @@ test('two more squad weapons, made from what beasts leave behind: crab claws (ch
 
 test('weapon mods: one for each weapon, made at the Workshop; a step stronger with that weapon, and its trick all through every round', () => {
   const { dev, S, T, A } = base(); workshop(dev, S); S.gear.tackgun = 1; S.fw = 'gun'; dev.run(0.01);
-  let h = text(dev.panel()); assert.match(h, /Weapon mods/); assert.match(h, /Hair Trigger Tack Gun: hold to keep firing, and it reels back fast · 50 scrap \+ 3 circuits \+ 2 copper · Not enough/);
+  let h = text(dev.panel()); assert.match(h, /Weapon mods 0 of \d+ fitted/, 'folded under a summary'); dev.act('fold:wmod:0'); h = text(dev.panel()); assert.match(h, /Hair Trigger Tack Gun: hold to keep firing, and it reels back fast · 50 scrap \+ 3 circuits \+ 2 copper · Not enough/);
   assert.match(h, /Loaded Gloves Fists: every punch counts twice/); assert.doesNotMatch(h, /Double Nock/, 'no bow yet, no bow mod');
   const p0 = dev.mats.squadP().P; dev.act('wm:gun'); assert.ok(!(S.wmod && S.wmod.gun), 'not without the circuits');
   S.mats = { wire: 3, copper: 2, bone: 3, hide: 2 }; dev.act('wm:gun'); assert.equal(S.wmod.gun, 1); same(S.mats, { wire: 0, copper: 0, bone: 3, hide: 2 });
@@ -67,7 +67,7 @@ test('weapon mods: one for each weapon, made at the Workshop; a step stronger wi
   dev.act('wm:box'); assert.equal(S.wmod.box, 1); assert.equal(dev.mats.squadP().P, p0 + 1); S.fw = 'gun';
   dev.act('wm:bow'); assert.ok(!S.wmod.bow, 'no mod for a weapon you have not made');
   // the trick comes into the fight, and the card says so
-  atThreat(dev, S, T, 'police'); h = text(dev.panel()); assert.match(h, /You bring .*Hair Trigger \(always on\)/); assert.match(h, /Weapon: Tack Gun Hair Trigger fitted · Tap to switch/);
+  atThreat(dev, S, T, 'police'); dev.act('win:threat'); h = text(dev.win.html()); assert.match(h, /You bring .*Hair Trigger \(always on\)/); assert.match(h, /Weapon: Tack Gun Hair Trigger fitted · Tap to switch/); dev.act('win:close');
   dev.act('play'); const F = dev.fight.state(); assert.ok(F.g.f[0].ab.includes('hair'));
   for (let k = 0; k < 300; k++) dev.fight.tick(1 / 60); assert.ok(F.g.f[0].pu.auto > 50, 'on all through the round'); dev.act('fquit');
   // the mods are kept with the world, and the ark and a jump ship carry them (like the gear)

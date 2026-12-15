@@ -114,8 +114,8 @@ test('more to make: crystal mail over steel, an arc rifle over the powder rifle,
   S.gear.tackgun = 1; dev.mats.craft('arcrifle'); assert.ok(!dev.mine.made('arcrifle'), 'the arc rifle needs the powder rifle'); dev.mats.craft('rifle'); dev.mats.craft('arcrifle'); assert.ok(dev.mine.made('arcrifle'));
   dev.setView('below'); dev.selU('1,3'); assert.match(dev.panel(), /lasts about \d+ fights/);
   dev.mats.craft('stims'); dev.mats.craft('stims'); assert.equal(S.k.stims, 2);
-  atThreat(dev, S, T, 'subway'); assert.match(dev.panel(), /Take a stim shot/); const p0 = dev.mats.squadP().P;
-  dev.act('mx:stim'); assert.equal(S.k.stims, 1); assert.equal(dev.mats.squadP().P, p0 + 1, '+1 for this fight'); assert.doesNotMatch(dev.panel(), /Take a stim shot/, 'one at a time');
+  atThreat(dev, S, T, 'subway'); dev.act('win:threat'); assert.match(dev.win.html(), /Take a stim shot/); const p0 = dev.mats.squadP().P;
+  dev.act('mx:stim'); assert.equal(S.k.stims, 1); assert.equal(dev.mats.squadP().P, p0 + 1, '+1 for this fight'); assert.doesNotMatch(dev.win.html(), /Take a stim shot/, 'one at a time');
   dev.mats.win(); assert.equal(S.k.stimOn, 0, 'it wears off after the fight'); assert.equal(dev.mats.squadP().P, p0, 'back to normal');
   assert.match(dev.mats.hud(), /Stim Shots<b>1<\/b>/);
 });
@@ -128,7 +128,7 @@ test('copper charms raise the Tidefolk\'s trust a whole step, and show at the be
   S.x = { w: 'mire', phase: 'orbit', t: 0, total: 30, crew, steps: 60, hold: { scrap: 150, water: 0, food: 0 }, cap: 400, notes: [], site: -1, hurt: 0, boost: -1,
     paid: { parts: 0, rations: {}, fuel: 0 }, veh: '', arts: [], glyphs: 0, enc: null, encLeg: '' };
   S.xw = S.xw || {}; S.xw.mire = S.xw.mire || {}; S.xw.mire.tide = { seen: true };
-  dev.setView('below'); dev.selU('1,3'); assert.match(dev.panel(), /Make a copper charm/); dev.mats.craft('charms'); assert.equal(S.k.charms, 1);
+  dev.setView('below'); dev.selU('1,3'); dev.act('fold:bench:0'); assert.match(dev.panel(), /Make a copper charm/); dev.mats.craft('charms'); assert.equal(S.k.charms, 1);
   dev.run(0.01); dev.setView('away'); dev.sel(site); dev.act('land'); S.xw.mire.charted[v] = 1; dev.sel(v); dev.act('xwalk');
   dev.mapState().rev = '1'.repeat(dev.mapState().rev.length); const M = dev.map(), k = M.pois.find(p => p.type === 'village').k; dev.path(k); const c = dev.walk();
   assert.equal(c && c.kind, 'village'); assert.match(dev.panel(), /Give a copper charm/);

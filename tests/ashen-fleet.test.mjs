@@ -36,7 +36,7 @@ test('Spires: twelve on the Ashen World, two on a world the ark lands on, and ea
   N.owned.add(sp[0]); dev.spire.gift(sp[0]); assert.equal(dev.fleet.bs().length, 1); assert.ok(N.unl.b_hull, 'Builder hulls');
   assert.match(N.log.join(' '), /The Spires teach Builder tech: Builder hulls/);
   N.owned.add(sp[1]); dev.spire.gift(sp[1]); assert.ok(N.unl.b_lance, 'resonance lances'); assert.ok(!N.unl.b_hab);
-  dev.uix.setTab('fleet'); assert.match(text(dev.panel()), /Builder tech · 2 Spires held since the crack/); assert.match(text(dev.panel()), /✓ Builder hulls/);
+  dev.uix.setTab('fleet'); assert.match(text(dev.panel()), /Builder tech · 2 Spires held since the crack 2 of 5 learned/); dev.act('fold:btech:0'); assert.match(text(dev.panel()), /✓ Builder hulls/);
   // back home: the Ashen World has its twelve, and what you learned comes with you
   dev.emp.go('w0'); assert.equal(dev.home().filter(t => t.pent).length, 12); assert.ok(dev.S().unl.b_lance); assert.equal(dev.fleet.bs().length, 2);
   assert.equal(r.A.bugs.length, 0, r.A.bugs.join('; '));
@@ -65,7 +65,7 @@ test('settle Cinderfall with a colony ship and build it up: a forge world digs s
   rich(S); for (let k = 0; k < 47; k++) dev.run(1); assert.equal(o.people, 7, 'one more in 45 seconds');
   S.res.food = 0; S.res.water = 0; o.starve = 44; dev.fleet.tick(2); assert.equal(o.people, 6, 'short of food, someone leaves');
   // the Fleet tab says what each planet is good and bad for
-  dev.uix.setTab('fleet'); const p = text(dev.panel());
+  dev.uix.setTab('fleet'); assert.match(text(dev.panel()), /Cinderfall Yours: 6 of 9 people/, 'folded under how it stands'); dev.act('fold:pl:cinder:0'); dev.act('fold:pl:mire:0'); const p = text(dev.panel());
   assert.match(p, /Cinderfall .*Forge world · good: metal everywhere · bad: food and water must come in/); assert.match(p, /Yours: 6 of 9 people/);
   assert.match(p, /Mirewater .*The Tidefolk live there/); assert.match(p, /Glasswind .*Nobody lives there/);
   assert.equal(r.A.bugs.length, 0, r.A.bugs.join('; '));
