@@ -34,7 +34,7 @@ test('Cinderfall and Glasswind have land, creatures, finds and stories of their 
 
 test('the Spire Drive blueprint opens once Mirewater\'s Spire marks are home, and its codex finds pay off at home', () => {
   const { dev } = boot(); readyBase(dev); const S = dev.S();
-  S.people[0].iq = 2; dev.run(0.01); dev.uix.setTab('research'); let p = text(dev.panel());
+  S.people[0].iq = 2; dev.run(0.01); dev.uix.setTab('research'); dev.act('fold:rs4:0'); let p = text(dev.panel());
   assert.match(p, /Spire Drive/); assert.match(p, /needs Mirewater Spire marks \(from the Sunken Spire on Mirewater\)/);
   S.codex.found.push('spire1'); dev.run(0.01); p = text(dev.panel()); assert.doesNotMatch(p, /needs Mirewater Spire marks/);
   assert.match(dev.panel(), /data-act="bp:sdrive"(?![^>]*disabled)/, 'it can be researched');

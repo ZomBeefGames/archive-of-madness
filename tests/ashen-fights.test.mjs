@@ -118,7 +118,7 @@ test('weapons: fists always, more once crafted, and the pick is saved', () => {
   const { dev } = boot(); readyBase(dev);
   const S = dev.S(); S.gear.spear = 1; S.gear.tackgun = 1;
   toThreat(dev);
-  assert.match(dev.panel(), /Weapon: /);
+  dev.act('win:threat'); assert.match(dev.win.html(), /Weapon: /, 'in the threat\'s window');
   const seen = new Set(); for (let n = 0; n < 3; n++) { dev.act('fw'); seen.add(S.fw); }
   assert.deepEqual([...seen].sort(), ['box', 'gun', 'sword']);
   S.fw = 'sword'; dev.act('play'); assert.equal(dev.fight.state().g.wk, 'sword'); dev.act('fquit');

@@ -83,6 +83,9 @@ test('a crew that lands on another planet can start a bunker there: two stay, an
   dev.uix.setTab('places'); p = text(dev.panel()); assert.match(p, /Bunker on Mirewater/); dev.act('wh:bk:w:mire'); assert.equal(dev.view(), 'below'); assert.equal(dev.cave.at(), 'w:mire');
   dev.emp.body('mire'); assert.match(text(dev.emp.stars()), /Your bunker is dug in here: 2 people live in it/);
   dev.emp.body('cinder'); assert.match(text(dev.emp.stars()), /Land a crew here, or hold the planet, and you can dig a bunker of your own/);
+  // the Guide says how; the achievement for it
+  dev.uix.setTab('guide'); dev.act('help:bunkers'); p = text(dev.panel()); assert.match(p, /Every bunker works the same way/); assert.match(p, /Start a bunker here/); assert.match(p, /Dig a bunker/);
+  assert.ok(dev.ach.tick().map(a => a.k).includes('dugin'), 'Dug in');
   // its people are on the People tab
   dev.uix.setTab('people'); assert.match(text(dev.panel()), /in the bunker on Mirewater · works the (generator|workshop)/);
   // and it saves
@@ -94,7 +97,7 @@ test('one bunker to a planet; a lone crew member can\'t stay; a planet you hold 
   const { dev, S } = base();
   assert.match(dev.cave.why('mire'), /Land a crew there, or hold the planet/);
   landOn(dev, S, 'glass', 1); assert.match(dev.cave.why('glass'), /Someone has to fly the ship home/); dev.act('cb:wfound:glass'); assert.ok(!(S.cbs || {})['w:glass'], 'not with one aboard');
-  S.pl = { mire: { own: true, people: 6, b: {}, at: 0 } }; dev.uix.setTab('fleet'); let h = dev.panel(); assert.match(h, /data-act="cb:wfound:mire"(?![^>]*disabled)/);
+  S.pl = { mire: { own: true, people: 6, b: {}, at: 0 } }; dev.uix.setTab('fleet'); dev.act('fold:pl:mire:0'); let h = dev.panel(); assert.match(h, /data-act="cb:wfound:mire"(?![^>]*disabled)/);
   const pop = S.pop; dev.act('cb:wfound:mire'); const B = S.cbs['w:mire']; assert.ok(B); assert.equal(B.people.length, 2); assert.equal(S.pop, pop - 2, 'two people from home');
   assert.match(S.log[0], /go out on the next supply run/); assert.equal(dev.view(), 'below'); assert.equal(dev.uix.tab(), 'here', 'the bunker shows');
   dev.uix.setTab('fleet'); assert.match(dev.panel(), /data-act="cb:go:w:mire"/); assert.match(dev.cave.why('mire'), /You have a bunker there/);

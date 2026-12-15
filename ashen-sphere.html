@@ -348,6 +348,20 @@ button.act:disabled{opacity:.55}
 .foldh i{flex:0 0 auto;font-style:normal;font-size:18px;color:var(--paper-dim)}
 .foldh:hover i,.foldh:hover b{color:var(--lamp)}
 .foldb{display:flex;flex-direction:column;gap:6px;padding:0 0 10px}
+/* a window over everything, for the details behind a card (owner, 15 Dec 2026: "make them expanded or even a window pop up") */
+.win{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,6,4,.64)}
+.win[hidden]{display:none}
+.winbox{width:min(560px,100%);max-height:min(86vh,760px);display:flex;flex-direction:column;background:#1b1711;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 44px rgba(0,0,0,.6);overflow:hidden}
+.winhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 9px 16px;border-bottom:1px solid var(--line)}
+.winhead b{font-family:var(--display);font-size:20px;font-weight:400;line-height:1.15}
+.winx{flex:0 0 auto;width:44px;height:40px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--paper);font:inherit;font-size:16px;cursor:pointer}
+.winx:hover,.winx:focus-visible{border-color:var(--lamp)}
+.winbody{overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.winbody p{margin:0}
+@media (max-width:560px){.win{align-items:flex-end;padding:0}.winbox{border-radius:14px 14px 0 0;max-height:88vh}}
+/* a card's short line of odds, and the quiet button that opens the details */
+.odds{font-size:13.5px}.odds b{color:var(--lamp)}
+button.act.more{border-style:dashed;background:none}
 /* inside a bunker: a chip for each bunker you have */
 .bkchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}
 .bkchips .plchip{min-height:32px}
@@ -422,6 +436,7 @@ button.act:disabled{opacity:.55}
     </aside>
   </div>
 </div>
+<div class="win" id="win" hidden><div class="winbox" role="dialog" aria-modal="true" aria-labelledby="winh"><div class="winhead"><b id="winh"></b><button class="winx" id="winx" type="button" data-act="win:close" aria-label="Close">✕</button></div><div class="winbody" id="winb"></div></div></div>
 
 <script>
 (()=>{
@@ -674,10 +689,10 @@ function rsTick(dt,quiet){const r=S.rs;if(!r||!E)return;if(S.k.rsBank>0){const u
 function labHTML(){const r=S.rs,rate=E.rsRate||0;
   let h="<p>"+(r?"Researching <b>"+BP[r.id].name+"</b>: "+Math.round(100*(1-r.left/BP[r.id].pts))+"%"+(rate>0?", about "+Math.ceil(r.left/rate)+" s left.":". <b>Paused:</b> nobody smart is home."):"Pick a blueprint. Smart people research it; a Spire-taught mind can take on harder ones.")+"</p>";
   if(r)h+='<div class="acts">'+btn("rsstop","Stop","Drop it (the cost isn't refunded)",null,"warn")+"</div>";
-  for(const br of BRANCHES){const ids=Object.keys(BP).filter(k=>BP[k].br===br),done=ids.filter(hasBp),open=ids.filter(k=>!hasBp(k));
-    h+='<div class="meta">'+br+(done.length?" · done: "+done.map(k=>BP[k].name).join(", "):"")+"</div>";
-    if(open.length)h+='<div class="acts">'+open.map(k=>{const B=BP[k],ready=bpReady(k),need=(B.needs||[]).filter(n=>!hasBp(n)),mind=smartMax()<(B.tier||1),cx=!bpCodex(k);
-      return btn("bp:"+k,B.name+(B.tier>1?" \u00b7 "+["","","advanced","Builder"][B.tier]:""),B.what+" · "+(ready?costText(B.cost)+" · "+B.pts+" research":(mind?"needs someone "+IQNAME[B.tier]:"")+(mind&&need.length?", and ":"")+(need.length?"needs "+need.map(n=>BP[n].name).join(", "):"")+(cx?((mind||need.length)?", and ":"")+"needs "+CODEX[B.codex].name+" (from "+CODEX[B.codex].site+" on "+XWORLDS[CODEX[B.codex].w].name+")":"")),ready&&!r?B.cost:null,"",!ready||!!r)}).join("")+"</div>"}
+  BRANCHES.forEach((br,bi)=>{const ids=Object.keys(BP).filter(k=>BP[k].br===br),done=ids.filter(hasBp),open=ids.filter(k=>!hasBp(k)),ready=open.filter(bpReady).length,cur=!!(r&&BP[r.id].br===br);
+    h+=fold("rs"+bi,br,done.length+" of "+ids.length+" done"+(cur?" · researching "+BP[r.id].name:ready?" · "+ready+" you can research":""),(done.length?'<p class="meta">Done: '+done.map(k=>BP[k].name).join(", ")+"</p>":"")+
+    (open.length?'<div class="acts">'+open.map(k=>{const B=BP[k],ready=bpReady(k),need=(B.needs||[]).filter(n=>!hasBp(n)),mind=smartMax()<(B.tier||1),cx=!bpCodex(k);
+      return btn("bp:"+k,B.name+(B.tier>1?" \u00b7 "+["","","advanced","Builder"][B.tier]:""),B.what+" · "+(ready?costText(B.cost)+" · "+B.pts+" research":(mind?"needs someone "+IQNAME[B.tier]:"")+(mind&&need.length?", and ":"")+(need.length?"needs "+need.map(n=>BP[n].name).join(", "):"")+(cx?((mind||need.length)?", and ":"")+"needs "+CODEX[B.codex].name+" (from "+CODEX[B.codex].site+" on "+XWORLDS[CODEX[B.codex].w].name+")":"")),ready&&!r?B.cost:null,"",!ready||!!r)}).join("")+"</div>":"<p>Every blueprint here is done.</p>"),cur)});
   return h}
 function smartHTML(inRs){const sm=S.people.filter(p=>smartOf(p)>0).sort((a,b)=>smartOf(b)-smartOf(a)),left=(S.k.lessons|0)-(S.k.taught|0);
   let h="<p>Research: <b>"+(E.rsRate||0).toFixed(1)+" a second</b> from "+(sm.length?sm.map(p=>p.name+" ("+IQNAME[smartOf(p)]+")").join(", "):"nobody")+(E.labBoost?", +"+Math.round(E.labBoost*100)+"% from labs":"")+". "+(S.rs?"Working on "+BP[S.rs.id].name+".":"Nothing being researched.")+"</p>";
@@ -805,7 +820,7 @@ function step(dt,quiet){
 }
 function cost(b){const n=Object.values(S.bld).filter(x=>x===b).length,c={};for(const k in BLD[b].cost)c[k]=Math.ceil(BLD[b].cost[k]*Math.pow(CFG.sameKindScale,n));if(hasBp("alloys")&&c.scrap)c.scrap=Math.ceil(c.scrap*.8);return c}
 function craft(g){if(S.gear[g]||!CFG.gear[g])return;const ok=matShopReady();if(!ok||!matAfford(CFG.gear[g].cost))return;matPay(CFG.gear[g].cost);S.gear[g]=1;
-  const w=Object.keys(FW).find(k=>FW[k].gear===g);say("Crafted "+CFG.gear[g].name.toLowerCase()+"."+(w&&(g==="claws"||g==="spitter")?" Pick it with Weapon on a threat's card.":""));dirty=true;save()}
+  const w=Object.keys(FW).find(k=>FW[k].gear===g);say("Crafted "+CFG.gear[g].name.toLowerCase()+"."+(w&&(g==="claws"||g==="spitter")?" Pick it with Weapon in a threat's Details.":""));dirty=true;save()}
 function openHatch(free,quiet){if(S.hatch)return;if(!free){if(!afford(CFG.hatch.cost))return;pay(CFG.hatch.cost)}
   S.hatch=true;const L=SHAFT-1,Rr=SHAFT+1;S.ug={["0,"+SHAFT]:{d:1},["0,"+L]:{d:1,room:"bunks"},["0,"+Rr]:{d:1}};S.order.push("u:0,"+L);
   if(!quiet)say(free?"Eight of you now. Together you pry the old hatch open. There's a room down there, with bunks.":"You pry the hatch open. There's a room down there, with bunks.");dirty=true;save()}
@@ -976,8 +991,8 @@ function draw(now){
     if(BLDS[i]){if(T[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,1]);obs.push([z,BLDS[i],x,y,s,a,dl,i,1])}else if(T[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,OWN.has(i)?1:.8]);
     else if(MP[i]&&OWN.has(i)&&LMOF(i))obs.push([z,"flag",x,y,s,a,dl,i,1]);
     else if(MP[i]&&!OWN.has(i)){ctx.fillStyle="#f0a43a";ctx.beginPath();ctx.arc(x,y,Math.max(1.5*DPR,s*.22),0,6.2832);ctx.fill()}}
-  walkers(vis,cx,cy,r,tr,now,obs,AW);if(!AW)cbMarks(vis,cx,cy,r,tr,obs);if(!AW)defMarks(vis,cx,cy,r,tr,obs,now);   // people out on your tiles (the WALK block)
-  obs.sort((p,q)=>p[0]-q[0]);for(const o of obs){if(o[1]==="_w")drawWalker(o,now);else if(o[1]==="_cb")cbMark(o,now);else if(o[1]==="_df")defModel(o,now);else if(o[1]==="_rd")defBand(o,now);else if(o[1]==="_dw")defSmoke(o,now);else if(o[1]==="_f")wkFire(o,now);else if(o[1]==="village"||o[1]==="outpost"||o[1]==="hideout")tideModel(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7]);else model(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7],o[8])}
+  walkers(vis,cx,cy,r,tr,now,obs,AW);if(!AW)cbMarks(vis,cx,cy,r,tr,obs);else bkAwayMarks(vis,cx,cy,r,tr,obs,AWK);if(!AW)defMarks(vis,cx,cy,r,tr,obs,now);   // people out on your tiles (the WALK block)
+  obs.sort((p,q)=>p[0]-q[0]);for(const o of obs){if(o[1]==="_w")drawWalker(o,now);else if(o[1]==="_cb")cbMark(o,now);else if(o[1]==="_bk")bkAwayMark(o,now);else if(o[1]==="_df")defModel(o,now);else if(o[1]==="_rd")defBand(o,now);else if(o[1]==="_dw")defSmoke(o,now);else if(o[1]==="_f")wkFire(o,now);else if(o[1]==="village"||o[1]==="outpost"||o[1]==="hideout")tideModel(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7]);else model(o[1],o[2],o[3],o[4],o[5],lx,o[6],now,o[7],o[8])}
   walkAfter(now,cx,cy,r,tr)}
   if(!CW)drawOrbits(true,cx,cy,r,now);if(!AW)drawFlight(cx,cy,r,now);
   if(ck){const p=applyM(R,T[CW?ck.spire:START].c),a=1+Math.max(0,cp-.35)*1.4,x=cx+p[0]*r*a,y=cy-p[1]*r*a;if(p[2]>-.2){ctx.fillStyle="#efe2c4";ctx.strokeStyle="#16110c";ctx.lineWidth=DPR;ctx.beginPath();ctx.arc(x,y,5*DPR,0,6.2832);ctx.fill();ctx.stroke()}
@@ -2422,7 +2437,7 @@ const MAT_GEAR={
 // made as many times as you like
 const MAT_USE={medkits:{name:"Medkit",cost:{gel:2,hide:1},what:"Patches up a hurt squad or crew at once. Used by itself when they get hurt"},
   bombs:{name:"Pipe Bomb",cost:{powder:3,iron:1},what:"Clears a threat without a fight (not a Spire Warden). No loot from it"},
-  stims:{name:"Stim Shot",cost:{gel:2,bone:1},what:"+1 strength for one fight. Take it from the threat card"},
+  stims:{name:"Stim Shot",cost:{gel:2,bone:1},what:"+1 strength for one fight. Take it from a threat's Details"},
   charms:{name:"Copper Charm",cost:{copper:3,bone:1},tide:true,what:"A gift the Tidefolk love: their trust goes up a whole step. The crew takes them along"}};
 const matsOf=()=>{if(!S.mats||typeof S.mats!=="object")S.mats={};return S.mats};
 const matName=k=>MATS[k]?MATS[k].name.toLowerCase():k;
@@ -2438,8 +2453,8 @@ function matDrop(t,name){const D=MAT_DROP[t];if(!D)return;const got=[];for(const
 function matHeal(where){if((S.k.medkits|0)<1)return"";S.k.medkits--;if(where==="x"&&S.x)S.x.hurt=0;else S.wounded=0;return" A medkit patches them up, and they are ready again."}
 function matBomb(p,th,ms){if(!(th.lvl>0)||p.t==="warden"||(S.k.bombs|0)<1)return;S.k.bombs--;ms.got.push(CARD.pi);CARD=null;say("A pipe bomb clears the "+th.name.toLowerCase()+" out of the way.");afterClear();dirty=true;save()}
 // the threat card's extra buttons: a pipe bomb, a stim shot
-const matBombBtn=th=>(th.lvl>0&&(S.k.bombs|0)>0&&th.name!=="Spire Warden"?btn("bomb","Throw a pipe bomb","Clears it, no fight and no loot · "+S.k.bombs+" left",null):"")+
-  (th.lvl>0&&(S.k.stims|0)>0&&!S.k.stimOn?btn("mx:stim","Take a stim shot","+1 strength for this fight · "+S.k.stims+" left",null):"");
+const matBombBtn=th=>th.lvl>0&&(S.k.bombs|0)>0&&th.name!=="Spire Warden"?btn("bomb","Throw a pipe bomb","Clears it, no fight and no loot · "+S.k.bombs+" left",null):"";
+const matStimBtn=th=>th.lvl>0&&(S.k.stims|0)>0&&!S.k.stimOn?btn("mx:stim","Take a stim shot","+1 strength for this fight · "+S.k.stims+" left",null):"";   // in the threat's window
 // veins in the rock: one cell in three in the clay and below has one; they show as specks before you dig
 function veinAt(r,c){if(c===SHAFT||FIND(r,c))return null;if(BKSWAP)return bkVeinAt(BKSWAP.key,r,c);const h=h3(r,c,991);if(r<3)return h<.08?"bone":null;if(h>.3)return null;return r<6?"copper":r<9?"iron":h<.15?"crystal":"wire"}
 const veinSize=r=>30+6*r;   // what a Mine can still dig out of a vein after the first haul
@@ -2947,6 +2962,14 @@ function cbMark(o,now){const[,,x0,y0,s]=o,x=x0+s*.42,y=y0+s*.18,f=reduced?1:.8+.
   ctx.fillStyle="#8a7f70";ctx.beginPath();ctx.moveTo(x-s*.34,y+s*.14);ctx.lineTo(x-s*.34,y-s*.02);ctx.arc(x,y-s*.02,s*.34,Math.PI,0);ctx.lineTo(x+s*.34,y+s*.14);ctx.closePath();ctx.fill();
   ctx.fillStyle="#0e0b08";ctx.beginPath();ctx.moveTo(x-s*.22,y+s*.14);ctx.lineTo(x-s*.22,y);ctx.arc(x,y,s*.22,Math.PI,0);ctx.lineTo(x+s*.22,y+s*.14);ctx.closePath();ctx.fill();
   ctx.fillStyle="#ffcf7a";ctx.beginPath();ctx.arc(x+s*.13,y-s*.08,Math.max(1,s*.06*f),0,6.2832);ctx.fill()}
+// on another world's globe: your bunker's hatch on the tile it was dug from
+function bkAwayMarks(vis,cx,cy,r,tr,obs,pk){const B=pk&&cbAt("w:"+pk);if(!B||!Number.isInteger(B.tile))return;const A=awayTiles(pk);
+  for(let v=0;v<vis.length;v+=3){if(vis[v]!==B.tile)continue;const z=vis[v+1],s=tr*.66*(.5+.5*z);if(s<4*DPR)return;const c=A[B.tile].c;
+    obs.push([z+.001,"_bk",cx+dot([R[0],R[1],R[2]],c)*r,cy-dot([R[3],R[4],R[5]],c)*r,s,0,vis[v+2],B.tile,1]);return}}
+function bkAwayMark(o,now){const[,,x0,y0,s]=o,x=x0-s*.3,y=y0+s*.2,f=reduced?1:.85+.15*Math.sin(now/260);
+  const g=ctx.createRadialGradient(x,y-s*.2,0,x,y-s*.2,s*.8);g.addColorStop(0,"rgba(240,164,58,"+(.3*f).toFixed(3)+")");g.addColorStop(1,"rgba(240,164,58,0)");ctx.fillStyle=g;ctx.fillRect(x-s*.8,y-s,s*1.6,s*1.6);
+  ctx.fillStyle="#c8bca6";ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,DPR);ctx.beginPath();ctx.moveTo(x-s*.32,y);ctx.arc(x,y,s*.32,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#2a231b";ctx.fillRect(x-s*.08,y-s*.18,s*.16,s*.18);ctx.fillStyle="#ffcf7a";ctx.fillRect(x-s*.04,y-s*.14,s*.08,Math.max(1,s*.05))}
 // ---- the surface above another bunker, in the cutaway's sky strip. A cave bunker's: this world's land, seen the other way,
 // with a rock outcrop and the cave mouth where the home bunker's hatch is. A planet's: its own land and sky, and a hatch.
 function paintMouth(g,hx,gy,cw,dl){const r=cw*.62;g.fillStyle=col([92,84,74],.6+.45*dl);g.strokeStyle=INK;g.lineWidth=Math.max(1,1.2*DPR);g.beginPath();g.moveTo(hx-r*1.5,gy);
@@ -3978,7 +4001,9 @@ const HELP=[
       "<li><b>This panel:</b> drag its handle up or down. The tabs are its windows; Here is whatever you tapped last.</li>"+
       "<li><b>Places</b> (a tab): every bunker you have and every building that does a job, with tile numbers. Tap one to go there: below the bunker, down a cave bunker, up to the station, or across the planet.</li>"+
       "<li><b>Your worlds:</b> a world you don't crack lives on. Crack another planet and home carries on without you, sending your new colony everything it makes beyond its own needs. Each world you keep is listed at the top of Places: tap <b>Go there</b> to step through the Spire link.</li>"+
-      "<li><b>Cave bunkers</b> can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"],
+      "<li><b>Less at once:</b> a section with a <b>+</b> folds open when you tap its title, and folds away again. A threat's <b>Details</b> opens a window with its strength, how it fights, your weapon and abilities; ✕, Esc or a tap outside closes it.</li>"+
+      "<li><b>Bunkers you start</b> (in caves, or on other planets) can be stripped and abandoned (from inside one, under This bunker): everyone comes home, the rooms give back half their cost, and you can settle another. The home bunker stays.</li></ul>"],
+  ["bunkers","Bunkers: home, caves and other planets",()=>bunkerHelp()],
   ["side","Rebellion or Republic",()=>sideHelp()],
   ["arms","Weapons and upgrades",()=>armsHelp()],
   ["fleet","Planets and ships",()=>fleetHelp()]];
@@ -4131,6 +4156,8 @@ const ACH=[
   {k:"pop50",n:"A town",w:"Fifty people in one colony",t:()=>S.pop>=50},
   {k:"tiles30",n:"Spreading out",w:"Hold thirty tiles",t:()=>S.owned.size>=30},
   {k:"cave",n:"Underground",w:"Open a bunker in a cave",t:()=>cbList().length>=1},
+  {k:"dugin",n:"Dug in",w:"Start a bunker on another planet",t:()=>bkWorlds().length>=1},
+  {k:"bk4",n:"Warren",w:"Four bunkers at once, home included",t:()=>bkKeys().length>=3},
   {k:"raid",n:"Held the line",w:"Beat a raid",t:()=>raidOf().won>=1},
   {k:"raid10",n:"Bulwark",w:"Beat ten raids on one world",t:()=>raidOf().won>=10},
   {k:"fw10",n:"Puppet master",w:"Win ten fights by hand",t:()=>achN("fw")>=10},
@@ -4510,8 +4537,8 @@ function fleetAct(a){const[k,x,y]=a.split(":");
 function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100)/100).toString(),sg=v=>(v>=0?"+":"")+r2(v),
     chip=(a,l,dis)=>'<button class="plchip" type="button" data-act="fx:'+a+'"'+(dis?" disabled":"")+">"+l+"</button>",row=(name,chips,note)=>'<div class="plrow"><b>'+name+"</b>"+chips+(note?"<small>"+note+"</small>":"")+"</div>";
   let h='<div class="pane"><div class="tile-h">Fleet</div><p class="meta">'+sysName()+" · your ships and the planets around you</p>";
-  h+='<div class="opt"><span>Supplies</span><p>Your planets send '+sg(PI.sc)+" scrap, "+sg(PI.wa)+" water and "+sg(PI.fo)+" food a second. Your ships use "+r2(FU.sc)+" scrap, "+r2(FU.wa)+" water and "+r2(FU.fo)+" food a second."+
-    (flShort()?' <b>Short of supplies: your ships fight at half strength.</b>':"")+(plMine().length?" Pirates (and the Republic, for what you take from it) hit your planets now and then: guns there and warships at the yard defend them.":"")+"</p></div>";
+  h+='<div class="opt"><span>Supplies</span><p>Your planets send '+sg(PI.sc)+" scrap, "+sg(PI.wa)+" water and "+sg(PI.fo)+" food a second; your ships use "+r2(FU.sc)+", "+r2(FU.wa)+" and "+r2(FU.fo)+"."+
+    (flShort()?' <b>Short of supplies: your ships fight at half strength.</b>':"")+"</p></div>";   // (attacks on your planets: in the Guide, and the card that warns of one)
   // ships
   h+='<div class="opt"><span>Your ships · '+f.ships.length+(f.ships.length?" · battle strength "+r2(flStr(shipsAt())):"")+"</span>";if(!f.ships.length&&!f.job)h+="<p>No ships yet.</p>";
   for(const s of f.ships){const D=SHIPS[s.t],m=s.at==="dock"?null:f.mis.find(x=>"m"+x.id===s.at),p=m?sysPlanets().find(x=>x.key===m.to):null;
@@ -4525,9 +4552,9 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
       '<div class="acts">'+btn("fx:jumpgo","Yes, jump","Fold space",null,"primary")+btn("fx:jumpno","Not yet","Stay",null)+"</div>"}
   h+="</div>";
   // the yard
-  const why=yardWhy();h+='<div class="opt"><span>Build a ship</span>'+(why?"<p>"+why+"</p>":"")+'<div class="acts">'+
-    Object.keys(SHIPS).filter(k=>!SHIPS[k].need||(S.unl&&S.unl["b_"+SHIPS[k].need])).map(k=>{const D=SHIPS[k],w=why||shipWhy(k);
-      return btn("fx:build:"+k,D.name,matCostTxt(D.cost)+" · crew "+D.crew+(D.carry?" + "+D.carry+(k==="troop"?" troops":" settlers"):"")+" · "+D.what+(w&&!why?" · "+w:""),null,"",!!w)}).join("")+"</div></div>";
+  const why=yardWhy(),kinds=Object.keys(SHIPS).filter(k=>!SHIPS[k].need||(S.unl&&S.unl["b_"+SHIPS[k].need]));h+='<div class="opt">'+fold("yard","Build a ship",why||kinds.length+" kinds · "+kinds.filter(k=>!shipWhy(k)).length+" you can build now",(why?"<p>"+why+"</p>":"")+'<div class="acts">'+
+    kinds.map(k=>{const D=SHIPS[k],w=why||shipWhy(k);
+      return btn("fx:build:"+k,D.name,matCostTxt(D.cost)+" · crew "+D.crew+(D.carry?" + "+D.carry+(k==="troop"?" troops":" settlers"):"")+" · "+D.what+(w&&!why?" · "+w:""),null,"",!!w)}).join("")+"</div>")+"</div>";
   // the planets
   for(const m of f.mis.filter(x=>x.phase==="fight")){const p=plFind(m.to);if(!p)continue;const ships=m.ships.map(i=>f.ships.find(s=>s.id===i)).filter(Boolean),kind=plFoe(p),w=flPick(ships,kind,m.w),WL=flWeapons(ships);
     h+='<div class="opt"><span>Battle over '+p.name+"</span><p>The defenders come up to meet your fleet, "+Math.max(0,Math.ceil(PL.wait-m.t))+" s. Your strength "+r2(flStr(ships)+swBonus(w,kind))+" against their defence "+plDef(p)+" of 4. You fight with "+flWLine(w,kind)+".</p>"+
@@ -4535,7 +4562,7 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
   const tc=thrOf().cur,tp=tc&&plFind(tc.key);if(tc&&tp){const kind=thrKind(tc),w=flPick(pdefShips(),kind,tc.w),WL=flWeapons(pdefShips()),to=plAt(tc.key);
     h+='<div class="opt"><span>Under attack</span><p><b>'+(tc.who==="republic"?"A Republic strike force is":"Pirates are")+" coming for "+tp.name+"</b>, "+Math.max(0,Math.ceil(PL.warn-tc.t))+" s. Defence there: "+r2(pdefP(to)+swBonus(w,kind))+" against their "+tc.lvl+" of 4. Your defenders fight with "+flWLine(w,kind)+(plDomes(to)?", under a shield dome":"")+".</p>"+
     '<div class="acts">'+btn("fx:dfight","Fight it out","Your defenders against them",null,"primary")+btn("fx:dquick","Quick fight","Let it play out",null,"")+(WL.length>1?btn("fx:dw","Weapon: "+SHIPW[w].name,"Tap to switch",null,""):"")+"</div></div>"}
-  const planetRows=L=>{let h="";for(const p of L){const fac=plFac(p),K=PLK[p.kind],o=plAt(p.key),m=f.mis.find(x=>x.to===p.key),pre=kindName(p.kind)+(K?" · good: "+K.good+" · bad: "+K.bad:"")+(S.world>0&&p.spires?" · "+p.spires+" Spire"+(p.spires>1?"s":""):"")+". ";
+  const planetRows=L=>{let out="";for(const p of L){let h="";const fac=plFac(p),K=PLK[p.kind],o=plAt(p.key),m=f.mis.find(x=>x.to===p.key),pre=kindName(p.kind)+(K?" · good: "+K.good+" · bad: "+K.bad:"")+(S.world>0&&p.spires?" · "+p.spires+" Spire"+(p.spires>1?"s":""):"")+". ";
     const doing=m?(m.k==="settle"?"Settlers on the way":m.k==="envoy"?"Your envoy is "+(m.phase==="back"?"coming back":"on the way"):m.phase==="fight"?"Your fleet is fighting there":"Your fleet is "+(m.phase==="back"?"coming back":"on the way"))+(m.phase==="fight"?"":", "+Math.max(0,Math.ceil(m.total-m.t))+" s")+". ":"";
     if(fac==="you"){const q=plRates(p,o),cap=plCap(p,o);
       const bk=cbAt("w:"+p.key),bw=bk?"":bkWorldWhy(p.key);
@@ -4547,17 +4574,20 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
     else if(fac==="empty"){const w=misWhy("settle",p);h+=row(p.name,chip("settle:"+p.key,"Settle it",!!w),pre+doing+"Nobody lives there."+(w&&!m?" "+w+".":""))}
     else if(fac==="neutral"){const t=plTrust(p),we=misWhy("envoy",p),wa=misWhy("attack",p);
       h+=row(p.name,chip("envoy:"+p.key,"Send an envoy",!!we)+chip("attack:"+p.key,"Take it by force",!!wa),pre+doing+(p.natives==="tide"?"The Tidefolk live there":"People live there")+", and answer to nobody. They're "+["wary","curious","friendly","ready to join you"][Math.min(3,Math.floor(t))]+" ("+Math.floor(t)+" of 3): each envoy brings a "+PL.gift+"-scrap gift, and at 3 they join you. Or take it by force (troops must land), defence "+plDef(p)+" of 4."+(we&&wa&&!m?" "+we+".":""))}
-    else{const wa=misWhy("attack",p);h+=row(p.name,chip("attack:"+p.key,"Take it by force",!!wa),pre+doing+"A Republic colony: a garrison, a landing field and a flag. Defence "+plDef(p)+" of 4."+(wa&&!m?" "+wa+".":""))}}
-    return h};
+    else{const wa=misWhy("attack",p);h+=row(p.name,chip("attack:"+p.key,"Take it by force",!!wa),pre+doing+"A Republic colony: a garrison, a landing field and a flag. Defence "+plDef(p)+" of 4."+(wa&&!m?" "+wa+".":""))}
+    if(fac==="giant"){out+=h;continue}   // nothing to fold: a gas giant is one line
+    const t=fac==="neutral"?plTrust(p):0,sum=fac==="you"?"Yours: "+o.people+" of "+plCap(p,o)+" people"+(cbAt("w:"+p.key)?" · your bunker":""):fac==="empty"?"Nobody lives there":fac==="neutral"?(p.natives==="tide"?"The Tidefolk":"People of their own")+", "+["wary","curious","friendly","ready to join you"][Math.min(3,Math.floor(t))]+" ("+Math.floor(t)+" of 3)":"A Republic colony · defence "+plDef(p)+" of 4";
+    out+=fold("pl:"+p.key,p.name,sum+(doing?" · "+doing.trim():""),h)}
+    return out};
   h+='<div class="opt"><span>The planets of '+sysName()+"</span>"+planetRows(sysPlanets())+"</div>";
   for(const s of sysNear()){const open=ui_().near===String(s.b),cnt=k=>s.planets.filter(p=>plFac(p)===k).length;
     h+='<div class="opt"><span>Nearby · '+s.name+" · "+s.travel+" s away</span>"+(open?planetRows(s.planets):"<p>"+s.planets.length+" planet"+(s.planets.length===1?"":"s")+": "+
       [["you","yours"],["empty","empty"],["neutral","with people of their own"],["republic","Republic"],["giant","gas giant"+(cnt("giant")>1?"s":"")]].filter(([k])=>cnt(k)).map(([k,l])=>cnt(k)+" "+l).join(", ")+".</p>")+
       '<div class="acts">'+btn("fx:near:"+s.b,open?"Fold it away":"Show its planets",open?"":"Ships reach it in "+s.travel+" s",null,"")+"</div></div>"}
   // Builder tech
-  const bs=bsList().length;h+='<div class="opt"><span>Builder tech · '+(S.world>0||bs?bs+" Spire"+(bs===1?"":"s")+" held since the crack":"after the crack")+"</span>"+
+  const bs=bsList().length,learnt=BTECH.filter(b=>S.unl&&S.unl["b_"+b.k]).length;h+='<div class="opt">'+fold("btech","Builder tech · "+(S.world>0||bs?bs+" Spire"+(bs===1?"":"s")+" held since the crack":"after the crack"),learnt+" of "+BTECH.length+" learned",
     (S.world>0||bs?"":"<p>Every Spire you hold after the crack teaches Builder tech.</p>")+'<div class="plist">'+
-    BTECH.map(b=>{const on=!!(S.unl&&S.unl["b_"+b.k]);return'<div class="prow '+(on?"ok":"")+'"><div>'+(on?"✓ ":"○ ")+"<b>"+b.name+"</b> · "+b.n+" Spire"+(b.n>1?"s":"")+"</div><small>"+b.what[0].toUpperCase()+b.what.slice(1)+".</small></div>"}).join("")+"</div></div>";
+    BTECH.map(b=>{const on=!!(S.unl&&S.unl["b_"+b.k]);return'<div class="prow '+(on?"ok":"")+'"><div>'+(on?"✓ ":"○ ")+"<b>"+b.name+"</b> · "+b.n+" Spire"+(b.n>1?"s":"")+"</div><small>"+b.what[0].toUpperCase()+b.what.slice(1)+".</small></div>"}).join("")+"</div>")+"</div>";
   return h+"</div>"}
 function fleetHelp(){return"<ul><li><b>Your planets:</b> settle empty planets with a colony ship; talk neutral ones round with an envoy (a "+PL.gift+"-scrap gift each visit, and at 3 of 3 they join you) or take them by force; take the Republic's by force. Troop ships hold the ground you win. Each kind of planet is good for something and bad for something.</li>"+
   "<li><b>Build them up</b> from the Fleet tab: habitats (room for people), farms, stills and mines. Two people work each building. What a planet makes beyond its own needs comes to your colony, and a planet that can't feed itself draws on the colony.</li>"+
@@ -5072,14 +5102,12 @@ function mapHTML(){const e=S.exp,i=e.i,M=xGen(i),ms=xMS(i),t=xTile(i),bi=xBio(i)
     if(CARD.kind==="artifact"){const A=ARTS[CARD.art];return'<div class="meta">Rare artifact</div><div class="tile-h">'+A.name+"</div><p>"+A.desc+"</p><p><b>"+A.txt+"</b> "+(CARD.note||(aw?"It works once the crew brings it home.":"It works from now on."))+'</p><div class="acts">'+btn("ok","Keep exploring","",null,"primary")+"</div>"}
     if(CARD.kind==="ruin"){const G=CFG.veh.glyphs,n=Math.min(G,S.glyphs+(aw?S.x.glyphs:0));return'<div class="meta">Builder ruin</div><div class="tile-h">A glyph</div><p>A wall of Builder marks around a sealed arch. One mark is cut deeper than the rest, and you copy it down.</p>'+(CARD.note?"":'<div class="glyrow">'+glyphSVG(Math.max(0,n-1))+"</div><p><b>The "+GLYPHS[Math.max(0,n-1)][0]+" glyph.</b> In the Library atlas it is the digit "+Math.max(0,n-1).toString(16).toUpperCase()+".</p>")+'<p>'+
       (CARD.note||"Glyphs: "+n+" of "+G+". A Builder Gate would need them."+(aw?" They come home with the crew.":""))+'</p><div class="acts">'+btn("ok","Keep exploring","",null,"primary")+"</div>"}
-    if(CARD.kind==="threat"&&CARD.abPick)return abPickHTML();
     if(CARD.kind==="threat"){const th=thOf(M.pois[CARD.pi].t),q=aw?crewP():squadP(),P=q.P,pct=Math.round(100*P/(P+th.lvl)),FO=foeOf(M.pois[CARD.pi].t,i,CARD.pi);
       let h='<div class="meta">Threat · danger '+th.lvl+'</div><div class="tile-h">'+th.name+"</div><p>"+th.desc+"</p>";
-      if(th.lvl>0)h+="<p>"+(aw?"Crew":"Squad")+" strength "+P+" ("+q.base+" from your people"+(q.gear?", "+q.gear+" from gear":"")+(q.morale?", "+q.morale+(aw?" from skill and rest":" from morale"):"")+") against danger "+th.lvl+": "+pct+"% to win. If you lose, the "+(aw?"crew goes back to the ship hurt":"squad comes home hurt")+" and rests for a while. The threat stays. Nobody dies.</p>";
-      if(th.lvl>0)h=foePic(FO)+h+threatAbHTML(FO);
+      if(th.lvl>0)h=foePic(FO)+h+'<p class="odds">'+(aw?"Crew":"Squad")+" "+P+" against danger "+th.lvl+": <b>"+pct+"% to win</b></p>";   // the rest is a tap away, in the window
       const payB=aw?btn("pay",th.payTxt,"Costs "+th.pay+" steps of rations · always works",null,th.lvl>0?"":"primary",S.x.steps<th.pay):btn("pay",th.payTxt,"Costs "+costText(th.pay)+" · always works",th.pay,th.lvl>0?"":"primary");
       h+='<div class="acts">'+(th.lvl>0?btn("play","Fight it out","You work the stick · "+FW[fightWeapon()].name.toLowerCase(),null,"primary")+btn("fight","Quick fight",pct+"% to win",null):"")+payB+matBombBtn(th)+btn("back","Step back","Deal with it later",null)+
-        (th.lvl>0&&fightWeapons().length>1?btn("fw","Weapon: "+FW[fightWeapon()].name,(modAb(fightWeapon()).length?WMOD[fightWeapon()].name+" fitted · ":"")+"Tap to switch",null):"")+(th.lvl>0&&abKnown().some(abActive)?btn("fab","Abilities","Pick the two you bring",null):"")+"</div>";return h}
+        (th.lvl>0?btn("win:threat","Details","Its strength, how it fights · your weapon and abilities",null,"more"):"")+"</div>";return h}
     if(CARD.kind==="village")return tideCardHTML();if(CARD.kind==="event"&&aw){const ev=AEVENTS[M.pois[CARD.pi].e];return'<div class="meta">Event</div><div class="tile-h">'+ev.title+"</div><p>"+ev.text+'</p><div class="acts">'+
       ev.opts.map((o,j)=>btn("ev:"+o[1],o[0],(o[2]?"Costs "+o[2]+" steps"+(o[3]?" · ":""):"")+(o[3]||(o[1]==="close"?"It stays here for later":"")),null,j===0?"primary":"",o[2]>S.x.steps)).join("")+"</div>"}
     if(CARD.kind==="landmark"&&aw){const c=CODEX[M.pois[CARD.pi].cx];return'<div class="meta">Site · for the codex</div><div class="tile-h">'+c.site.charAt(0).toUpperCase()+c.site.slice(1)+"</div><p>"+c.desc+"</p><p><b>"+c.name+".</b> "+c.txt+" "+(CARD.note||"It goes in the codex when the crew gets home.")+'</p><div class="acts">'+btn("ok","Keep exploring","",null,"primary")+"</div>"}
@@ -5419,11 +5447,11 @@ function expHTML(){if(S.x)return"<p>The expedition ship is "+xWhere()+".</p>"+'<
   return h+'<div class="acts"><button class="act primary" data-act="xlaunch"'+(r.ok?"":" disabled")+"><span>Launch the expedition</span><small>"+(r.ok?"Uses "+r.fuelUnits+" fuel"+(r.cost?", "+r.cost+" scrap":"")+" and "+costText(rationCost(n)):"Fix the red checks first")+"</small></button></div>"}
 function shipHTML(){const x=S.x,D=XWORLDS[x.w],u=holdUsed();
   let h='<div class="tile-h">Your ship</div><p>Down on the '+aBio(x.w,awayTiles(x.w)[x.site].b).name.toLowerCase()+". "+crewNames(x.crew)+(x.hurt>0?(x.crew.length>1?" are":" is")+" resting ("+Math.ceil(x.hurt)+" s).":(x.crew.length>1?" are":" is")+" ready.")+"</p>";
-  h+='<div class="plist"><div class="prow"><div><b>Rations</b> · '+x.steps+" steps</div><small>Spent walking land you haven't charted. Charted land is free.</small></div>"+
+  h+=fold("ship","Aboard",x.steps+" steps of rations · hold "+Math.floor(u)+" / "+x.cap+(x.notes.length?" · "+x.notes.length+" for the codex":"")+(x.arts.length||x.glyphs?" · "+(x.arts.length+x.glyphs)+" finds":""),'<div class="plist"><div class="prow"><div><b>Rations</b> · '+x.steps+" steps</div><small>Spent walking land you haven't charted. Charted land is free.</small></div>"+
     '<div class="prow"><div><b>Hold</b> · '+Math.floor(u)+" / "+x.cap+"</div><small>"+(u?["scrap","water","food"].filter(k=>x.hold[k]>0).map(k=>Math.floor(x.hold[k])+" "+k).join(" · "):"Empty")+"</small></div>"+
     '<div class="prow"><div><b>Codex</b> · '+x.notes.length+" new</div><small>"+(x.notes.length?x.notes.map(k=>CODEX[k].name).join(" · ")+". It takes effect once you're home.":"Find sites on this world to learn from them.")+"</small></div>"+
     (x.veh?'<div class="prow"><div><b>Vehicle</b> · '+VEH[x.veh].name+"</div><small>"+VEH[x.veh].away+"</small></div>":"")+
-    (x.arts.length||x.glyphs?'<div class="prow"><div><b>Finds</b> · '+(x.arts.length+x.glyphs)+"</div><small>"+x.arts.map(k=>ARTS[k].name).concat(x.glyphs?[x.glyphs+" glyph"+(x.glyphs>1?"s":"")]:[]).join(" · ")+". They come home with the crew.</small></div>":"")+"</div>";
+    (x.arts.length||x.glyphs?'<div class="prow"><div><b>Finds</b> · '+(x.arts.length+x.glyphs)+"</div><small>"+x.arts.map(k=>ARTS[k].name).concat(x.glyphs?[x.glyphs+" glyph"+(x.glyphs>1?"s":"")]:[]).join(" · ")+". They come home with the crew.</small></div>":"")+"</div>");   // the ship's stores, folded under a line
   h+='<div class="acts">'+btn("xwalk","Walk the landing site","Free",null,"",x.hurt>0)+btn("flyhome","Fly home",D.travel+" s back to the Ashen World",null,"primary")+"</div>";
   if(u)h+='<div class="acts">'+["scrap","water","food"].filter(k=>x.hold[k]>0).map(k=>btn("dump:"+k,"Leave "+Math.min(XP.hold.unit,Math.floor(x.hold[k]))+" "+k,"Make room in the hold",null)).join("")+"</div>";
   return h+bkWorldHTML(x.w,"ship")+tideOutHTML(x.site)+baseNote(x.site)+baseHTML(x.site)}
@@ -5438,7 +5466,7 @@ function awayHTML(){const x=S.x,D=XWORLDS[x.w],A=awayTiles(x.w),w=xw(x.w);
     const s=w.maps[sel]?null:aSite(x.w,sel);
     return h+(s?"<p>Kestrel's old survey marks a site here.</p>":"")+'<div class="acts">'+btn("land","Land here","The crew starts from this tile",null,"primary")+"</div>"+'<p class="meta">Tap another tile to look before you land.</p>'}
   if(sel===x.site)return h+shipHTML();
-  h+='<div class="tile-h">'+bi.name+"</div><p>"+bi.desc+"</p>";
+  h+='<div class="tile-h">'+bi.name+"</div><p>"+bi.desc+"</p>";{const B=cbAt("w:"+x.w);if(B&&B.tile===sel)h+=bkWorldHTML(x.w,"tile")}   // your bunker here
   h+=tideTileNote(sel);if(t.b==="msea"&&XWORLDS[x.w].nobell)return h+"<p>Nothing goes down into molten rock: the bell would melt.</p>";if(t.b==="msea"&&x.veh!=="bell")return h+"<p>With the diving bell aboard, the crew could go down there"+(x.w==="glass"?", cutting through the ice":"")+".</p>";
   const s=t.b==="msea"?null:aSite(x.w,sel);
   if(chart)return h+tideOutHTML(sel)+baseHTML(sel)+"<p>Charted. Walking it costs no rations."+(s&&s.got?" You've been to "+CODEX[s.cx].site+" here.":"")+"</p>"+'<div class="acts">'+btn("xwalk","Walk this tile","Free on charted land",null,"",x.hurt>0)+"</div>";
@@ -8365,7 +8393,12 @@ function wmodMake(k){if(!matShopReady()||wmodWhy(k))return false;const M=WMOD[k]
 function wmodHTML(){const ks=Object.keys(WMOD).filter(k=>!FW[k].gear||S.gear[FW[k].gear]),M=wmodOf();
   return'<p class="meta">Weapon mods</p><p>Fight with a modded weapon and the squad is 1 stronger, and the mod\'s trick is on all through every round.</p><div class="acts">'+
     ks.map(k=>{const W=WMOD[k],on=!!M[k],why=wmodWhy(k);return btn("wm:"+k,(on?"✓ ":"")+W.name,FW[k].name+": "+PUP.ABIL[W.ab].say.toLowerCase()+(on?" · fitted":" · "+matCostTxt(W.cost)+(why?" · "+why:"")),null,on?"primary":"",on||!!why)}).join("")+"</div>"}
-function armsHelp(){return"<ul><li><b>Squad weapons</b> are made at a running Workshop: the salvage spear, tack gun, scrap bow and saw stars from scrap, and two from what beasts leave behind: <b>Crab Claws</b> (chitin: one clean pinch pops it) and the <b>Acid Spitter</b> (mutagel and hide: globs that arc, drop and splash). Switch weapons on a threat's card.</li>"+
+function bunkerHelp(){return"<ul><li><b>Every bunker works the same way.</b> Dig the shaft down from the top, one row at a time; dig sideways from an open space; fit out rooms; rooms of the same kind side by side work better. Each bunker has its own power (a small battery at the hatch, then generators) and its own people to work it, and what it makes goes into your shared stores.</li>"+
+  "<li><b>Cave bunkers:</b> walk a tile you own until your squad has seen a cave mouth, then tap the tile: <b>Start a cave bunker</b> (2 people move down, up to "+CB_MAX+"). Caverns are already open, some with water seams, and the rock is rich in veins.</li>"+
+  "<li><b>On another planet:</b> land a crew there and tap your ship: <b>Start a bunker here</b> (two of the crew stay; one flies the ship home). Or, on a planet you hold, open it in the Fleet tab and tap <b>Dig a bunker</b> (2 people go out on the next supply run). One to a planet, and its rock holds that planet's veins.</li>"+
+  "<li><b>Smaller than home:</b> six rows deep, and no silo or fuel plant: the rocket is built at home.</li>"+
+  "<li><b>Getting around:</b> inside a bunker, a chip at the top for each of your bunkers takes you there; so does the Places tab. ⇧ or <b>Back</b> takes you up. Send people down or bring them home, strip every room or abandon it, under <b>This bunker</b>.</li></ul>"}
+function armsHelp(){return"<ul><li><b>Squad weapons</b> are made at a running Workshop: the salvage spear, tack gun, scrap bow and saw stars from scrap, and two from what beasts leave behind: <b>Crab Claws</b> (chitin: one clean pinch pops it) and the <b>Acid Spitter</b> (mutagel and hide: globs that arc, drop and splash). Switch weapons in a threat's <b>Details</b>, from its card.</li>"+
   "<li><b>Weapon mods</b>, at the Workshop too, one for each weapon. Fight with a modded weapon and your squad is 1 stronger, and its trick is on all through every round: "+Object.keys(WMOD).map(k=>FW[k].name.toLowerCase()+", "+WMOD[k].name.toLowerCase()+" ("+PUP.ABIL[WMOD[k].ab].say.toLowerCase()+")").join("; ")+".</li>"+
   "<li><b>Matchups:</b> every weapon fights some things better than others, and the odds on a threat's card already allow for that. The crab's shell turns acid that falls on it; raiders and the Warden can't grow claws or acid glands, so against those they put up their fists.</li>"+
   "<li><b>Armour and heavier weapons</b> come from the materials bench: each adds 1 to the squad's strength and wears out with use.</li>"+
@@ -8501,9 +8534,9 @@ function spacePay(){const x=S.x;if(!x||!x.enc)return;const D=SPACE_FOES[x.enc.k]
   if(D.pay){if(!afford(D.pay))return;pay(D.pay)}else if(D.steps){if(x.steps<D.steps)return;x.steps-=D.steps}else if(D.drift)x.t=Math.max(0,x.t-D.drift);
   say(D.payTxt+": "+D.short+" lets the ship go.");x.enc=null;dirty=true;save()}
 function spaceHTML(){const x=S.x;if(!x||!x.enc)return"";const D=SPACE_FOES[x.enc.k],can=D.pay?afford(D.pay):D.steps?x.steps>=D.steps:true,mine=abBring();
-  return'<div class="meta">Something alongside</div><div class="tile-h">'+D.title+"</div><p>"+D.hail+" The ship holds still until you answer. If nobody does within a minute, the crew fights it out on their own.</p>"+
-    "<p>"+(D.plural?"They have ":"It has ")+abList(D.ab)+"."+(mine.length?" You bring "+abList(mine)+".":"")+"</p>"+
-    '<div class="acts">'+btn("sfight","Fight it out","You work the stick",null,"primary")+btn("squick","Quick fight","The crew plays it out",null)+btn("spay",D.payTxt,D.pay?"Costs "+costText(D.pay):D.steps?"Costs "+D.steps+" steps of rations":"Costs "+D.drift+" s of the flight",null,"",!can)+"</div>"}
+  return'<div class="meta">Something alongside</div><div class="tile-h">'+D.title+"</div><p>"+D.hail+" Answer within a minute, or the crew fights it out on their own.</p>"+
+    '<div class="acts">'+btn("sfight","Fight it out","You work the stick",null,"primary")+btn("squick","Quick fight","The crew plays it out",null)+btn("spay",D.payTxt,D.pay?"Costs "+costText(D.pay):D.steps?"Costs "+D.steps+" steps of rations":"Costs "+D.drift+" s of the flight",null,"",!can)+
+    btn("win:space","Details","What "+(D.plural?"they have":"it has")+(mine.length?", what you bring":""),null,"more")+"</div>"}
 function drawFight(dt){if(!FIGHT){setView("surface");return}PUP.draw(ctx,FIGHT.g,W/DPR,H/DPR,DPR,dt)}
 
 // ---------------------------------------------------------------- input
@@ -8555,6 +8588,31 @@ document.getElementById("sys").onclick=()=>{if(VIEW==="stars")setView(CAMV==="aw
 const $=id=>document.getElementById(id);
 let dirty=true;
 const latlon=c=>{const la=Math.asin(c[1])*180/Math.PI,lo=Math.atan2(c[0],c[2])*180/Math.PI;return Math.abs(la).toFixed(0)+"°"+(la>=0?"N":"S")+" "+Math.abs(lo).toFixed(0)+"°"+(lo>=0?"E":"W")};
+// ---- a window over everything, for the details behind a card (owner, 15 Dec 2026: "when you encounter an enemy it shouldnt
+// show all the stats and everything right off make them expanded or even a window pop up"). WIN names what it shows; it is
+// drawn again with the panel, so it stays up to date, and it closes itself once what it shows is gone. ✕, a tap outside it
+// and Esc close it.
+let WIN=null,winLast="",winBack=null;   // winBack: what had the focus before it opened, to give it back
+const WINS={
+  // a threat on a tile map: the odds in full, how it fights and what it has, what you bring, your weapon and abilities
+  threat:()=>{if(VIEW!=="map"||!S.exp||!CARD||CARD.kind!=="threat")return null;const e=S.exp,i=e.i,M=xGen(i),aw=!!e.away,t=M.pois[CARD.pi].t,th=thOf(t);if(!(th.lvl>0))return null;
+    if(CARD.abPick)return{t:"Abilities",h:abPickHTML()};
+    const q=aw?crewP():squadP(),P=q.P,pct=Math.round(100*P/(P+th.lvl)),FO=foeOf(t,i,CARD.pi);
+    return{t:th.name,h:'<div class="meta">Threat · danger '+th.lvl+"</div><p>"+(aw?"Crew":"Squad")+" strength "+P+" ("+q.base+" from your people"+(q.gear?", "+q.gear+" from gear":"")+(q.morale?", "+q.morale+(aw?" from skill and rest":" from morale"):"")+") against danger "+th.lvl+": "+pct+"% to win.</p>"+
+      threatAbHTML(FO)+"<p>If you lose, the "+(aw?"crew goes back to the ship hurt":"squad comes home hurt")+" and rests for a while. The threat stays. Nobody dies.</p>"+
+      '<div class="acts">'+(fightWeapons().length>1?btn("fw","Weapon: "+FW[fightWeapon()].name,(modAb(fightWeapon()).length?WMOD[fightWeapon()].name+" fitted · ":"")+"Tap to switch",null):"")+(abKnown().some(abActive)?btn("fab","Abilities","Pick the two you bring",null):"")+matStimBtn(th)+
+      btn("win:close","Back to the card","",null,"primary")+"</div>"}},
+  // something alongside the ship in space: what it has and what you bring
+  space:()=>{const x=S.x;if(!x||!x.enc||VIEW!=="stars")return null;const D=SPACE_FOES[x.enc.k],mine=abBring();
+    return{t:D.title,h:'<div class="meta">Something alongside</div><p>'+(D.plural?"They have ":"It has ")+abList(D.ab)+".</p><p>"+(mine.length?"You bring "+abList(mine)+".":"Your people have no abilities yet: they learn them from what you build and find.")+"</p>"+
+      "<p>The ship holds still until you answer. If nobody does within a minute, the crew fights it out on their own.</p>"+'<div class="acts">'+btn("win:close","Back","",null,"primary")+"</div>"}}};
+function winOpen(k){if(!WINS[k])return;if(!WIN)winBack=document.activeElement;WIN={k};winLast="";renderWin()}
+function winClose(){if(CARD&&CARD.abPick)CARD.abPick=false;WIN=null;renderWin()}
+function renderWin(){const w=$("win");if(!w)return;const o=WIN&&WINS[WIN.k]?WINS[WIN.k]():null;
+  if(!o){WIN=null;winLast="";if(!w.hidden){w.hidden=true;const b=winBack;winBack=null;if(b&&b.focus&&b.isConnected!==false)try{b.focus({preventScroll:true})}catch(e){}}return}const html=o.h;$("winh").textContent=o.t;if(html!==winLast){$("winb").innerHTML=html;winLast=html}
+  if(w.hidden){w.hidden=false;const x=$("winx");if(x&&x.focus)try{x.focus({preventScroll:true})}catch(e){}}}
+$("win").addEventListener("click",e=>{if(e.target===$("win")){winClose();return}const b=e.target.closest&&e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&WIN){e.preventDefault();winClose()}});
 function fold(key,title,sum,body,def){const U=ui_();if(!U.fold||typeof U.fold!=="object")U.fold={};const open=key in U.fold?!!U.fold[key]:!!def;
   return'<div class="fold'+(open?" open":"")+'"><button class="foldh" type="button" data-act="fold:'+key+":"+(open?1:0)+'" aria-expanded="'+open+'"><span><b>'+title+"</b>"+(sum?"<small>"+sum+"</small>":"")+"</span><i>"+(open?"−":"+")+"</i></button>"+(open?'<div class="foldb">'+body+"</div>":"")+"</div>"}
 function foldAct(a){const i=a.lastIndexOf(":"),k=a.slice(0,i),U=ui_();if(!U.fold||typeof U.fold!=="object")U.fold={};U.fold[k]=a.slice(i+1)!=="1";uiSave();dirty=true}
@@ -8610,7 +8668,10 @@ function belowHTML(){if(BK&&!BKSWAP){if(cbAt(BK)){const k=BK;return inBk(k,()=>b
     if(cell.f==="aquifer")h+=cell.room==="pump"?" Water runs through this wall: this pump makes about twice as much.":" Water runs through this wall.";if(cell.room==="mine")h+=mineNote(selU);
     h+="</p>"+tempNote(cell.room);
     if(cell.room==="shop"){const left=Object.keys(CFG.gear).filter(g=>!S.gear[g]);
-      h+=on?(left.length?"<p>Craft gear for the squad. Each piece is made once and kept.</p><div class=\"acts\">"+left.map(g=>btn("gear:"+g,CFG.gear[g].name,CFG.gear[g].what+" · "+matCostTxt(CFG.gear[g].cost),CFG.gear[g].cost)).join("")+"</div>":"<p>All squad gear is made.</p>"):"<p>When this workshop is running you can craft squad gear here.</p>";if(on)h+=matShopHTML()+wmodHTML()}
+      if(!on)h+="<p>When this workshop is running you can craft squad gear here.</p>";else{const worn=Object.keys(MAT_GEAR).filter(k=>matMade(k)&&matCond(k)<100),M=wmodOf(),wk=Object.keys(WMOD).filter(k=>!FW[k].gear||S.gear[FW[k].gear]);
+        h+=fold("gear","Squad gear",left.length?left.length+" to craft, each made once and kept":"All squad gear is made",left.length?"<p>Craft gear for the squad. Each piece is made once and kept.</p><div class=\"acts\">"+left.map(g=>btn("gear:"+g,CFG.gear[g].name,CFG.gear[g].what+" · "+matCostTxt(CFG.gear[g].cost),CFG.gear[g].cost)).join("")+"</div>":"<p>All squad gear is made.</p>")+
+          fold("bench","Materials bench",(worn.length?worn.length+" piece"+(worn.length>1?"s":"")+" of gear to repair · ":"")+Object.keys(MAT_GEAR).filter(k=>!matMade(k)).length+" to make",matShopHTML(),worn.length>0)+
+          fold("wmod","Weapon mods",wk.filter(k=>M[k]).length+" of "+wk.length+" fitted",wmodHTML())}}
     return h+'<div class="acts">'+btn("uraze","Strip it","Get some parts back",null,"warn")+"</div>"}
   if(cell&&cell.d){
     if(shaft)return h+(S.h.secret&&!BKSWAP?siloHTML():BKSWAP&&r===0?bkMouthHTML(BKSWAP.key):'<div class="tile-h">Elevator shaft</div><p>Connects every row. Dig the cell below it to open the next row down.</p>');
@@ -8644,19 +8705,19 @@ function renderPanel(){
   // (data-keep) on the same subject keeps where it was scrolled to
   if(!same||html!==panelLast){const keep=same?panelScrolls(p):null;p.innerHTML=html;panelLast=html;if(keep)panelScrolls(p,keep);
     if(f){const again=p.querySelector('[data-act="'+f+'"]');if(again)try{again.focus({preventScroll:true})}catch(e){again.focus()}}}
-  updateButtons();uiTabsDraw();
+  updateButtons();uiTabsDraw();renderWin();
   const g=GOALS[S.goal];
   $("goal").innerHTML=g?"<span>Goal: "+g.text+"</span><b>"+Math.min(g.p()[0],g.p()[1])+" / "+g.p()[1]+"</b>":"<span>"+arkGoalDone()+"</span><b>✓</b>";
   $("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("");
 }
 function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]"))b.disabled=!matAfford(JSON.parse(b.dataset.cost))}
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
-function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}
+function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(a.startsWith("win:")){if(a==="win:close")winClose();else winOpen(a.slice(4));return}
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
   if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("wh:")){whereAct(a.slice(3));return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("side:")){sideAct(a.slice(5));renderPanel();return}if(a.startsWith("fx:")){fleetAct(a.slice(3));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
   if(a==="play"){threatFight("play");return}if(a==="fauto"){if(FIGHT)PUP.hand(FIGHT.g,0,FIGHT.lvYou);dirty=true;return}if(a==="fquit"){fightGiveUp();return}
   if(a==="fw"){const ws=fightWeapons();S.fw=ws[(ws.indexOf(fightWeapon())+1)%ws.length];dirty=true;return}
-  if(a==="fab"){if(CARD)CARD.abPick=!CARD.abPick;dirty=true;return}if(a.startsWith("fab:")){abToggle(a.slice(4));dirty=true;return}   // abilities
+  if(a==="fab"){if(CARD)CARD.abPick=!CARD.abPick;if(CARD&&CARD.abPick&&!WIN)winOpen("threat");dirty=true;return}if(a.startsWith("fab:")){abToggle(a.slice(4));dirty=true;return}   // abilities
   if(a==="sfight"){spaceFight("play");return}if(a==="squick"){spaceFight("quick");return}if(a==="spay"){spacePay();return}   // puppet fights
   if(a.startsWith("xd:"))shipAct(a.slice(3));else if(a.startsWith("xc:"))shipAct("c:"+a.slice(3));else if(a==="xr:+")shipAct("r+");else if(a==="xr:-")shipAct("r-");
   else if(a==="xlaunch")launchExp();else if(a==="land")landAt(sel);else if(a==="xexplore"||a==="xwalk")startAwayExp(VIEW==="away"&&S.x&&a==="xwalk"&&sel<0?S.x.site:sel);
@@ -8757,7 +8818,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},win:{html:()=>WIN?$("winb").innerHTML:"",k:()=>WIN?WIN.k:"",title:()=>WIN?$("winh").textContent:"",shown:()=>!$("win").hidden,open:k=>{winOpen(k);renderPanel()},close:()=>{winClose();renderPanel()}},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,home:()=>T,selU:k=>{selU=k;dirty=true;renderPanel()},genMap,caveMap,
       fn:{squadP,crewP,sightR,reachHome,reachAway,stepCost,holdCap},
