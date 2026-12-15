@@ -57,7 +57,7 @@ test('settle Cinderfall with a colony ship and build it up: a forge world digs s
   same(F.use(), { sc: 0, wa: 0, fo: 0 }); assert.match(S.log.join(' '), /6 people start a settlement/);
   // build it up: a mine, a farm and a still; a forge world is all metal
   rich(S); const sc0 = S.res.scrap; for (const b of ['mine', 'farm', 'still']) dev.act('fx:b:cinder:' + b);
-  assert.equal(S.res.scrap, sc0 - 40 - 50 - 45); same(o.b, { hab: 0, farm: 1, still: 1, mine: 1 });
+  assert.equal(S.res.scrap, sc0 - 40 - 50 - 45); same(o.b, { hab: 0, farm: 1, still: 1, mine: 1, guns: 0 });
   const q = F.rates('cinder'); assert.ok(q.sc > .4, 'plenty of scrap: ' + JSON.stringify(q)); assert.ok(q.fo < 0 && q.wa < 0, 'but it eats more than it grows');
   dev.run(0.01); same(dev.E().pl, F.pin(), 'what it makes reaches the colony');
   assert.equal(F.cap('cinder'), 6, 'a forge world has room for few'); dev.act('fx:b:cinder:hab'); assert.equal(F.cap('cinder'), 9);
@@ -182,4 +182,59 @@ test('the Guide explains planets and ships', () => {
   const { dev } = boot(); dev.uix.setTab('guide'); dev.act('help:fleet'); const g = text(dev.panel());
   assert.match(g, /Your planets: settle empty planets with a colony ship/); assert.match(g, /Builder tech: every Spire you hold after the crack/); assert.match(g, /fold drive \(4\)/);
   assert.match(g, /Spires: the Ashen World has twelve/);
+});
+
+test('nearby stars: the systems beside yours have planets of their own, and ships reach them in a few minutes', () => {
+  const r = readyToCrack(), { dev, S } = r, F = dev.fleet; more(S, 20); dev.run(0.01); rich(S);
+  const near = F.near(); assert.ok(near.length >= 2 && near.length <= 3, 'two or three stars beside yours');
+  for (const s of near) {
+    assert.match(s.name, /'s system$/); assert.ok(s.travel >= 150 && s.travel <= 210, 'a few minutes: ' + s.travel);
+    for (const p of s.planets) { assert.ok(p.key.startsWith('n' + s.b + 'p')); assert.equal(p.near, s.name); assert.ok(p.travel >= s.travel); }
+    const land = s.planets.filter(p => p.fac !== 'giant'); if (land.length >= 2) assert.ok(land.some(p => p.fac === 'republic'), 'the Republic is out there');
+  }
+  assert.equal(F.all().length, F.planets().length + near.reduce((a, s) => a + s.planets.length, 0));
+  // the Fleet tab folds each one away until you open it
+  dev.uix.setTab('fleet'); let p = text(dev.panel()); const s0 = near[0];
+  assert.match(p, new RegExp('Nearby · ' + s0.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' · ' + s0.travel + ' s away'));
+  assert.ok(!dev.panel().includes('fx:settle:' + s0.planets[0].key), 'folded'); dev.act('fx:near:' + s0.b); assert.match(text(dev.panel()), /Fold it away/);
+  // settle an empty planet out there: the trip counts as a hop to another star
+  const target = near.flatMap(s => s.planets).find(p => p.fac === 'empty');
+  if (target) {
+    addShip(dev, 'colony', 2, 4); dev.act('fx:settle:' + target.key); dev.run(target.travel + 1);
+    assert.ok(F.pl(target.key) && F.pl(target.key).own, 'a settlement at another star'); assert.equal(dev.ach.n('hop'), 1);
+    assert.ok(F.pin().fo < 0, 'it eats from the colony like any other');
+  }
+  // and the Republic's planets out there can be taken
+  const rep = near.flatMap(s => s.planets).find(p => p.fac === 'republic');
+  if (rep) {
+    addShip(dev, 'frig', 4); addShip(dev, 'troop', 2, 6); dev.act('fx:attack:' + rep.key); dev.run(rep.travel + 1);
+    const m = F.of().mis.find(x => x.to === rep.key); assert.equal(m.phase, 'fight'); F.outcome(true, m.id);
+    const o = F.pl(rep.key); assert.ok(o.own && o.fromRep, 'taken from the Republic'); assert.ok(o.people >= 8);
+  }
+  assert.equal(r.A.bugs.length, 0, r.A.bugs.join('; '));
+});
+
+test('attacks on your planets: a warning first, then guns and warships defend; lose and people die, and the Republic takes back what was its', () => {
+  const r = readyToCrack(), { dev, S } = r, F = dev.fleet; more(S, 12); dev.run(0.01); rich(S);
+  F.tick(0.01); assert.equal(F.thr().next, 0, 'no planets, no attacks');
+  S.pl = { cinder: { own: true, people: 8, b: { mine: 2, farm: 1 } } }; F.tick(0.01); const t = F.thr();
+  assert.ok(Math.abs(t.next - (S.t + 900)) < 2, 'the first comes a while after you settle');
+  t.next = S.t; F.tick(0.01); assert.ok(t.cur && t.cur.key === 'cinder', 'someone is coming'); assert.equal(t.cur.who, 'pirates');
+  const a = dev.uix.alerts().find(x => x.k === 'pdef'); assert.ok(a); assert.equal(a.b.map(x => x[0]).join(), 'fx:dfight,fx:dquick'); assert.match(a.t, /Pirates are coming for Cinderfall/);
+  assert.match(dev.uix.feed()[0].text, /Pirates are coming for Cinderfall: 60 seconds/);
+  dev.uix.setTab('fleet'); assert.match(text(dev.panel()), /Under attack Pirates are coming for Cinderfall/);
+  // defence: guns on the planet and warships at the yard
+  assert.equal(F.def('cinder'), 0); dev.act('fx:b:cinder:guns'); assert.equal(F.def('cinder'), 2); addShip(dev, 'gun', 2); assert.equal(F.def('cinder'), 4);
+  // lose: a quarter of the people, and a building
+  F.doutcome(false); const o = F.pl('cinder'); assert.equal(o.people, 6); assert.equal(o.b.mine + o.b.farm + o.b.guns, 3, 'one building wrecked');
+  assert.match(S.log[0], /The pirates hit Cinderfall: 2 people are lost/); assert.ok(t.next >= S.t + 720 && !t.cur, 'the next one is a while off');
+  // win: they leave something behind
+  t.next = S.t; F.tick(0.01); const sc = S.res.scrap, lvl = t.cur.lvl; F.doutcome(true); assert.equal(S.res.scrap, sc + 10 * lvl); assert.equal(dev.ach.n('pdef'), 1);
+  assert.match(S.log[0], /Your defenders drive the pirates off Cinderfall/);
+  // left alone, it settles itself after the warning
+  t.next = S.t; F.tick(0.01); assert.ok(t.cur); F.tick(61); assert.equal(t.cur, null); assert.ok(/pirates/i.test(S.log[0]), S.log[0]);
+  // the Republic comes back for what you took from it, and takes it if it wins
+  S.pl.glass = { own: true, people: 30, b: {}, fromRep: 1 }; t.next = S.t; F.tick(0.01); assert.equal(t.cur.key, 'glass', 'the biggest one'); assert.equal(t.cur.who, 'republic');
+  F.doutcome(false); assert.ok(!F.pl('glass'), 'taken back'); assert.match(S.log[0], /The Republic takes Glasswind back/);
+  assert.equal(r.A.bugs.length, 0, r.A.bugs.join('; '));
 });
