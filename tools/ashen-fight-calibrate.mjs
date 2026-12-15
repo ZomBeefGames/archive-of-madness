@@ -2,14 +2,16 @@
 // could bring, it finds the skill correction that makes a quick fight come out even when your strength equals its
 // danger, so a quick fight's odds are the ones the threat card shows. Bots fight each pairing out hundreds of times,
 // through the page's own code. Run it after changing how a creature fights or what it has:
-//   node tools/ashen-fight-calibrate.mjs        (about a minute and a half)
+//   node tools/ashen-fight-calibrate.mjs        (about two minutes)
 // then paste the printed table between the /*CAL*/ marks in FOE_CAL.
+// ONLY=claw,spit works out just those weapons and keeps the rest of the table as it is (for a new weapon).
 import { boot } from '../tests/ashen-harness.mjs';
 
 const { dev } = boot(), F = dev.fight, P = F.PUP, N = +process.env.N || 60;
 const YOU = { name: 'YOU', col: '#7fb2ff', hat: 'hard', big: 1 };
 const AB0 = ['scare', 'scrap'];   // what a young colony brings: the Greenhouse and the Scav Camp
-const WEAPONS = ['box', 'sword', 'gun', 'bow', 'star'];
+const OLD = ['box', 'sword', 'gun', 'bow', 'star'], NEW = ['claw', 'spit'], WEAPONS = OLD.concat(NEW);
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const FBASE = L => [0.5, 0.5, 1.5, 2.5, 3][Math.max(0, Math.min(4, L | 0))];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function levels(b, c) { let you = b - c, foe = b + c; if (you < 0) { foe -= you; you = 0; } if (foe < 0) { you -= foe; foe = 0; } if (you > 4) { foe -= you - 4; you = 4; } if (foe > 4) { you -= foe - 4; foe = 4; } return { you: clamp(you, 0, 4), foe: clamp(foe, 0, 4) }; }
@@ -29,14 +31,21 @@ function solve(look, ab, lvl, w0, w1, salt) {
   for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (win(look, ab, lvl, w0, w1, m, salt) > 0.5) lo = m; else hi = m; }
   return +(((lo + hi) / 2).toFixed(2));
 }
-const out = {}, t0 = Date.now(); let salt = 1;
-for (const [k, Fo] of Object.entries(F.FOES)) {
-  const lvl = (F.THREAT[k] || F.ATHREAT[k]).lvl; out[k] = {};
-  for (const w of WEAPONS) out[k][w] = solve(Fo.look, Fo.ab, lvl, w, Fo.wk === 'same' ? w : Fo.wk, salt++);
+// each pairing has its own seeds: the first five weapons keep the ones they always had, the new ones come after
+const keys = Object.keys(F.FOES), nF = keys.length;
+const saltOf = (fi, w) => OLD.includes(w) ? 1 + fi * OLD.length + OLD.indexOf(w) : 100000 + fi * NEW.length + NEW.indexOf(w);
+const out = {}, t0 = Date.now();
+keys.forEach((k, fi) => {
+  const Fo = F.FOES[k], lvl = (F.THREAT[k] || F.ATHREAT[k]).lvl; out[k] = {};
+  for (const w of WEAPONS) {
+    if (ONLY && !ONLY.includes(w)) { if (F.FOE_CAL[k] && w in F.FOE_CAL[k]) out[k][w] = F.FOE_CAL[k][w]; continue; }
+    out[k][w] = solve(Fo.look, Fo.ab, lvl, w, F.foeWk({ ...Fo, key: k }, w), saltOf(fi, w));
+  }
   console.error(k, JSON.stringify(out[k]), ((Date.now() - t0) / 1000).toFixed(0) + 's');
-}
-for (const [k, D] of Object.entries(F.SPACE_FOES)) {
+});
+Object.entries(F.SPACE_FOES).forEach(([k, D], si) => {
+  if (ONLY) { out['space:' + k] = F.FOE_CAL['space:' + k]; return; }
   const look = { name: D.name, col: D.col, hat: D.hat, blind: D.blind, plural: D.plural };
-  out['space:' + k] = { [D.weapon]: solve(look, D.ab, D.lvl, D.weapon, D.weapon, salt++) };
-}
+  out['space:' + k] = { [D.weapon]: solve(look, D.ab, D.lvl, D.weapon, D.weapon, 1 + nF * OLD.length + si) };
+});
 console.log(JSON.stringify(out));

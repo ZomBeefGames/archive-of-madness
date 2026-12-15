@@ -98,6 +98,7 @@ test('the ark is put together at the station: parts ride the elevator up, the si
 test('the crack throws the ark to a new galaxy, and the game carries on there', () => {
   const { dev, S, T } = elevator(); const A = dev.ark; S.h.secret = true; dev.orbit.act('open'); fit(dev, S, 1, 'yard');
   for (const k of SILO) S.h.silo.parts[k] = 1; S.h.ark = { done: ['keel', 'hull', 'hold', 'drive'], job: null };
+  S.h.side = 'rebel'; S.h.base = { w: 'mire', i: dev.away('mire').findIndex(t => t.b !== 'msea' && !t.pent), at: 0 };   // (home cracks only for the rebellion, with a hidden base)
   const sp = T.findIndex(t => t.pent); S.owned.add(sp); rich(S); S.h.hold.people = [S.people[0].id]; S.k.diff = 'hard';
   const pf = A.pre(); assert.ok(pf.every(c => c[1]), pf.filter(c => !c[1]).map(c => c[0]).join('; '));
   const dest = A.dest(), name = A.name(); assert.notEqual(dest.f, 0, 'another floor of the Library: another galaxy'); assert.ok(dest.world && dest.name);
