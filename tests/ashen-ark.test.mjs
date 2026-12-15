@@ -68,9 +68,9 @@ test('a lost raid at the station wrecks a module and at a cave bunker a room, un
   // a cave bunker
   const ci = T.findIndex((t, j) => t.b !== 'sea' && !t.pent && !S.owned.has(j) && dev.genMap(j).pois.some(p => p.type === 'cave'));
   S.owned.add(ci); S.seen.add(ci); dev.setView('surface'); dev.sel(ci); dev.act('walk'); const ms = dev.mapState(); ms.rev = '1'.repeat(ms.rev.length); dev.act('leave');
-  rich(S); dev.cave.found(ci); const cb = S.cbs[ci], open = Object.keys(cb.ug).filter(k => cb.ug[k].d && !cb.ug[k].room && k !== '0,3');
+  rich(S); dev.cave.found(ci); const cb = S.cbs[ci], open = Object.keys(cb.ug).filter(k => cb.ug[k].d && !cb.ug[k].room && !k.endsWith(',4'));
   dev.cave.pick(open[0]); dev.cave.act('room:bunks'); dev.cave.pick(open[1]); dev.cave.act('room:gen'); assert.equal(cb.order.length, 2);
-  raidNow(dev, S, 'cave', ci); assert.match(dev.def.alert().t, /Mutants at the cave bunker under tile/); dev.act('df:look'); assert.equal(dev.view(), 'cave', 'Show me opens the cave');
+  raidNow(dev, S, 'cave', ci); assert.match(dev.def.alert().t, /Mutants at the cave bunker under tile/); dev.act('df:look'); assert.equal(dev.view(), 'below', 'Show me opens the cave bunker'); assert.equal(dev.cave.at(), String(ci));
   dev.def.out(false); const wk = cb.order.filter(k => cb.ug[k].wreck); assert.equal(wk.length, 1, 'one room wrecked'); dev.run(0.01);
   assert.equal(dev.cave.info(ci).paused.get(wk[0]), 'wrecked'); assert.doesNotThrow(() => dev.draw(), 'the wreck draws');
   dev.cave.pick(wk[0]); dev.cave.act('look'); assert.match(text(dev.panel()), /Wrecked in a raid/); rich(S); dev.cave.act('fix'); assert.ok(!cb.ug[wk[0]].wreck, 'repaired');

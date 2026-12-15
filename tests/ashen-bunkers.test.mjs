@@ -14,14 +14,15 @@ function caveTile(dev, S, T, skip = []) {
   dev.setView('surface'); dev.sel(i); dev.act('walk'); const ms = dev.mapState(); ms.rev = '1'.repeat(ms.rev.length); dev.act('leave');
   dev.setView('surface'); dev.sel(i); return i;
 }
-const open = cb => Object.keys(cb.ug).filter(k => cb.ug[k].d && !cb.ug[k].room && k !== '0,3');
+const open = cb => Object.keys(cb.ug).filter(k => cb.ug[k].d && !cb.ug[k].room && !k.endsWith(',4'));   // not the shaft
 const rich = S => { S.res.scrap = 3000; S.res.water = 900; S.res.food = 900; };
 
 test('a cave bunker strips every room for parts and can be abandoned: its people come home and the place frees up', () => {
   const { dev, S, T } = base(); const i = caveTile(dev, S, T); dev.cave.found(i); const cb = S.cbs[i];
   const [a, b, c] = open(cb); dev.cave.pick(a); dev.cave.act('room:bunks'); dev.cave.pick(b); dev.cave.act('room:shop'); dev.cave.pick(c); dev.cave.act('room:shop');
   dev.cave.act('send'); dev.run(0.01); assert.equal(cb.order.length, 3); assert.equal(cb.people.length, 3);
-  dev.cave.pick(null); dev.run(0.01); let p = text(dev.panel()); assert.match(p, /This bunker/); assert.match(p, /Strip every room \(3\)/); assert.match(p, /Abandon this bunker/);
+  dev.cave.pick(null); dev.run(0.01); let p = text(dev.panel()); assert.match(p, /This bunker/); assert.match(p, /3 of 6 beds · 3 rooms/, 'folded away under a summary');
+  assert.doesNotMatch(p, /Strip every room/, 'folded'); dev.act('fold:bk:0'); p = text(dev.panel()); assert.match(p, /Strip every room \(3\)/); assert.match(p, /Abandon this bunker/);
   const back = +p.match(/About (\d+) scrap back/)[1]; assert.ok(back > 0);
   rich(S); const sc = S.res.scrap; dev.cave.act('stripall');
   assert.equal(cb.order.length, 0); assert.ok(Object.values(cb.ug).every(x => !x.room), 'every room stripped'); assert.equal(S.res.scrap, sc + back, 'what the button said');
@@ -42,7 +43,7 @@ test('with three cave bunkers, abandoning one lets you settle another; settling 
   for (let n = 0; n < 3; n++) { rich(S); S.pop = Math.max(S.pop, 12); const i = caveTile(dev, S, T, used); used.push(i); dev.cave.found(i); dev.cave.act('up'); }
   assert.equal(Object.keys(S.cbs).length, 3); const i4 = caveTile(dev, S, T, used); assert.match(dev.panel(), /You have 3 already/);
   // work out a vein in the first one, then leave it
-  const first = used[0], cb = S.cbs[first], k = Object.keys(cb.ug).find(x => x !== '0,3' && cb.ug[x].d); cb.ug[k].vein = 'iron'; cb.ug[k].left = 0;
+  const first = used[0], cb = S.cbs[first], k = Object.keys(cb.ug).find(x => x !== '0,4' && cb.ug[x].d); cb.ug[k].vein = 'iron'; cb.ug[k].left = 0;
   dev.setView('surface'); dev.sel(first); dev.act('cb:open'); dev.cave.act('quit'); dev.cave.act('quitgo'); assert.equal(Object.keys(S.cbs).length, 2);
   rich(S); dev.setView('surface'); dev.sel(i4); assert.doesNotMatch(dev.panel(), /You have 3 already/); dev.cave.found(i4); assert.ok(S.cbs[i4], 'a new one in its place');
   dev.cave.act('up'); dev.setView('surface');
@@ -71,7 +72,7 @@ test('the Places tab lists every bunker and working building, marks idle and wre
   assert.match(h, new RegExp('class="plchip bad" type="button" data-act="wh:go:' + cmp + '"'), 'the wrecked camp is marked');
   assert.match(p, /1 wrecked/); assert.match(p, /You can settle 2 more cave bunkers/);
   dev.act('wh:go:' + pad); assert.equal(U.tab(), 'here', 'back on Here'); assert.match(text(dev.panel()), /Launch Pad/, 'showing the pad');
-  U.setTab('places'); dev.act('wh:cave:' + i); assert.equal(dev.view(), 'cave'); assert.match(dev.panel(), new RegExp('The cave bunker under tile ' + i));
+  U.setTab('places'); dev.act('wh:cave:' + i); assert.equal(dev.view(), 'below'); assert.equal(dev.cave.at(), String(i)); assert.match(dev.panel(), new RegExp('The cave bunker under tile ' + i));
   U.setTab('places'); dev.act('wh:below'); assert.equal(dev.view(), 'below'); assert.equal(U.tab(), 'here');
   U.setTab('places'); dev.act('wh:go:' + tanks[1]); assert.equal(dev.view(), 'surface', 'from below, back up to the planet'); assert.match(text(dev.panel()), /Fuel Tank/);
   assert.doesNotThrow(() => dev.draw()); assert.equal(A.bugs.length, 0, A.bugs.join('; '));
