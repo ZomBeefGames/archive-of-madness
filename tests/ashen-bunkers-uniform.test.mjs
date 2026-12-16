@@ -79,7 +79,7 @@ test('a crew that lands on another planet can start a bunker there: two stay, an
   assert.ok(kinds.has('gel') && [...kinds].every(k => ['bone', 'gel', 'copper', 'iron'].includes(k)), [...kinds].join());
   // back up: to the crew on Mirewater; the bunker is in Places and on the system map
   dev.cave.act('up'); assert.equal(dev.view(), 'away'); assert.equal(dev.cave.at(), '');
-  dev.sel(site); p = text(dev.panel()); assert.match(p, /Your bunker is dug in here/); assert.match(p, /Go into the bunker/); assert.doesNotMatch(p, /Start a bunker here/);
+  dev.sel(site); p = text(dev.panel()); assert.match(p, /Your bunker is dug in here/); assert.match(p, /Go below/); assert.doesNotMatch(p, /Start a bunker here/);
   dev.uix.setTab('places'); p = text(dev.panel()); assert.match(p, /Bunker on Mirewater/); dev.act('wh:bk:w:mire'); assert.equal(dev.view(), 'below'); assert.equal(dev.cave.at(), 'w:mire');
   dev.emp.body('mire'); assert.match(text(dev.emp.stars()), /Your bunker is dug in here: 2 people live in it/);
   dev.emp.body('cinder'); assert.match(text(dev.emp.stars()), /Land a crew here, or hold the planet, and you can dig a bunker of your own/);

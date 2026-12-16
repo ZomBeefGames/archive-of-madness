@@ -30,7 +30,7 @@ test('a cave on your land can be settled once your squad has seen its mouth: two
   assert.ok(Object.keys(cb.ug).filter(k => cb.ug[k].d).length >= 6, 'caverns already open'); assert.ok(cb.ug['0,4'].d, 'the cave mouth, on the shaft');
   assert.ok(Object.keys(cb.ug).every(k => { const [r, c] = k.split(',').map(Number); return r >= 0 && r < 6 && c >= 0 && c < 9 && (c !== 4 || r === 0); }), 'nine wide, six deep, the shaft left to dig');
   assert.doesNotThrow(() => dev.draw(), 'the cave draws'); assert.match(S.log[0], /move down into the caves/); assert.equal(A.bugs.length, 0, A.bugs.join('; '));
-  dev.cave.act('up'); assert.equal(dev.view(), 'surface'); dev.sel(i); assert.match(dev.panel(), /Cave bunker below/); assert.match(dev.panel(), /Go down to the cave bunker/);
+  dev.cave.act('up'); assert.equal(dev.view(), 'surface'); dev.sel(i); assert.match(dev.panel(), /Cave bunker below/); assert.match(dev.panel(), /data-act="cb:open"[^>]*>.*?Go below/);
 });
 
 test('down there you fit out rooms that run on their own power and staff, and what they make goes to the stores', () => {
