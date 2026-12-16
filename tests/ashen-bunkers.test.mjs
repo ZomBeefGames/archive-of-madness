@@ -67,7 +67,7 @@ test('the Places tab lists every bunker and working building, marks idle and wre
   const [g, cmp] = free; for (const j of [g, cmp]) S.owned.add(j); S.bld[g] = 'garage'; S.bld[cmp] = 'camp'; S.order.push(g, cmp); dev.run(0.01);
   dev.def.tick(0.001); S.raid.dmg[cmp] = 1; const i = caveTile(dev, S, T); dev.cave.found(i); dev.cave.act('up');
   assert.match(U.tabs(), /data-tab="places"/); U.setTab('places'); const h = dev.panel(), p = text(h);
-  for (const s of ['Places', 'Home bunker', 'Go below', 'Cave bunker', 'Go down', 'Launch Pad', 'Fuel Tank ×2', 'Garage', 'Scav Camp']) assert.ok(p.includes(s), s);
+  for (const s of ['Places', 'Home bunker Go below Surface', 'Cave bunker Go below Surface', 'Launch Pad', 'Fuel Tank ×2', 'Garage', 'Scav Camp']) assert.ok(p.includes(s), s);
   assert.match(h, new RegExp('data-act="wh:go:' + pad + '"')); for (const t of tanks) assert.match(h, new RegExp('data-act="wh:go:' + t + '"'));
   assert.match(h, new RegExp('class="plchip bad" type="button" data-act="wh:go:' + cmp + '"'), 'the wrecked camp is marked');
   assert.match(p, /1 wrecked/); assert.match(p, /You can settle 2 more cave bunkers/);

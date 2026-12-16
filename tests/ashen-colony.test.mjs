@@ -38,7 +38,7 @@ test('up out of a planet\'s bunker is its surface: the land round the hatch is y
 
 test('with no crew there you still see and run the colony: its globe, its land, claims next to it, the planet\'s kind', () => {
   const { dev, S, A } = base(); const { B } = colony(dev, S, 'mire'); S.x = null; dev.run(0.01);
-  dev.setView('surface'); dev.run(0.01); dev.uix.setTab('places'); let p = text(dev.panel()); assert.match(p, /Bunker on Mirewater Go in Surface/); dev.act('wh:col:mire');
+  dev.setView('surface'); dev.run(0.01); dev.uix.setTab('places'); let p = text(dev.panel()); assert.match(p, /Bunker on Mirewater Go below Surface/); dev.act('wh:col:mire');
   assert.equal(dev.view(), 'away'); assert.equal(dev.col.awk(), 'mire'); assert.equal(dev.col.sel(), B.tile);
   p = text(dev.panel()); assert.match(p, /Home world/); assert.match(p, /Mirewater · your colony · \d+ tiles/); assert.match(p, /The hatch of your bunker on Mirewater: 2 people live below/);
   dev.sel(-1); assert.match(text(dev.panel()), /Your colony: the bunker \(2 people\) and the land round it, 0 buildings on it/); assert.match(dev.col.legend(), /Mirewater · your colony/);

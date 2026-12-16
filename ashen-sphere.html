@@ -435,6 +435,9 @@ button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:2px sol
 .stage .tools button{border:1px solid #425564;border-radius:5px;color:#dee9ed;box-shadow:0 2px 8px #0004;font:500 21px/1 var(--body)}
 .stage .tools button:hover{background:#213745;color:var(--lamp);border-color:var(--lamp)}
 .stage .tools .ico{width:20px;height:20px}
+.stage .tools #dive{color:var(--lamp);border-color:#be884c;background:#192533f2}
+.stage .tools #dive:hover,.stage .tools #dive:focus-visible{color:var(--soot);background:var(--lamp)}
+.bkchips .plchip[aria-current=true]{color:#ffdab0;background:#4a3521;border-color:var(--lamp);font-weight:700}
 .locator{display:flex;align-items:center;gap:7px;position:absolute;top:15px;left:calc(var(--sal) + 16px);pointer-events:none;
   font:700 12px/1.2 var(--body);text-transform:uppercase;letter-spacing:.16em;color:#ecf4f3;text-shadow:0 1px 4px #000,0 0 12px #020810}
 .locator .ico{color:var(--lamp);width:19px;height:19px}
@@ -707,10 +710,10 @@ button.act:not(:disabled):hover{filter:brightness(1.12);border-color:var(--lamp)
       <canvas id="globe" tabindex="0" aria-label="The planet. Drag to turn it, tap a tile to choose it. Arrow keys turn it, Enter picks the tile facing you."></canvas>
       <div class="locator" id="locator"></div>
       <div class="tools">
+        <button id="dive" aria-label="Go below the bunker">⇩</button>
         <button id="z-in" aria-label="Zoom in">+</button>
         <button id="z-out" aria-label="Zoom out">−</button>
         <button id="home" aria-label="Turn to your bunker">⌂</button>
-        <button id="dive" aria-label="Go below the bunker">⇩</button>
         <button id="sys" aria-label="System map" hidden>✦</button>
       </div>
       <div class="legend" id="legend">642 tiles · 12 spires</div>
@@ -1040,7 +1043,7 @@ function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="un
     k:fixK(Object.assign({fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:null,dest:"mire",rations:40,crew:[]},o.k&&typeof o.k==="object"?o.k:{})),
     unl:o.unl&&typeof o.unl==="object"?o.unl:{},cnt:o.cnt&&typeof o.cnt==="object"?o.cnt:{},gear:o.gear&&typeof o.gear==="object"?o.gear:{},wmod:o.wmod&&typeof o.wmod==="object"&&!Array.isArray(o.wmod)?Object.fromEntries(Object.keys(WMOD).filter(k=>o.wmod[k]).map(k=>[k,1])):{},wounded:+o.wounded||0,world:o.world|0,
     codex:fixCodex(o.codex),x:sanX(o.x),veh:o.veh&&typeof o.veh==="object"?Object.fromEntries(Object.keys(VEH).filter(k=>o.veh[k]).map(k=>[k,1])):{},
-    arts:Array.isArray(o.arts)?o.arts.filter(k=>ARTS[k]):[],glyphs:Math.max(0,Math.min(CFG.veh.glyphs,o.glyphs|0)),wet:o.wet&&typeof o.wet==="object"?o.wet:{},caves:o.caves&&typeof o.caves==="object"?o.caves:{},atlas:fixAtlas(o.atlas),fw:typeof o.fw==="string"?o.fw:"",fab:Array.isArray(o.fab)?o.fab.filter(k=>typeof k==="string"):[],abk:Array.isArray(o.abk)?o.abk.filter(k=>typeof k==="string"):null,beat:o.beat&&typeof o.beat==="object"?o.beat:{},bp:Array.isArray(o.bp)?o.bp.filter(k=>BP[k]):[],rs:o.rs&&BP[o.rs.id]?{id:o.rs.id,left:Math.max(0,+o.rs.left||0)}:null,dfs:fixDfs(o.dfs),raid:fixRaid(o.raid),cbs:o.cbs&&typeof o.cbs==="object"?o.cbs:{},orb:fixOrb(o.orb),wear:o.wear&&typeof o.wear==="object"?o.wear:{},mats:o.mats&&typeof o.mats==="object"?o.mats:{},inside:o.inside&&typeof o.inside==="object"?o.inside:{},xw:o.xw&&typeof o.xw==="object"?o.xw:{},xs:Object.assign({built:[],trips:0},o.xs&&typeof o.xs==="object"?o.xs:{}),
+    arts:Array.isArray(o.arts)?o.arts.filter(k=>ARTS[k]):[],glyphs:Math.max(0,Math.min(CFG.veh.glyphs,o.glyphs|0)),wet:o.wet&&typeof o.wet==="object"?o.wet:{},caves:o.caves&&typeof o.caves==="object"?o.caves:{},atlas:fixAtlas(o.atlas),fw:typeof o.fw==="string"?o.fw:"",fab:Array.isArray(o.fab)?o.fab.filter(k=>typeof k==="string"):[],abk:Array.isArray(o.abk)?o.abk.filter(k=>typeof k==="string"):null,beat:o.beat&&typeof o.beat==="object"?o.beat:{},bp:Array.isArray(o.bp)?o.bp.filter(k=>BP[k]):[],rs:o.rs&&BP[o.rs.id]?{id:o.rs.id,left:Math.max(0,+o.rs.left||0)}:null,dfs:fixDfs(o.dfs),raid:fixRaid(o.raid,o.cbs),cbs:o.cbs&&typeof o.cbs==="object"?o.cbs:{},orb:fixOrb(o.orb),wear:o.wear&&typeof o.wear==="object"?o.wear:{},mats:o.mats&&typeof o.mats==="object"?o.mats:{},inside:o.inside&&typeof o.inside==="object"?o.inside:{},xw:o.xw&&typeof o.xw==="object"?o.xw:{},xs:Object.assign({built:[],trips:0},o.xs&&typeof o.xs==="object"?o.xs:{}),
     h:(()=>{const d=JSON.parse('{"secret":false,"active":0,"susp":0,"sealed":false,"arming":0,"crack":null,"detained":null,"silo":{"parts":{},"job":null,"power":true},"insp":{"i":0,"phase":"idle"},"quota":{"next":1800,"due":false,"deadline":0,"amount":0},"hold":{"people":[],"pallets":{"scrap":0,"water":0,"food":0}}}'),x=o.h&&typeof o.h==="object"?o.h:{};const m=Object.assign(d,x);m.silo=Object.assign(d.silo,x.silo||{});m.insp=Object.assign({i:0,phase:"idle"},x.insp||{});m.quota=Object.assign({next:1800,due:false,deadline:0,amount:0},x.quota||{});m.hold=Object.assign({people:[],pallets:{scrap:0,water:0,food:0}},x.hold||{});sideFixH(m);return m})(),log:Array.isArray(o.log)?o.log.slice(0,20):[]}}
 const KEY="ashen-sphere-v9",OLD_KEYS=["ashen-sphere-v8","ashen-sphere-v7","ashen-sphere-v6","ashen-sphere-v5"];
 let atTitle=!!document.getElementById("console")?.hasAttribute?.("inert");
@@ -1335,8 +1338,8 @@ function draw(now){
   const cx=W/2,cy=H/2,r=radius();
   // which planet: home, the world the expedition is on, or the world the ark is cracking (same 642-tile geometry,
   // its own land and state)
-  const CW=S.h&&S.h.crack&&S.h.crack.w&&XWORLDS[S.h.crack.w]?S.h.crack.w:null,AK=VIEW==="away"?awK():null,AW=(VIEW==="away"&&!!AK)||!!CW,AWK=CW||(AW?AK:null),TT=AW?awayTiles(AWK):T,XWD=AW?xw(AWK):null,CL=AW&&!CW&&colOf(AWK)?colLand(AWK):null,SEEN=AW?{has:()=>true}:S.seen,OWN=AW?{has:i=>!!XWD.charted[i]||!!(CL&&CL.has(i))}:S.owned,
-    BLDS=AW?(CW?{}:Object.assign(colBlds(AWK),awCrew()?tideBlds():{})):S.bld,MP=AW?XWD.maps:S.maps,LMOF=AW?(i=>{const s=aSite(AWK,i);return s&&s.got?s:null}):landmarkOf;
+  const CW=S.h&&S.h.crack&&S.h.crack.w&&XWORLDS[S.h.crack.w]?S.h.crack.w:null,AK=VIEW==="away"?awK():null,AW=(VIEW==="away"&&!!AK)||!!CW,AWK=CW||(AW?AK:null),TT=AW?(XWORLDS[AWK]?awayTiles(AWK):colTiles(AWK)):T,XWD=AW&&XWORLDS[AWK]?xw(AWK):null,CL=AW&&!CW&&colOf(AWK)?colLand(AWK):null,SEEN=AW?{has:()=>true}:S.seen,OWN=AW?{has:i=>!!XWD?.charted[i]||!!(CL&&CL.has(i))}:S.owned,
+    BLDS=AW?(CW?{}:Object.assign(colBlds(AWK),awCrew()?tideBlds():{})):S.bld,MP=AW?(XWD?.maps||{}):S.maps,LMOF=XWD?(i=>{const s=aSite(AWK,i);return s&&s.got?s:null}):landmarkOf;
   // stars
   for(const s of stars){const a=.25+.35*s.s+(reduced?0:.15*Math.sin(now/900+s.p));ctx.fillStyle="rgba(232,220,194,"+a.toFixed(3)+")";const z=(s.s>.92?2:1)*DPR;ctx.fillRect(s.x*W,s.y*H,z,z)}
   // ash haze around the rim
@@ -1382,7 +1385,7 @@ function draw(now){
   {const lx=dot([R[0],R[1],R[2]],sun),obs=[];globeDetail(vis,TT,cx,cy,r,tr,now,SEEN,BLDS,lx);
   for(let v=0;v<vis.length;v+=3){const i=vis[v],z=vis[v+1],dl=vis[v+2];const s=tr*.66*(.5+.5*z);if(s<4*DPR)continue;
     const nx=dot([R[0],R[1],R[2]],T[i].c),x=cx+nx*r,y=cy-dot([R[3],R[4],R[5]],T[i].c)*r,a=gLean(nx);
-    if(BLDS[i]){if(T[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,1]);obs.push([z,BLDS[i],x,y,s,a,dl,i,1])}else if(T[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,OWN.has(i)?1:.8]);
+    if(BLDS[i]){if(TT[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,1]);obs.push([z,BLDS[i],x,y,s,a,dl,i,1])}else if(TT[i].pent&&SEEN.has(i))obs.push([z,"spire",x,y,s*.9,a,dl,i,OWN.has(i)?1:.8]);
     else if(MP[i]&&OWN.has(i)&&LMOF(i))obs.push([z,"flag",x,y,s,a,dl,i,1]);
     else if(MP[i]&&!OWN.has(i)){ctx.fillStyle="#f0a43a";ctx.beginPath();ctx.arc(x,y,Math.max(1.5*DPR,s*.22),0,6.2832);ctx.fill()}}
   walkers(vis,cx,cy,r,tr,now,obs,AW);if(!AW)cbMarks(vis,cx,cy,r,tr,obs);if(!AW)defMarks(vis,cx,cy,r,tr,obs,now);else if(CL)inCol(AWK,()=>defMarks(vis,cx,cy,r,tr,obs,now));   // people out on your tiles (the WALK block); a colony's walls, turrets and raids
@@ -1444,7 +1447,7 @@ function drawOrbits(front,cx,cy,r,now){
     ctx.restore()}
   orbTether(front,cx,cy,r,now);
 }
-function pickOrbit(sx,sy){let best=-1,bd=1e9;ORB_SCREEN.forEach((q,i)=>{if(!q)return;const d=Math.hypot(sx-q.x,sy-q.y);if(d<q.s*2.2&&d<bd){bd=d;best=i}});return best}
+function pickOrbit(sx,sy){if(VIEW!=="surface")return -1;let best=-1,bd=1e9;ORB_SCREEN.forEach((q,i)=>{if(!q)return;const d=Math.hypot(sx-q.x,sy-q.y);if(d<q.s*2.2&&d<bd){bd=d;best=i}});return best}
 function orbitHTML(){if(ORBITERS[selOrb]&&ORBITERS[selOrb].kind==="station"&&orbOn())return orbStationHTML();const o=ORBITERS[selOrb];const h0=dot(norm(orbPos(o,S.t)),sunAt(S.t))>-.2;
   let h='<div class="meta">In orbit · '+({station:"space station",survey:"survey satellite",weather:"weather satellite",relay:"relay satellite"}[o.kind])+" · "+(h0?"in sunlight":"in the planet's shadow")+'</div><div class="tile-h">'+o.name+"</div><p>"+o.desc+"</p>";
   const towerOn=Object.keys(S.bld).some(k=>S.bld[k]==="tower"&&E.st.has(+k));
@@ -1770,7 +1773,7 @@ function empGo(id){if(empWhyNot())return false;const L=Array.isArray(S.emp)?S.em
   for(const k of know.found)if(!S.codex.found.includes(k))S.codex.found.push(k);for(const k of know.items)if(!S.codex.items.includes(k))S.codex.items.push(k);   // what you know comes with you
   for(const k of know.worlds)if(!S.codex.worlds.includes(k))S.codex.worlds.push(k);for(const k in know.unl)if(know.unl[k]&&!S.unl[k])S.unl[k]=know.unl[k];for(const b of know.bp)if(!S.bp.includes(b)&&BP[b])S.bp.push(b);
   S.k.nextPid=Math.max(S.k.nextPid|0,know.pid);S.emp=rest.concat([mine]);const bl=bsList();for(const k of know.sp)if(!bl.includes(k))bl.push(k);if(know.side&&!S.k.side)S.k.side=know.side;
-  reconcile();E=econ();CAMS={surface:null,away:null};CAMV="surface";PATH=[];CARD=null;MV=null;BK="";selU=null;DEFP=-1;showPeople=false;ui_().tab="";setView("surface");sel=START;selOrb=-1;focus=null;R=faceR(T[START].c);zoom=1;
+  reconcile();E=econ();resetNavigation();PATH=[];CARD=null;MV=null;BK="";selU=null;DEFP=-1;showPeople=false;ui_().tab="";setView("surface");sel=START;selOrb=-1;focus=null;R=faceR(T[START].c);zoom=1;
   say("Through the Spire link to "+worldName()+". "+mine.name+" carries on without you, and sends what it can spare.");toast("You're on "+worldName()+" now.");dirty=true;save();return true}
 const crackedHas=k=>!!(S&&S.k&&Array.isArray(S.k.cracked)&&S.k.cracked.includes(k));
 // --- the crack: the first Spire harvest breaks the world and throws the ark
@@ -2041,7 +2044,7 @@ function drawLift(x,y,w,h,gy){ctx.strokeStyle="#4a3d2e";ctx.lineWidth=Math.max(1
 const gLean=nx=>Math.asin(Math.max(-1,Math.min(1,nx)))*.55;   // things lean out toward the rim, so the world reads as round
 function globeDetail(vis,TT,cx,cy,r,tr,now,SEEN,BLDS,lx){
   const Rx=[R[0],R[1],R[2]],Ry=[R[3],R[4],R[5]],tk=[],tw=[],ms=[],wv=[],gl=[],du=[],rd=[],rb=[[],[],[]],rl=[[],[],[]],rkd=[[],[],[]],t=reduced?0:now/1000,sd=lx>=0?1:-1,lv=[],dw=[],ob=[],vt=[],ick=[];
-  for(let v=0;v<vis.length;v+=3){const i=vis[v],z=vis[v+1],dl=vis[v+2];if(!SEEN.has(i)||BLDS[i]||T[i].pent)continue;
+  for(let v=0;v<vis.length;v+=3){const i=vis[v],z=vis[v+1],dl=vis[v+2];if(!SEEN.has(i)||BLDS[i]||TT[i].pent)continue;
     const s=tr*.62*(.5+.5*z);if(s<4.5*DPR)continue;
     const b=TT[i].look||TT[i].b,c=T[i].c,k=T[i].k,nx=dot(Rx,c),X=cx+nx*r,Y=cy-dot(Ry,c)*r,a=gLean(nx),ux=Math.sin(a),uy=-Math.cos(a),vx=-uy,vy=ux,bk=Math.min(2,dl*3|0);
     const P=(j,f)=>{const q=k[j%k.length];return[X+(PX[q]-X)*f,Y+(PY[q]-Y)*f]};
@@ -3255,12 +3258,19 @@ function cbAbandon(key){key=String(key);const B=cbAt(key);if(!B)return false;con
   const old={};for(const k in B.ug){const c=B.ug[k];if(!c||!c.d)continue;old[k]={d:1};if(c.f)old[k].f=c.f;if(c.vein&&MATS[c.vein]){old[k].vein=c.vein;old[k].left=Math.max(0,Math.floor(+c.left||0))}}
   if(!S.k.cbOld||typeof S.k.cbOld!=="object")S.k.cbOld={};S.k.cbOld[S.world+":"+key]={v:2,ug:old};delete S.cbs[key];
   const R0=S.raid;if(R0&&R0.cur&&!FIGHT&&((B.kind==="cave"&&raidAt(R0.cur)==="cave"&&String(R0.cur.i)===key)||(B.kind==="world"&&raidAt(R0.cur)==="world"&&R0.cur.w===B.w))){R0.cur=null;R0.next=R0.t+raidNextIn()}   // a raid on its way there finds it empty
-  if(VIEW==="away"&&!awK())setView("surface");
-  CBQ="";if(BK===key){BK="";selU=null;if(VIEW==="below"){setView(B.kind==="world"&&XWORLDS[B.w]&&sysOpen()?"stars":"surface");if(B.kind==="cave"){sel=+key;selOrb=-1}else if(VIEW==="stars")sBody=B.w}}
+  CBQ="";
+  if(BK===key||VIEW==="away"&&AWV===B.w&&B.kind==="world"){
+    BK="";selU=null;
+    if(B.kind==="cave")surfaceTile(+key);
+    else if(awCrewAt()===B.w){AWV=B.w;setView("away");centerTile(awayFace())}
+    else{AWV=null;surfaceTile(START)}
+  }
   say("Abandoned "+name.replace(/^The /,"the ")+": "+(n?n+" "+(n===1?"person comes":"people come")+" home":"nobody was there")+(got.n?", and "+got.n+(cs.n?" rooms and buildings":" room"+(got.n>1?"s":""))+(got.n>1?" were":" was")+" stripped for "+got.sc+" scrap":"")+". You can settle it again later.");
   E=econ();dirty=true;save();return true}
 // a world that cracks takes its bunker with it: its people get out on the ark's shuttles and come home first
-function bkLostWorld(pk){const key="w:"+pk,B=cbAt(key);if(!B)return;for(const p of B.people)S.people.push(p);S.pop=S.people.length;delete S.cbs[key];if(BK===key)BK="";
+function bkLostWorld(pk){const key="w:"+pk,B=cbAt(key);if(!B)return;for(const p of B.people)S.people.push(p);S.pop=S.people.length;delete S.cbs[key];if(BK===key||VIEW==="away"&&AWV===pk){
+    BK="";selU=null;AWV=null;if(VIEW!=="fight")surfaceTile(START)
+  }
   const R0=S.raid;if(R0&&R0.cur&&raidAt(R0.cur)==="world"&&R0.cur.w===pk){R0.cur=null;R0.next=R0.t+raidNextIn()}if(AWV===pk)AWV=null}
 // when your world cracks, a bunker on a planet that's still there carries on, and sends what it can spare (like a settlement)
 function bkKeep(){const out=[];for(const key of bkWorlds()){const B=cbAt(key),I=E&&E.cbx&&E.cbx[key];if(!B.people.length||crackedHas(B.w))continue;const f=v=>Math.round(Math.max(0,Math.min(EMP.cap,v||0))*100)/100,nm=bkPlanet(B).name;
@@ -3320,19 +3330,95 @@ function bkWorldWhy(pk){const held=typeof plAt==="function"&&plAt(pk)&&plAt(pk).
   if(!bkCrewOn(pk)&&!held)return"Land a crew there, or hold the planet";if(bkCrewOn(pk)&&S.x.crew.length<2)return"Someone has to fly the ship home: bring a crew of 2 or more";
   if(!bkCrewOn(pk)&&S.pop<4)return"You need 4 people: 2 go";if(!afford(BKW_COST))return"Costs "+costText(BKW_COST);return""}
 function bkWorldFound(pk){if(bkWorldWhy(pk))return;const land=bkCrewOn(pk),x=S.x,P=typeof plFind==="function"?plFind(pk):null,X=XWORLDS[pk],name=P?P.name:X?X.name:"another world";
-  pay(BKW_COST);const key="w:"+pk,B=cbsOf()[key]=bkWorldMake(pk,land?x.site:XWORLDS[pk]?colHomeTile(pk):0,name);bkRemember(key,B);
+  const tile=land?x.site:colHomeTile(pk);if(tile<0)return;
+  pay(BKW_COST);const key="w:"+pk,B=cbsOf()[key]=bkWorldMake(pk,tile,name);bkRemember(key,B);
   if(land){const n=Math.min(2,x.crew.length-1);for(let j=0;j<n;j++)B.people.push(x.crew.pop())}else{for(let j=0;j<2;j++){const p=bkPick();if(p)B.people.push(p)}S.pop=S.people.length}
   E=econ();say("A bunker on "+name+": "+B.people.map(p=>p.name).join(" and ")+" "+(land?"stay behind and dig in":"go out on the next supply run")+". It works like the home bunker, and what they make comes to your stores.");bkGo(key);save()}
 // someone to send: whoever has nothing to do first, and never someone picked for the ark's hold or the next rocket
 function bkPick(){const P=S.people,keep=new Set([].concat(S.h&&S.h.hold&&Array.isArray(S.h.hold.people)?S.h.hold.people:[],Array.isArray(S.k.crew)?S.k.crew:[])),ok=p=>!keep.has(p.id);
   let ix=P.findIndex(p=>ok(p)&&E&&E.jobOf&&!E.jobOf.has(p.id)&&!(E.squad||[]).includes(p));if(ix<0)ix=P.map(ok).lastIndexOf(true);return ix>=0?P.splice(ix,1)[0]:null}
-// go into a bunker ("" is the home bunker), and back up out of one
-function bkGo(key){key=key?String(key):"";if(key&&!cbAt(key))return;if(!key&&!S.hatch)return;if(BK!==key)Object.assign(CUTZ.below,{z:1,ox:0,oy:0,rz:1});BK=key;CBQ="";selU="0,"+SHAFT;showPeople=false;ui_().tab="";setView("below");dirty=true}
-function bkUp(){const key=BK,B=cbAt(key);BK="";CBQ="";
-  if(!B){setView("surface");return}
-  if(B.kind==="cave"){setView("surface");sel=+key;selOrb=-1;focus=+key;dirty=true;return}
-  if(colOf(B.w)){colGo(B.w);return}   // up the shaft: its colony, on the planet's surface
-  setView("surface");ui_().tab="fleet";dirty=true}
+// One route for the toolbar, the tile, Places and the underground switcher.
+// "" is the home shaft. null means that there is no hatch on this view.
+function hatchKey(){
+  if(VIEW==="away"){
+    const pk=awK();
+    return colOf(pk)?"w:"+pk:null;
+  }
+  if(VIEW!=="surface"||S.h.crack)return null;
+  if(selOrb<0&&sel>=0&&cbAt(sel)?.kind==="cave")return String(sel);
+  return S.hatch?"":null;
+}
+function bunkerName(key){
+  return key===""?"Home bunker":bkShort(key)+(isCaveKey(key)?"":" bunker");
+}
+function showHere(){
+  uiTabSet("here");uiSubject();DEFP=-1;selOrb=-1;vel=[0,0];focus=null;dirty=true;
+}
+function centerTile(i){
+  if(!T[i])return;
+  showHere();sel=i;lastTouch=uiNow();
+  if(reduced)R=faceR(T[i].c);else focus=i;
+  fieldTools();
+}
+function surfaceTile(i){
+  if(!T[i])return;
+  setView("surface");centerTile(i);
+}
+// Keep a local camera and cell with each layout, never in saved game data.
+// Using the actual layout as the key also gives a re-founded bunker a fresh view.
+const bunkerViews=new WeakMap();
+function rememberBunker(){
+  if(VIEW!=="below"||!selU)return;
+  const ug=BK?cbAt(BK)?.ug:S.ug;
+  if(ug)bunkerViews.set(ug,{cell:selU,cam:CUTZ.below});
+}
+function bkGo(key){
+  if(key==null)return;
+  key=String(key);
+  const B=key?cbAt(key):null;
+  if(key?!B:!S.hatch)return;
+  rememberBunker();
+  const state=bunkerViews.get(B?B.ug:S.ug);
+  CUTZ.below=state?.cam||{z:1,ox:0,oy:0,rz:1,t:0};
+  BK=key;CBQ="";selU=state?.cell||"0,"+SHAFT;
+  showHere();setView("below");
+}
+function bkUp(){
+  if(VIEW!=="below")return;
+  const key=BK,B=cbAt(key);
+  if(B?.kind==="cave")surfaceTile(+key);
+  else if(B&&colOf(B.w))colGo(B.w);
+  else surfaceTile(START);
+}
+function toggleHatch(){
+  if(VIEW==="below")bkUp();
+  else bkGo(hatchKey());
+}
+function localCenter(){
+  if(VIEW==="map"){CAMM.px=CAMM.py=0;showHere();return}
+  if(cutCam()){cutReset(cutCam());showHere();return}
+  if(VIEW==="surface")centerTile(START);
+  if(VIEW==="away")centerTile(colOf(awK())?.tile??awayFace());
+}
+function systemMap(){
+  const pk=VIEW==="away"?awK():null;
+  const p=pk&&!XWORLDS[pk]?plFind(pk):null;
+  showHere();
+  if(p?.chart){
+    S.atlas.at=p.chart;ATL.w=p.terrain.k;ATL.open=true;ATL.dial=null;
+  }else if(!pk&&S.k.gal){
+    S.atlas.at=S.k.gal.at;ATL.open=true;ATL.dial=null;
+    ATL.w=Math.max(0,atlSys().worlds.findIndex(w=>w.name===S.k.gal.world));
+  }else sBody=pk||S.x?.w||"home";
+  setView("stars");
+}
+function directAtlas(){
+  return !!S.k.gal||CAMV==="away"&&!!awK()&&!XWORLDS[awK()];
+}
+function toggleSystem(){
+  if(VIEW!=="stars"){systemMap();return}
+  showHere();setView(CAMV==="away"&&awK()?"away":"surface");
+}
 // a tap on a cell's buttons in any bunker: dig, fit out, strip, repair
 function ugFix(k){const cell=S.ug[k];if(!cell||!cell.room||!cell.wreck)return;const co=cbFixCost(cell.room);if(!afford(co))return;pay(co);delete cell.wreck;say("The "+ROOM[cell.room].name.toLowerCase()+" is repaired.");dirty=true}
 function bkCellAct(a){const k=selU;if(!k)return;const f=()=>{if(a==="dig")startDig(k);else if(a==="uraze")ugRaze(k);else if(a==="ufix")ugFix(k);else if(a.startsWith("room:"))buildRoom(k,a.slice(5))};
@@ -3351,14 +3437,14 @@ function cbAct(a){
   else return;E=econ();dirty=true;save()}
 function cbTileHTML(i){const cb=cbAt(i);
   if(cb){const info=E.cbx&&E.cbx[i];return"<p><b>Cave bunker below.</b> "+cb.people.length+" "+(cb.people.length===1?"person lives":"people live")+" down there"+(info?", "+info.on.size+" room"+(info.on.size===1?"":"s")+" running":"")+".</p>"+
-    '<div class="acts">'+btn("cb:open","Go down to the cave bunker","Its rooms and people. Strip it or abandon it there",null,"primary")+"</div>"}
+    '<div class="acts">'+btn("cb:open","Go below","Its rooms and people. Strip it or abandon it there",null,"primary")+"</div>"}
   if(!cbCanFound(i))return"";const full=cbList().length>=CB_MAX,few=S.pop<4;
   return"<p>Your squad found a cave under this tile. You could settle it: a second bunker in the caverns, rich in veins.</p>"+
     '<div class="acts">'+btn("cb:found","Start a cave bunker",full?"You have "+CB_MAX+" already":few?"You need 4 people: 2 move down":"Costs "+costText(CB_COST)+" · 2 people move down",full||few?null:CB_COST,"primary",full||few)+"</div>"}
 // a planet's bunker, from the ship on the ground there, the system map, or the Fleet tab
 function bkWorldHTML(pk,where){const key="w:"+pk,B=cbAt(key);
   if(B){const I=E.cbx&&E.cbx[key];return"<p><b>Your bunker</b> is dug in here: "+B.people.length+" "+(B.people.length===1?"person lives":"people live")+" in it"+(I?", "+I.on.size+" room"+(I.on.size===1?"":"s")+" running":"")+".</p>"+
-    '<div class="acts">'+btn("cb:go:"+key,"Go into the bunker","Its rooms and people, like the home bunker",null,where==="ship"?"":"primary")+(where==="stars"&&colOf(pk)?btn("cb:col:"+pk,"Go to the colony","Its land and buildings, on the surface",null,""):"")+"</div>"}
+    '<div class="acts">'+btn("cb:go:"+key,"Go below","Its rooms and people, like the home bunker",null,where==="ship"?"":"primary")+(where==="stars"&&colOf(pk)?btn("cb:col:"+pk,"Surface","Its land and buildings, on the surface",null,""):"")+"</div>"}
   const why=bkWorldWhy(pk);if(why==="Cracked"||(why==="Land a crew there, or hold the planet"&&where==="ship"))return"";
   if(why==="Land a crew there, or hold the planet")return'<p class="meta">Land a crew here, or hold the planet, and you can dig a bunker of your own.</p>';
   return"<p>Dig in here: a bunker like the home bunker, with its own rooms, power and people. "+(bkCrewOn(pk)?"Two of the crew stay to live in it":"Two people go out on the next supply run")+", and what they make comes to your stores.</p>"+
@@ -3366,7 +3452,7 @@ function bkWorldHTML(pk,where){const key="w:"+pk,B=cbAt(key);
 // ---- inside a bunker: the line at the top (back up, the power), a chip for each bunker you have, and this one's name
 function bkSwitchHTML(cur){const ks=bkKeys();if(!ks.length)return"";const chip=(k,label)=>'<button class="plchip'+(k===cur?" here":"")+'" type="button" data-act="cb:'+(k?"go:"+k:"home")+'"'+(k===cur?' aria-current="true"':"")+">"+label+"</button>";
   return'<div class="bkchips" role="group" aria-label="Your bunkers">'+(S.hatch?chip("","Home"):"")+ks.map(k=>chip(k,bkShort(k))).join("")+"</div>"}
-function bkBackHTML(key){const B=cbAt(key);return'<div class="row"><button class="linkbtn" data-act="cb:up">← '+(B&&B.kind==="cave"?"Back to the surface":"Back up")+'</button><span class="meta">Power '+E.power.supply+" / "+E.power.demand+" used</span></div>"+bkSwitchHTML(key)+
+function bkBackHTML(key){const B=cbAt(key);return'<div class="row"><button class="linkbtn" data-act="cb:up">← Back to the surface</button><span class="meta">Power '+E.power.supply+" / "+E.power.demand+" used</span></div>"+bkSwitchHTML(key)+
   '<div class="meta">'+bkName(key)+" · "+(B?B.people.length:0)+" "+(B&&B.people.length===1?"person":"people")+"</div>"}
 function bkMouthHTML(key){const B=cbAt(key);return B&&B.kind==="cave"?'<div class="tile-h">The cave mouth</div><p>A rope, a ladder and the lift down from the surface. Everything goes up and down here. Dig the cell below it to open the next row down.</p>'
   :'<div class="tile-h">The hatch</div><p>The way in from the surface, and the top of the shaft. Dig the cell below it to open the next row down.</p>'}
@@ -3425,13 +3511,38 @@ function paintWorldSurf(g,w,h,cw,dl,LK){const s=LK.seed|0,st=LK.style,hx=(SHAFT+
 // "bunker"}, so [tiles, in build order], dfs {tile: {wall,wh,gate,tur,pill,tower,wire,mines}}, sdmg {tile: 1} (wrecked by
 // raiders), grow (the radio tower's clock).
 const COL_BIO={msea:"sea",spire:"spire",shell:"ruins",reeds:"woods",spore:"woods",bog:"ash"},COL_BUILD=["camp","still","green","shelter","tower","wind"],CTC={};
-// a colony's tiles as the home code reads them: the planet's own, with its kinds of land named as the home world's
-function colTiles(pk){return CTC[pk]||(CTC[pk]=awayTiles(pk).map(t=>Object.assign({},t,{ab:t.b,b:COL_BIO[t.b]||"ash",five:t.pent})))}
-// where a bunker goes when nobody chose (dug from orbit): the land with the most land round it
-function colHomeTile(pk){const A=awayTiles(pk);let best=0,bs=-1;A.forEach((t,i)=>{if(t.b==="msea"||t.pent||Math.abs(t.c[1])>.6)return;let s=h3(i,7,333)*.5;for(const j of t.n)if(A[j].b!=="msea"&&!A[j].pent)s++;if(s>bs){bs=s;best=i}});return best}
+// Fleet settlements use the same geography as their atlas page. The three
+// expedition worlds retain their own terrain, maps and crew state.
+const chartSurfaces=new WeakMap();
+function colTiles(pk){
+  if(XWORLDS[pk])return CTC[pk]||(CTC[pk]=awayTiles(pk).map(t=>({...t,ab:t.b,b:COL_BIO[t.b]||"ash",five:t.pent})));
+  const w=plFind(pk)?.terrain;
+  if(!w||w.kind==="giant")return [];
+  if(chartSurfaces.has(w))return chartSurfaces.get(w);
+  const tiles=worldTiles(w).map((t,i)=>{
+    const geo=P.tiles[i],pent=!!(w.spire&&geo.five);
+    const b=pent?"spire":t.ground||COL_BIO[t.b]||t.b||"ash";
+    return {...geo,base:t.base,pent,b,look:b};
+  });
+  for(const t of tiles)t.coast=t.b!=="sea"&&t.n.some(i=>tiles[i].b==="sea");
+  chartSurfaces.set(w,tiles);return tiles;
+}
+function colBiome(pk,t){return t.ab?aBio(pk,t.ab):BIOME[t.b]}
+function colHomeTile(pk){
+  const A=colTiles(pk);
+  let best=-1,score=-Infinity;
+  A.forEach((t,i)=>{
+    if(t.b==="sea"||t.pent)return;
+    let s=h3(i,7,333)*.5-(Math.abs(t.c[1])>.6?10:0);
+    for(const j of t.n)if(A[j].b!=="sea"&&!A[j].pent)s++;
+    if(s>score){score=s;best=i}
+  });
+  return best;
+}
 const COLOK=new WeakSet();   // the records checked since the save was loaded
-function colOf(pk){if(!pk||!XWORLDS[pk])return null;const B=cbAt("w:"+pk);if(!B||B.kind!=="world")return null;if(COLOK.has(B))return B;const A=awayTiles(pk),ok=i=>Number.isInteger(i)&&!!A[i]&&A[i].b!=="msea"&&!A[i].pent;
-  if(!ok(B.tile))B.tile=colHomeTile(pk);
+function colOf(pk){if(!pk)return null;const B=cbAt("w:"+pk);if(!B||B.kind!=="world")return null;if(COLOK.has(B))return B;const A=colTiles(pk);if(!A.length)return null;const ok=i=>Number.isInteger(i)&&!!A[i]&&A[i].b!=="sea"&&!A[i].pent;
+  if(!ok(B.tile)||!XWORLDS[pk]&&!Array.isArray(B.land))B.tile=colHomeTile(pk);
+  if(!ok(B.tile))return null;
   B.land=Array.isArray(B.land)?[...new Set(B.land.filter(ok))]:[];if(!B.land.includes(B.tile))B.land=[B.tile].concat(A[B.tile].n.filter(ok),B.land.filter(i=>i!==B.tile));   // the land round the hatch is yours from the start
   const sb={};if(B.sb&&typeof B.sb==="object")for(const k in B.sb){const i=+k,b=B.sb[k];if(ok(i)&&i!==B.tile&&COL_BUILD.includes(b))sb[i]=b}sb[B.tile]="bunker";B.sb=sb;
   B.so=(Array.isArray(B.so)?B.so:[]).filter((i,q,L)=>sb[i]&&sb[i]!=="bunker"&&L.indexOf(i)===q);for(const k in sb)if(sb[k]!=="bunker"&&!B.so.includes(+k))B.so.push(+k);
@@ -3465,14 +3576,14 @@ function inCol(pk,fn){if(COLSWAP||BKSWAP)return fn();const B=colOf(pk);if(!B)ret
 const awCrewAt=()=>S&&S.x&&(S.x.phase==="orbit"||S.x.phase==="landed")?S.x.w:null;
 function awK(){if(AWV&&(colOf(AWV)||AWV===awCrewAt()))return AWV;return awCrewAt()}
 const awCrew=()=>!!awK()&&awK()===awCrewAt();
-function colGo(pk){const B=colOf(pk);if(!B)return;AWV=pk;BK="";CBQ="";DEFP=-1;showPeople=false;ui_().tab="";setView("away");sel=B.tile;focus=B.tile;selOrb=-1;dirty=true}
+function colGo(pk){const B=colOf(pk);if(!B)return;AWV=pk;setView("away");centerTile(B.tile)}
 // ---- claiming land next to it (the home world's price for that kind of land, rising as the colony grows)
 function colClaimCost(pk,i){const t=colTiles(pk)[i],n=colLand(pk).size;return{scrap:Math.ceil((BIOME[t.b]&&BIOME[t.b].claim||20)*(1+CFG.claimGrowth*Math.max(0,n-1)))}}
 function colClaim(pk,i){const B=colOf(pk),t=colTiles(pk)[i];if(!B||!t||t.b==="sea"||t.pent||colBusy(pk,i))return;const own=colLand(pk);if(own.has(i)||!t.n.some(j=>own.has(j)))return;
-  const c=colClaimCost(pk,i);if(!afford(c))return;pay(c);B.land.push(i);say("Claimed the "+aBio(pk,t.ab).name.toLowerCase()+" next to your colony on "+bkPlanet(B).name+".");E=econ();dirty=true;save()}
+  const c=colClaimCost(pk,i);if(!afford(c))return;pay(c);B.land.push(i);say("Claimed the "+colBiome(pk,t).name.toLowerCase()+" next to your colony on "+bkPlanet(B).name+".");E=econ();dirty=true;save()}
 // ---- its panel: a tile of your land (its building, what to build, its defenses), or land next to it to claim
 function colTileHTML(pk,i){const B=colOf(pk);if(!B||!colTiles(pk)[i])return"";const nm=bkPlanet(B).name;
-  return inCol(pk,()=>{if(DEFP!==i)DEFP=-1;const t=T[i],bi=aBio(pk,t.ab),own=S.owned.has(i),b=S.bld[i];
+  return inCol(pk,()=>{if(DEFP!==i)DEFP=-1;const t=T[i],bi=colBiome(pk,t),own=S.owned.has(i),b=S.bld[i];
     if(DEFP===i&&own)return defPanelHTML(i);
     let h='<div class="meta">Tile '+i+" · "+(t.five?"five sides":"six sides")+" · "+latlon(t.c)+(t.coast?" · shore":"")+(own?" · your colony on "+nm:"")+"</div>";
     h+='<div class="tile-h">'+(b==="bunker"?"Your bunker":b&&BLD[b]?BLD[b].name:bi.name)+(b?" on the "+bi.name.toLowerCase():"")+"</div>";
@@ -3555,10 +3666,11 @@ const raidOf=()=>{if(!S.raid||typeof S.raid!=="object")S.raid={on:false,t:0,next
 const defWrecked=id=>typeof id==="number"&&!!(S.raid&&S.raid.dmg&&S.raid.dmg[id]);
 function fixDfs(o){const out={};if(!o||typeof o!=="object")return out;for(const k in o){const i=+k,d=o[k];if(!Number.isInteger(i)||i<0||i>=T.length||!d||typeof d!=="object")continue;
   out[i]={wall:Math.max(0,Math.min(3,d.wall|0)),wh:Math.max(0,Math.min(100,d.wh===undefined?100:+d.wh||0)),gate:d.gate?1:0,tur:Math.max(0,Math.min(DF.turMax,d.tur|0)),pill:d.pill?1:0,tower:d.tower?1:0,wire:d.wire?1:0,mines:d.mines?1:0}}return out}
-function fixRaid(o){if(!o||typeof o!=="object")return null;const dmg={};if(o.dmg&&typeof o.dmg==="object")for(const k in o.dmg)if(Number.isInteger(+k)&&o.dmg[k])dmg[+k]=1;
+function fixRaid(o,cbs){if(!o||typeof o!=="object")return null;const dmg={};if(o.dmg&&typeof o.dmg==="object")for(const k in o.dmg)if(Number.isInteger(+k)&&o.dmg[k])dmg[+k]=1;
   const c=o.cur&&typeof o.cur==="object"&&Number.isInteger(o.cur.i)&&o.cur.i>=0&&o.cur.i<T.length&&THREAT[o.cur.foe]?o.cur:null;
+  const world=c?.at==="world"&&(XWORLDS[c.w]||cbs?.["w:"+c.w]?.kind==="world");
   return{on:!!o.on,t:Math.max(0,+o.t||0),next:Math.max(0,+o.next||0),n:Math.max(0,o.n|0),won:Math.max(0,o.won|0),lost:Math.max(0,o.lost|0),dmg,
-    cur:c?{at:c.at==="station"||c.at==="cave"||(c.at==="world"&&XWORLDS[c.w])?c.at:"tile",...(c.at==="world"&&XWORLDS[c.w]?{w:c.w}:{}),i:c.i,from:Number.isInteger(c.from)?c.from:c.i,foe:c.foe,lvl:Math.max(1,Math.min(4,c.lvl|0)),left:Math.max(0,+c.left||0),total:Math.max(1,+c.total||DF.warn),phase:c.phase==="here"?"here":"coming",wait:Math.max(0,+c.wait||DF.decide),seed:c.seed>>>0,att:c.att|0,mined:!!c.mined}:null}}
+    cur:c?{at:c.at==="station"||c.at==="cave"||world?c.at:"tile",...(world?{w:c.w}:{}),i:c.i,from:Number.isInteger(c.from)?c.from:c.i,foe:c.foe,lvl:Math.max(1,Math.min(4,c.lvl|0)),left:Math.max(0,+c.left||0),total:Math.max(1,+c.total||DF.warn),phase:c.phase==="here"?"here":"coming",wait:Math.max(0,+c.wait||DF.decide),seed:c.seed>>>0,att:c.att|0,mined:!!c.mined}:null}}
 // ---- strength: your people (the squad's strength, at home) and what stands on the tile, plus turrets next door
 const defTurOn=()=>{const tot=Object.values(S.dfs||{}).reduce((a,d)=>a+(d&&d.tur|0),0);if(!E||!tot)return 0;return Math.max(0,Math.min(tot,Math.floor(E.power.supply-E.power.demand+1e-9)))};
 // which turrets have power: the first ones built (by tile number) until the spare power runs out
@@ -3776,12 +3888,12 @@ function defAct(a){
   if(a.startsWith("b:")){defBuild(DEFP>=0?DEFP:sel,a.slice(2));return}if(a==="fix"){defFix(DEFP>=0?DEFP:sel);return}if(a==="rep"){defRepair(sel);return}
   if(a==="ring"){defRing();return}if(a==="raise"){defRaise();return}if(a==="patch"){defPatchAll();return}
   const c=S.raid&&S.raid.cur;
-  if(a==="sqback"){if(S.exp){showPeople=false;DEFP=-1;setView("map")}return}
+  if(a==="sqback"){if(S.exp){showHere();setView("map")}return}
   if(a==="look"){if(!c)return;showPeople=false;
-    if(raidAt(c)==="station"){if(typeof orbOn==="function"&&orbOn()){selO=null;setView("station")}dirty=true;return}
+    if(raidAt(c)==="station"){if(typeof orbOn==="function"&&orbOn()){showHere();selO=null;setView("station")}dirty=true;return}
     if(raidAt(c)==="cave"){if(cbAt(c.i))bkGo(String(c.i));dirty=true;return}
-    if(raidAt(c)==="world"){if(colOf(c.w)){colGo(c.w);sel=c.i;focus=c.i}dirty=true;return}
-    if(VIEW!=="surface"&&VIEW!=="fight")setView("surface");if(VIEW==="surface"){sel=c.i;selOrb=-1;focus=c.i;DEFP=-1}dirty=true;return}
+    if(raidAt(c)==="world"){if(colOf(c.w)){colGo(c.w);centerTile(c.i)}dirty=true;return}
+    if(VIEW!=="fight")surfaceTile(c.i);return}
   if(a==="fight"){raidFight("play");return}if(a==="quick"){raidFight("quick");return}if(a==="lance"){raidLance();return}}
 // ---- on the globe: walls round the tile, a gate, wire and mines; turrets, the pillbox and the watchtower as little
 // models; a raid band walking in from the wild and massing at the wall; smoke over a wrecked building
@@ -4192,9 +4304,9 @@ function cutFrame(cam,Hc1){cam.z=Math.max(1,Math.min(CUT.max,cam.z));
   return{rz:cam.rz,k:cam.z/cam.rz,ox:cam.ox,oy:cam.oy}}
 // zoom by f about a point on the screen (device pixels), keeping what is under that point where it is
 function cutZoomAt(cam,f,sx,sy,now){const z0=cam.z,z1=Math.max(1,Math.min(CUT.max,z0*f));if(Math.abs(z1-z0)<1e-6)return;
-  const px=(sx+cam.ox)/z0,py=(sy+cam.oy)/z0;cam.z=z1;cam.ox=px*z1-sx;cam.oy=py*z1-sy;cam.t=now?-1e9:performance.now();dirty=true}
+  const px=(sx+cam.ox)/z0,py=(sy+cam.oy)/z0;cam.z=z1;cam.ox=px*z1-sx;cam.oy=py*z1-sy;cam.t=now?-1e9:performance.now();dirty=true;fieldTools()}
 function cutPan(cam,dx,dy){cam.ox-=dx;cam.oy-=dy}
-function cutReset(cam){cam.z=1;cam.ox=0;cam.oy=0;cam.t=-1e9;dirty=true}
+function cutReset(cam){cam.z=1;cam.ox=0;cam.oy=0;cam.t=-1e9;dirty=true;fieldTools()}
 // the cell under a point on the screen, from the frame last drawn (F: its cell size, top, stretch and offset)
 function cutCell(sx,sy,F){const k=F.k||1,x=(sx+(F.ox||0))/k,y=(sy+(F.oy||0))/k;return[Math.floor((y-F.gy)/F.ch),Math.floor(x/F.cw)]}
 // keep a cell on the screen (the arrow keys move the selection; the view follows it)
@@ -4209,7 +4321,7 @@ function cutWheel(e){const cam=cutCam(),b=cv.getBoundingClientRect(),sx=(e.clien
   if(e.ctrlKey)cutZoomAt(cam,Math.exp(-e.deltaY*.01),sx,sy);else cutPan(cam,-e.deltaX*DPR*.6,-e.deltaY*DPR*.6);dirty=true}
 // a tap: the bunker picks a cell (rock, a room, the shaft), the cave bunker its own cells
 function cutTap(e){const b=cv.getBoundingClientRect(),sx=(e.clientX-b.left)*DPR,sy=(e.clientY-b.top)*DPR;
-  const[r,c]=cutCell(sx,sy,GR);if(c>=0&&c<COLS&&r>=0&&r<bkRows()){selU=r+","+c;dirty=true}}
+  const[r,c]=cutCell(sx,sy,GR);if(c>=0&&c<COLS&&r>=0&&r<bkRows()){selU=r+","+c;uiTabSet("here");dirty=true}}
 // ==== ZOOM (end) ====
 // ==== UI (start) ====
 // The overlay layout. The game fills the screen and the rest sits around it: supplies in a slim bar on top, messages
@@ -4460,14 +4572,31 @@ function drawTimeControl(){
   b.title=SPD?"Pause colony clock":"Resume colony clock";
   b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",String(!SPD));
 }
-function fieldTools(v){
+// Selection can change without a view change. Use the same visibility and
+// destination rules when selecting, zooming, opening a hatch and ticking the HUD.
+function fieldTools(){
+  const v=VIEW,below=v==="below",globe=v==="surface"||v==="away",pk=v==="away"?awK():null;
+  const key=below?BK:hatchKey(),ship=pk&&key===null,reset=below&&cutCam().z>1;
+  const showSystem=sysOpen()&&(globe||v==="stars");
+  const world=pk?colName(pk):worldName();
+  const sig=[v,key===null?"-":key,pk,reset,showSystem,world].join("|");
+  if(sig===fieldTools.last)return;
+  fieldTools.last=sig;
   const loc=uiEl("locator");
-  if(loc)loc.innerHTML=consoleIcon("sys")+uiEsc(v==="away"&&awK()?XWORLDS[awK()].name:worldName());
-  for(const k of ["home","dive","sys"]){
-    const el=uiEl(k);if(!el)continue;
-    el.innerHTML=consoleIcon(k==="home"&&v==="map"?"here":k==="dive"&&v==="below"?"up":k==="sys"&&v==="stars"?"home":k);
-    if(el.getAttribute)el.title=el.getAttribute("aria-label");
+  if(loc)loc.innerHTML=consoleIcon("sys")+uiEsc(world+(v==="surface"&&key?" · Cave "+key:""));
+  function tool(id,show,icon,label){
+    const b=uiEl(id);if(!b)return;
+    b.hidden=!show;
+    if(icon)b.innerHTML=consoleIcon(icon);
+    b.title=label;b.setAttribute("aria-label",label);
   }
+  tool("z-in",globe||below,null,"Zoom in");
+  tool("z-out",globe||reset,null,"Zoom out");
+  tool("home",globe||reset||v==="map",below||v==="map"?"here":ship?"fleet":"home",
+    below?"Show the whole bunker":v==="map"?"Center on squad":ship?"Turn to your ship":pk?"Turn to the "+world+" bunker":"Turn to your bunker");
+  tool("dive",key!==null,below?"up":"dive",key===null?"Go below":
+    (below?"Back to the surface":"Go below")+" · "+bunkerName(key));
+  tool("sys",showSystem,v==="stars"?"home":"sys",v==="stars"?"Back to the planet":"System map");
 }
 function fieldTransition(el,cls){
   if(!el||reduced||!el.classList)return;
@@ -4572,11 +4701,11 @@ function placesHTML(){const chip=(act,label,cls)=>'<button class="plchip'+(cls?"
     h+="<small>"+(L.every(w=>w.base)?"They carry on without you. There's no Spire link to step through: they send what they can spare.":"The worlds you don't crack carry on without you. Travel between them is the Spire link, and takes no time.")+"</small></div>"}
   // the bunkers: home (it can't be abandoned) and the cave bunkers
   const rooms=S.order.filter(k=>typeof k==="string"&&k.startsWith("u:")&&S.ug[k.slice(2)]&&S.ug[k.slice(2)].room).length,silo=S.h&&S.h.secret&&!siloComplete()?" · the silo: "+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts":"";
-  h+='<div class="opt"><span>Bunkers</span>'+row("Home bunker",(S.hatch?chip("wh:below","Go below","go"):"")+chip("wh:go:"+START,"Tile "+START),S.people.length+" people · "+rooms+" room"+(rooms===1?"":"s")+silo+". Your first bunker: it stays.");
+  h+='<div class="opt"><span>Bunkers</span>'+row("Home bunker",(S.hatch?chip("wh:below","Go below","go"):"")+chip("wh:go:"+START,"Surface"),"Tile "+START+" · "+S.people.length+" people · "+rooms+" room"+(rooms===1?"":"s")+silo+". Your first bunker: it stays.");
   for(const i of cbList()){const cb=cbAt(i),info=E.cbx&&E.cbx[i],v=cbVeinsLeft(i,cb);
-    h+=row("Cave bunker",chip("wh:cave:"+i,"Go down","go")+chip("wh:go:"+i,"Tile "+i),cb.people.length+" people · "+(info?info.on.size:0)+" room"+((info?info.on.size:0)===1?"":"s")+" running · "+cbVeinNote(cb)+". Strip it or abandon it from inside.")}
+    h+=row("Cave bunker",chip("wh:cave:"+i,"Go below","go")+chip("wh:go:"+i,"Surface"),"Tile "+i+" · "+cb.people.length+" people · "+(info?info.on.size:0)+" room"+((info?info.on.size:0)===1?"":"s")+" running · "+cbVeinNote(cb)+". Strip it or abandon it from inside.")}
   for(const k of bkWorlds()){const B=cbAt(k),info=E.cbx&&E.cbx[k];
-    h+=row("Bunker on "+bkPlanet(B).name,chip("wh:bk:"+k,"Go in","go")+(colOf(B.w)?chip("wh:col:"+B.w,"Surface",""):""),B.people.length+" people · "+(info?info.on.size:0)+" room"+((info?info.on.size:0)===1?"":"s")+" running · "+cbVeinNote(B)+". Strip it or abandon it from inside.")}
+    h+=row("Bunker on "+bkPlanet(B).name,chip("wh:bk:"+k,"Go below","go")+(colOf(B.w)?chip("wh:col:"+B.w,"Surface",""):""),B.people.length+" people · "+(info?info.on.size:0)+" room"+((info?info.on.size:0)===1?"":"s")+" running · "+cbVeinNote(B)+". Strip it or abandon it from inside.")}
   const nc=cbList().length;h+="<small>"+(nc>=CB_MAX?"Three cave bunkers: the most you can have. Abandon one (from inside it) to settle another.":"You can settle "+(CB_MAX-nc)+" more cave bunker"+(CB_MAX-nc>1?"s":"")+" in caves your squads find on your land.")+" A crew that lands on another planet can start a bunker there, one to a planet.</small></div>";
   // the buildings that do a job, then what makes your supplies
   const sect=(title,L)=>{let o="";for(const[b,n]of L){const ts=whOf(b);if(!ts.length)continue;const bad=ts.filter(defWrecked).length,idle=ts.filter(whIdle).length;
@@ -4591,10 +4720,10 @@ function placesHTML(){const chip=(act,label,cls)=>'<button class="plchip'+(cls?"
   return h+'<p class="meta">Grey: nobody working it. Red: wrecked by raiders.</p></div>'}
 function whereAct(a){
   if(a.startsWith("world:")){empGo(a.slice(6));return}
-  if(a==="below"){if(!S.hatch)return;showPeople=false;ui_().tab="";bkGo("");dirty=true;return}
-  if(a.startsWith("col:")){colGo(a.slice(4));return}if(a.startsWith("cave:")||a.startsWith("bk:")){const k=a.slice(a.indexOf(":")+1);if(!cbAt(k))return;showPeople=false;ui_().tab="";bkGo(k);return}
-  if(a==="station"){if(!orbOn())return;showPeople=false;ui_().tab="";selO=null;setView("station");dirty=true;return}
-  if(a.startsWith("go:")){const i=+a.slice(3);if(!T[i])return;showPeople=false;if(VIEW!=="surface")setView("surface");sel=i;selOrb=-1;focus=i;DEFP=-1;ui_().tab="";dirty=true}}
+  if(a==="below"){bkGo("");return}
+  if(a.startsWith("col:")){colGo(a.slice(4));return}if(a.startsWith("cave:")||a.startsWith("bk:")){bkGo(a.slice(a.indexOf(":")+1));return}
+  if(a==="station"){if(!orbOn())return;showHere();selO=null;setView("station");dirty=true;return}
+  if(a.startsWith("go:"))surfaceTile(+a.slice(3))}
 function storesHTML(){const m=matsOf(),ks=Object.keys(MATS).filter(k=>(+m[k]||0)>=1),us=Object.keys(MAT_USE).filter(k=>(S.k[k]|0)>0),bad=Object.keys(MAT_GEAR).filter(k=>matMade(k)&&!S.gear[k]);
   const left=(v,have)=>{if(!(v<0)||!(have>0))return"";const s=have/-v;return" · "+(s>=3600?Math.floor(s/3600)+" h":s>=60?Math.floor(s/60)+" min":Math.ceil(s)+" s")+" left"};
   let h='<div class="pane"><div class="tile-h">Stores</div><div class="opt"><span>Supplies · room for '+E.store+' of each</span><div class="stock">'+
@@ -4939,7 +5068,7 @@ function sysPlanets(){if(!S.k||!S.k.gal)return[{key:"mire",name:"Mirewater",kind
 // the worlds of one star system as planets to take: keys by prefix, travel from base seconds, people on some of them
 function sysWorlds(C,me,pre,base,near){const ws=C?C.worlds:[],o0=me?me.orbit:1,L=[];
   for(const w of ws){if(w===me)continue;const big=w.kind==="giant",r=h3(w.seed|0,17,4441),r2=h3(w.seed|0,23,991);
-    L.push({key:pre+w.k,name:w.name,kind:w.kind,size:Math.max(1,w.size|0),travel:Math.round(base+Math.min(60,Math.abs((w.orbit||1)-o0)*30)),
+    L.push({key:pre+w.k,chart:C.s,terrain:w,name:w.name,kind:w.kind,size:Math.max(1,w.size|0),travel:Math.round(base+Math.min(60,Math.abs((w.orbit||1)-o0)*30)),
       fac:big?"giant":w.people?(r<.4?"republic":"neutral"):r<.22?"republic":r<.34?"neutral":"empty",natives:w.people?"locals":"",spires:big?0:w.spire?2:r2<.35?1:0,near})}
   const land=L.filter(p=>p.fac!=="giant");
   if(land.length>=2&&!land.some(p=>p.fac==="republic")){const q=land.slice().reverse().find(p=>p.fac==="empty")||land[land.length-1];q.fac="republic"}
@@ -5157,7 +5286,7 @@ function jumpGo(id){const f=flOf(),s=f.ships.find(x=>x.id===id);if(!s||jumpWhy(s
   regen(keep.world);S=fresh();S.world=keep.world;arkLanded(dest,dk);genBiomes();S.unl=keep.unl;S.gear=keep.gear;S.wmod=keep.wmod||{};S.k.tele=keep.tele;S.k.design=keep.design;S.k.nextPid=keep.nextPid;S.codex=keep.codex;S.k.side=keep.side;S.k.jumps=keep.jumps;
   S.people=ppl;S.pop=ppl.length;for(let i=0;i<T.length;i++)if(T[i].pent)S.seen.add(i);
   S.emp=emp;S.log=["Out of the fold over "+worldName()+", in "+dest.name+". "+from+" is a galaxy behind you: it stays yours, and sends what it can spare."];reconcile();E=econ();
-  CAMS={surface:null,away:null};CAMV="surface";PATH=[];CARD=null;ui_().tab="";setView("surface");R=faceR(T[START].c);sel=START;selOrb=-1;focus=null;zoom=1;
+  resetNavigation();PATH=[];CARD=null;ui_().tab="";setView("surface");R=faceR(T[START].c);sel=START;selOrb=-1;focus=null;zoom=1;
   toast("The jump ship folds space. "+ppl.length+" people land on "+worldName()+", in "+dest.name+": start a colony there.");dirty=true;save();return true}
 // ---- the Fleet tab
 function fleetAct(a){const[k,x,y]=a.split(":");
@@ -5200,7 +5329,7 @@ function fleetHTML(){const f=flOf(),PI=plIn(),FU=flUse(),r2=v=>(Math.round(v*100
     if(fac==="you"){const q=plRates(p,o),cap=plCap(p,o);
       const bk=cbAt("w:"+p.key),bw=bk?"":bkWorldWhy(p.key);
       h+=row(p.name,Object.keys(PLB).map(b=>{const c=plBCost(o,b);return chip("b:"+p.key+":"+b,PLB[b].name+" ("+c.scrap+")",(o.b[b]|0)>=PL.max||!afford(c))}).join("")+
-        (bk?'<button class="plchip go" type="button" data-act="cb:go:w:'+p.key+'">Your bunker</button>':'<button class="plchip" type="button" data-act="cb:wfound:'+p.key+'"'+(bw?" disabled":"")+">Dig a bunker ("+BKW_COST.scrap+")</button>"),
+        (bk?'<button class="plchip go" type="button" data-act="cb:go:w:'+p.key+'">Go below</button><button class="plchip" type="button" data-act="cb:col:'+p.key+'">Surface</button>':'<button class="plchip" type="button" data-act="cb:wfound:'+p.key+'"'+(bw?" disabled":"")+">Dig a bunker ("+BKW_COST.scrap+")</button>"),
         pre+"Yours: "+o.people+" of "+cap+" people · "+Object.keys(PLB).filter(b=>o.b[b]).map(b=>o.b[b]+" "+PLB[b].name.toLowerCase()+(o.b[b]>1?"s":"")).join(", ")+(Object.keys(PLB).some(b=>o.b[b])?"":"nothing built yet")+
         " · sends "+sg(q.sc)+" scrap, "+sg(q.wa)+" water, "+sg(q.fo)+" food a second · defence "+r2(pdefP(o))+(o.unrest>0?" · unsettled for "+Math.ceil(o.unrest)+" s (half the work gets done)":"")+".")}
     else if(fac==="giant")h+=row(p.name,"",pre+"Too big to land on.");
@@ -5388,17 +5517,20 @@ function drawBelow(now){if(BK&&!BKSWAP){if(cbAt(BK))return inBk(BK,()=>drawBelow
   }finally{W=W0}   // the screen's width again, after the bunker
 }
 // Each globe keeps its own camera (turn, zoom, chosen tile): the home world, and the world the expedition is on.
-let CAMS={surface:null,away:null},CAMV="surface";
+let CAMS={},CAMV="surface",cameraKey="surface";
+function resetNavigation(){
+  CAMS={};CAMV=cameraKey="surface";AWV=null;BK=CBQ="";selU=null;
+  DEFP=-1;selOrb=-1;focus=null;vel=[0,0];CUTZ.below={z:1,ox:0,oy:0,rz:1,t:0};
+}
 function setView(v){if(v==="cave")v="below";if(v==="below"&&BK&&!cbAt(BK))BK="";if(v==="below"&&!S.hatch&&!BK)v="surface";if(v==="fight"&&!FIGHT)v="surface";if(v!=="stars"){ATL.open=false;ATL.dial=null}if(v==="map"&&!S.exp)v="surface";
   if(v==="away"&&!awK())v="surface";if(v==="stars"&&!sysOpen())v="surface";if((v==="away"&&VIEW!=="away")||(v==="surface"&&VIEW==="away"))DEFP=-1;
-  if((v==="surface"||v==="away")&&v!==CAMV){CAMS[CAMV]={R,zoom,sel};const c=CAMS[v];
-    if(c){R=c.R;zoom=c.zoom;sel=c.sel}else{const f=v==="away"?awayFace():START;R=faceR(T[f].c);zoom=1;sel=f}focus=null;vel=[0,0];selOrb=-1;CAMV=v}
-  if(v!==VIEW){hoverPoint=null;fieldTransition(cv,"arrive")}VIEW=v;if(v==="below"&&!selU)selU="0,"+SHAFT;$("z-in").hidden=$("z-out").hidden=$("home").hidden=v!=="surface"&&v!=="away"&&v!=="below"&&v!=="cave";if(v==="map")$("home").hidden=false;if(CUTZ[v]&&CUTZ[v].z<=1)$("z-out").hidden=$("home").hidden=true;$("dive").hidden=v!=="surface"&&v!=="below"||!S.hatch&&!(v==="below"&&BK);
-  $("sys").hidden=!sysOpen()||v==="map"||v==="below"||v==="fight"||v==="station";$("fdeck").hidden=v!=="fight";
-  const d=$("dive");d.textContent=v==="below"?"⇧":"⇩";d.setAttribute("aria-label",v==="below"?"Back to the surface":"Go below the bunker");
-
-  const sy=$("sys");sy.textContent=v==="stars"?"◉":"✦";sy.setAttribute("aria-label",v==="stars"?"Back to the planet":"System map");$("home").setAttribute("aria-label",v==="map"?"Center on squad":v==="below"||v==="cave"?"See all of it again":v==="away"?"Turn to your ship":"Turn to your bunker");
-  fieldTools(v);
+  if(VIEW==="below"&&v!=="below")rememberBunker();
+  if(v!=="below"&&v!=="fight"){BK=CBQ="";selU=null}
+  const nextCamera=v==="away"?"away:"+awK():v;
+  if((v==="surface"||v==="away")&&nextCamera!==cameraKey){CAMS[cameraKey]={R,zoom,sel};const c=CAMS[nextCamera];
+    if(c){R=c.R;zoom=c.zoom;sel=c.sel}else{const f=v==="away"?awayFace():START;R=faceR(T[f].c);zoom=1;sel=f}focus=null;vel=[0,0];selOrb=-1;CAMV=v;cameraKey=nextCamera}
+  if(v!==VIEW){hoverPoint=null;fieldTransition(cv,"arrive")}VIEW=v;if(v==="below"&&!selU)selU="0,"+SHAFT;
+  $("fdeck").hidden=v!=="fight";fieldTools();hudT=1;
   cv.setAttribute("aria-label",v==="fight"?"A puppet fight on a board. The stick works your puppet's rod: up stands tall, down ducks, forward leans in. The button fires.":v==="station"?"Your space station: the truss, its modules and the tether down to the planet. Tap a bay, the hub or the tether.":v==="below"||v==="cave"?"Cutaway of the ground under your bunker. Tap a cell to dig or build.":v==="stars"?(ATL.open?"The Library atlas: the star system charted by one book. Tap a world to look at it; left and right arrows move between worlds, up and down flip through the books.":"The Ashen system. Tap a world to choose it; arrow keys move between worlds."):
     v==="map"?"Tap a square to move the squad. Drag to pan. Arrow keys move one step.":v==="away"?"Another world. Drag to turn it, tap a tile to choose it.":"The planet. Drag to turn it, tap a tile to choose it. Arrow keys turn it, Enter picks the tile facing you.");dirty=true;uiView(v)}
 
@@ -5572,7 +5704,9 @@ function startExp(i){if(S.exp){if(VIEW!=="map"&&VIEW!=="fight"){showPeople=false
   const M=genMap(i),ms=mapState(i);S.exp={i,sup,pos:M.entry,sea};matTrip(!own,sea);reveal(ms,M.entry,sightR(i));
   if(S.gear.scanner){const ti=M.pois.findIndex((p,ix)=>p.type==="threat"&&!ms.got.includes(ix)&&ms.rev[p.k]!=="1");if(ti>=0)reveal(ms,M.pois[ti].k,0)}
   PATH=[];CARD=null;sel=i;setView("map");save()}
-function endExp(msg){if(msg)say(msg);const aw=!!(S.exp&&S.exp.away);S.exp=null;PATH=[];CARD=null;setView(aw?"away":"surface");save()}
+function endExp(msg){if(msg)say(msg);const e=S.exp;
+  if(e?.away)AWV=e.w||S.x?.w;
+  S.exp=null;PATH=[];CARD=null;setView(e?.away?"away":"surface");if(e)centerTile(e.i);save()}
 const poiAt=k=>xGen(S.exp.i).pois.findIndex(p=>p.k===k);
 function pathTo(target){const M=xGen(S.exp.i),ms=xMS(S.exp.i),start=S.exp.pos;if(target===start)return[];
   const PWm=mw(M),PHm=mh(M),prev=new Map([[start,-1]]),q=[start];
@@ -6153,7 +6287,7 @@ function shipHTML(){const x=S.x,D=XWORLDS[x.w],u=holdUsed();
   if(u)h+='<div class="acts">'+["scrap","water","food"].filter(k=>x.hold[k]>0).map(k=>btn("dump:"+k,"Leave "+Math.min(XP.hold.unit,Math.floor(x.hold[k]))+" "+k,"Make room in the hold",null)).join("")+"</div>";
   return h+bkWorldHTML(x.w,"ship")+tideOutHTML(x.site)+baseNote(x.site)+baseHTML(x.site)}
 function awayHTML(){if(!awCrew())return colonyHTML();const x=S.x,D=XWORLDS[x.w],A=awayTiles(x.w),w=xw(x.w);
-  const nc=Object.keys(w.charted).length;let h='<div class="row"><button class="linkbtn" data-act="sys">← System map</button><span class="meta">'+D.name+" · "+nc+" tile"+(nc===1?"":"s")+" charted</span></div>";
+  const nc=Object.keys(w.charted).length;let h='<div class="row"><button class="linkbtn" data-act="sys">← System map</button><button class="linkbtn" data-act="view:home">Home world</button>'+(x.site>=0&&sel!==x.site?'<button class="linkbtn" data-act="view:ship">Ship</button>':'')+'<span class="meta">'+D.name+" · "+nc+" tile"+(nc===1?"":"s")+" charted</span></div>";
   if(x.phase!=="orbit"&&x.phase!=="landed")return h+"<p>The ship is "+xWhere()+".</p>";
   if(sel<0)return h+'<div class="tile-h">'+D.name+"</div><p>"+D.desc+"</p>";
   const t=A[sel],bi=aBio(x.w,t.b),chart=!!w.charted[sel];
@@ -6184,10 +6318,14 @@ function codexHTML(){const f=S.codex.found,a=S.arts,G=CFG.veh.glyphs;let h='<p c
   h+='<p class="meta">Rare artifacts · '+a.length+" of "+Object.keys(ARTS).length+"</p>"+(a.length?'<div class="plist">'+a.map(k=>'<div class="prow ok"><div><b>'+ARTS[k].name+"</b></div><small>"+ARTS[k].txt+"</small></div>").join("")+"</div>"
     :"<p>One-of-a-kind finds in caves and on seabeds. Each one does something.</p>");
   return h+'<p class="meta">Builder glyphs · '+S.glyphs+" of "+G+"</p><p>"+(S.glyphs?"Copied from Builder ruins. ":"Builder ruins in caves and seabeds hold them. ")+"A Builder Gate would need them.</p>"}
+function homeRoutesHTML(){
+  return '<div class="acts">'+(S.hatch?btn("wh:below","Go below","Home bunker",null,"primary"):"")+
+    btn("view:home","Surface","Your base and your land",null,S.hatch?"":"primary")+"</div>"
+}
 function starsHTML(){const b=sBody;let h=(S.x&&S.x.enc?spaceHTML():"")+'<div class="meta">The Ashen system · one sun · four worlds</div>';
   if(S.x)h+="<p>The ship is "+xWhere()+".</p>";
   if(b==="home")h+='<div class="tile-h">The Ashen World</div><p>Home. Day '+day()+", "+S.pop+" people at the base"+(S.x?" and "+S.x.crew.length+" away":"")+". Kestrel Station still circles it.</p>"+
-    '<div class="acts">'+btn("view:home","Look at the Ashen World","Your base and your land",null,"primary")+"</div>";
+    homeRoutesHTML();
   else if(crackedHas(b))h+='<div class="tile-h">'+XWORLDS[b].name+"</div><p><b>Cracked.</b> A ring of rubble turns where "+XWORLDS[b].name+" was. The ark rode its blast to another galaxy.</p>";
   else{const D=XWORLDS[b],w=S.xw&&S.xw[b];h+='<div class="tile-h">'+D.name+"</div><p>"+D.desc+"</p>";
     if(D.far&&!(w&&w.visits))h+="<p><b>Far out.</b> "+D.dv+" m/s there and back is more than a Roc engine can give, unless the ship leaves from the top of the space elevator. The Spires are Builder engines: Mirewater's Spire marks open the <b>Spire Drive</b>, a small one for your ship.</p>";
@@ -6438,7 +6576,8 @@ function worldTiles(w){if(w.home==="home")return T;if(w.home==="mire")return awa
     if(K.giant){const b=Math.sin(p[1]*w.bands+fbm(p,1.3,7.7)*2.6)*.5+.5;c=[0,1,2].map(q=>w.pal[0][q]*(1-b)+w.pal[1][q]*b)}
     else{const e=fbm(p,1.7,5.1),m=fbm(p,2.9,23.3),r=fbm(p,3.6,61.7);
       c=t.pent&&w.spire?[156,116,70]:K.cap&&lat>K.cap-m*.25?K.capC:e<K.sea?K.liq:e<K.sea+.07?K.shore:r>.18?K.hi:m>.05?K.wet:K.dry}
-    const j=(h3(i,5,9)-.5)*12;return{c:t.c,k:t.k,pent:t.five,base:c.map((v,q)=>Math.max(0,Math.min(255,(v+j)*tn[q])))}})}
+    const ground=c===K.liq?"sea":c===K.capC?"frost":c===K.hi?"crags":c===K.wet?"woods":w.kind==="ice"?"frost":"ash";
+    const j=(h3(i,5,9)-.5)*12;return{c:t.c,k:t.k,pent:t.five,ground,base:c.map((v,q)=>Math.max(0,Math.min(255,(v+j)*tn[q])))}})}
   finally{SEED=s0}
   if(WTC.size>24)WTC.delete(WTC.keys().next().value);WTC.set(id,A);return A}
 function fixAtlas(o){const p=o&&atlParse(o.at),marks=o&&Array.isArray(o.marks)?[...new Set(o.marks.map(atlParse).filter(Boolean).map(atlStr))].slice(0,ATL_MAX):[];
@@ -6451,7 +6590,7 @@ function atlGo(a,note){if(!a)return;const s=atlStr(a);if(!atlParse(s))return;S.a
   if(note)toast("The atlas opens at "+C.star.name+", in "+C.galaxy.name+".")}
 function atlAct(c){const A=S.atlas,W=LIB.walls;
   if(c==="open"){ATL.open=true;ATL.dial=null;ATL.w=atlSys().home?1:0;setView("stars");return}
-  if(c==="close"){ATL.open=false;ATL.dial=null;setView(S.k&&S.k.gal?"surface":"stars");return}
+  if(c==="close"){ATL.open=false;ATL.dial=null;if(directAtlas())toggleSystem();else setView("stars");return}
   if(c.startsWith("pick:")){const k=+c.slice(5);if(atlSys().worlds[k])ATL.w=k;dirty=true;return}
   if(c==="dial"){ATL.dial=[];dirty=true;return}
   if(c.startsWith("g:")){const v=c.slice(2);if(v==="cancel")ATL.dial=null;else if(!ATL.dial)return;else if(v==="back")ATL.dial.pop();
@@ -6493,8 +6632,15 @@ function atlasHTML(){const C=atlSys(),a=C.a,G=C.galaxy,kn=Math.max(0,Math.min(16
   if(w){const K=WKIND[w.kind],f=[];if(w.spire)f.push("A Builder Spire stands on it, with the same five-sided seam as the ones at home.");if(w.ruins)f.push("Builder ruins.");if(w.caves)f.push("Caves.");
     if(w.rings)f.push("Rings.");if(w.moons)f.push(w.moons+" moon"+(w.moons>1?"s":"")+".");if(w.people&&w.home!=="home")f.push("<b>Lights on the night side.</b> Someone lives there.");if(w.beacon)f.push("<b>A Builder beacon</b> repeats this book's sentence into the dark.");
     h+='<div class="tile-h">'+w.name+'</div><p class="meta">'+K.name+" · "+(K.giant?"huge":SIZES[w.size])+(w.danger!=null&&!K.giant?" · danger "+"●".repeat(w.danger)+"○".repeat(4-w.danger):"")+(w.pg?" · named on page "+w.pg:"")+"</p><p>"+(w.desc||K.desc)+(f.length?" "+f.join(" "):"")+"</p>"}
+  if(w){
+    const owned=bkWorlds().map(k=>cbAt(k).w).find(pk=>{
+      const p=plFind(pk);return (C.home&&w.key===pk)||(p?.chart===C.s&&p.terrain.k===w.k)
+    });
+    if(owned)h+=bkWorldHTML(owned,"stars");
+    else if(S.k.gal?C.s===S.k.gal.at&&w.name===S.k.gal.world:C.home&&w.key==="home")h+=homeRoutesHTML();
+  }
   h+='<div class="acts">'+btn("atl:mark",marked?"Bookmarked ★":"Bookmark this book",marked?"Tap to take it off your list":"Keep it on your list",null,marked?"primary":"")+btn("atl:dial","Dial an address","Twelve glyphs, one book",null)+
-    (C.home?"":btn("atl:home","Your own sun","Back to the home book",null))+btn("atl:close","Close the atlas","Back to the Ashen system",null)+"</div>";
+    (C.home?"":btn("atl:home","Your own sun","Back to the home book",null))+btn("atl:close","Close the atlas",directAtlas()?"Back to the planet":"Back to the Ashen system",null)+"</div>";
   if(S.atlas.marks.length)h+='<div class="meta">Bookmarks</div><div class="wl">'+S.atlas.marks.map((m,k)=>{const L=atlLabel(m);return L?'<button class="wb'+(m===C.s?" on":"")+'" data-act="atl:go:'+k+'"><span>★ '+L[0]+"</span><small>"+L[1]+"</small></button>":""}).join("")+"</div>";
   return h}
 function galDots(G){if(G.dots)return G.dots;const r=libRng(G.seed^0x5bd1e995),d=[],c=Math.cos(G.tilt),s=Math.sin(G.tilt);
@@ -9101,7 +9247,7 @@ function bunkerHelp(){return"<ul><li><b>Every bunker works the same way.</b> Dig
   "<li><b>On another planet:</b> land a crew there and tap your ship: <b>Start a bunker here</b> (two of the crew stay; one flies the ship home). Or, on a planet you hold, open it in the Fleet tab and tap <b>Dig a bunker</b> (2 people go out on the next supply run). One to a planet, and its rock holds that planet's veins.</li>"+
   "<li><b>Smaller than home:</b> six rows deep, and no silo or fuel plant: the rocket is built at home.</li>"+
   "<li><b>On the planet's surface:</b> go up out of a planet's bunker (or tap <b>Surface</b> in Places) and you're on its globe. The land round the hatch, and every tile a crew has charted there, is your colony's: build what you build at home on it (camps, stills, greenhouses, shelters, radio towers, wind turbines) and the same defenses. Claim the land next to it for scrap. The bunker's people work it; a bog world grows more food and water, a forge world digs more scrap. Raids come at colonies too.</li>"+
-  "<li><b>Getting around:</b> inside a bunker, a chip at the top for each of your bunkers takes you there; so does the Places tab. ⇧ or <b>Back</b> takes you up. Send people down or bring them home, strip every room or abandon it, under <b>This bunker</b>.</li></ul>"}
+  "<li><b>Getting around.</b> Tap ⇩ to enter the local bunker. On your home world, select a cave bunker first to enter it. Tap ⇧ to return to that hatch. Switch bunkers at the top of the panel or choose <b>Go below</b> or <b>Surface</b> in Places. Send people down or bring them home, strip every room or abandon it, under <b>This bunker</b>.</li></ul>"}
 function armsHelp(){return"<ul><li><b>Squad weapons</b> are made at a running Workshop: the salvage spear, tack gun, scrap bow and saw stars from scrap, and two from what beasts leave behind: <b>Crab Claws</b> (chitin: one clean pinch pops it) and the <b>Acid Spitter</b> (mutagel and hide: globs that arc, drop and splash). Switch weapons in a threat's <b>Details</b>, from its card.</li>"+
   "<li><b>Weapon mods</b>, at the Workshop too, one for each weapon. Fight with a modded weapon and your squad is 1 stronger, and its trick is on all through every round: "+Object.keys(WMOD).map(k=>FW[k].name.toLowerCase()+", "+WMOD[k].name.toLowerCase()+" ("+PUP.ABIL[WMOD[k].ab].say.toLowerCase()+")").join("; ")+".</li>"+
   "<li><b>Matchups:</b> every weapon fights some things better than others, and the odds on a threat's card already allow for that. The crab's shell turns acid that falls on it; raiders and the Warden can't grow claws or acid glands, so against those they put up their fists.</li>"+
@@ -9266,7 +9412,7 @@ const up=e=>{const had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.si
   if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0&&VIEW==="stars"){const b=cv.getBoundingClientRect(),sx=(e.clientX-b.left)*DPR,sy=(e.clientY-b.top)*DPR;let best=null,bd=1e9;
     for(const q of BODY_SCREEN){const d=Math.hypot(sx-q.x,sy-q.y);if(d<q.r&&d<bd){bd=d;best=q.k}}if(best){sBody=best;showPeople=false;dirty=true}return}
   if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0){const b0=cv.getBoundingClientRect(),oi=pickOrbit((e.clientX-b0.left)*DPR,(e.clientY-b0.top)*DPR);showPeople=false;if(oi>=0){selOrb=oi;dirty=true;return}selOrb=-1;}
-  if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0){const b=cv.getBoundingClientRect();const i=pick((e.clientX-b.left)*DPR,(e.clientY-b.top)*DPR);if(i>=0){sel=i;dirty=true}}
+  if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0){const b=cv.getBoundingClientRect();const i=pick((e.clientX-b.left)*DPR,(e.clientY-b.top)*DPR);if(i>=0){sel=i;uiTabSet("here");fieldTools();dirty=true}}
   if(reduced)vel=[0,0]};
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
 cv.addEventListener("wheel",e=>{e.preventDefault();if(cutCam()){cutWheel(e);return}if(VIEW==="station")return;if(VIEW==="stars"||VIEW==="fight"||VIEW==="cave")return;if(VIEW==="below"){scrollY=Math.max(0,Math.min(GR.maxScroll,scrollY+e.deltaY*DPR*.6));return}zoom=Math.max(.7,Math.min(ZMAX,zoom*Math.exp(-e.deltaY*.0012)));lastTouch=performance.now()},{passive:false});
@@ -9284,9 +9430,9 @@ cv.addEventListener("keydown",e=>{
   else if(e.key==="+"||e.key==="="){zoom=Math.min(ZMAX,zoom*1.2)}else if(e.key==="-"){zoom=Math.max(.7,zoom/1.2)}});
 document.getElementById("z-in").onclick=()=>{if(cutCam()){cutZoomAt(cutCam(),CUT.step,W/2,H/2,true);return}zoom=Math.min(ZMAX,zoom*1.25)};
 document.getElementById("z-out").onclick=()=>{if(cutCam()){cutZoomAt(cutCam(),1/CUT.step,W/2,H/2,true);return}zoom=Math.max(.7,zoom/1.25)};
-document.getElementById("dive").onclick=()=>{uiTabSet("here");uiSubject();if(VIEW==="below"){bkUp();return}BK="";setView("below")};
-document.getElementById("home").onclick=()=>{if(VIEW==="map"){CAMM.px=CAMM.py=0;uiTabSet("here");uiSubject();return}if(cutCam()){cutReset(cutCam());return}uiTabSet("here");uiSubject();DEFP=-1;vel=[0,0];selOrb=-1;const f=VIEW==="away"&&awK()?awayFace():START;focus=f;sel=f;dirty=true;if(reduced){R=faceR(T[f].c);focus=null}};
-document.getElementById("sys").onclick=()=>{uiTabSet("here");uiSubject();if(VIEW==="stars")setView(CAMV==="away"&&awK()?"away":"surface");else{if(VIEW==="away"&&awK())sBody=awK();else if(S.x)sBody=S.x.w;showPeople=false;setView("stars")}};
+document.getElementById("dive").onclick=toggleHatch;
+document.getElementById("home").onclick=localCenter;
+document.getElementById("sys").onclick=toggleSystem;
 
 // ---------------------------------------------------------------- panel
 const $=id=>document.getElementById(id);
@@ -9400,9 +9546,10 @@ let panelLast=null;
 function panelScrolls(p,keep){const L=p.querySelectorAll?p.querySelectorAll("[data-keep]"):[];if(!keep){const o={};for(const el of L)if(el.dataset&&el.scrollTop)o[el.dataset.keep]=el.scrollTop;return o}
   for(const el of L){const v=el.dataset&&keep[el.dataset.keep];if(v)el.scrollTop=v}}
 function renderPanel(){
+  fieldTools();
   const p=$("panel"),f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.act:null;
   // a new subject (view, tile, card, world) starts at the top of the drawer; the same subject keeps its scroll
-  const U=ui_(),core=[VIEW,selOrb,VIEW==="below"?BK+"/"+selU:VIEW==="station"?"st:"+selO:VIEW==="stars"?(ATL.open?"atlas"+(ATL.dial?":dial":""):sBody):VIEW==="map"?(CARD?CARD.kind+(CARD.pi??""):"walk"):sel,DEFP].join("|");
+  const U=ui_(),core=[VIEW,VIEW==="away"?awK():"",selOrb,VIEW==="below"?BK+"/"+selU:VIEW==="station"?"st:"+selO:VIEW==="stars"?(ATL.open?"atlas"+(ATL.dial?":dial":""):sBody):VIEW==="map"?(CARD?CARD.kind+(CARD.pi??""):"walk"):sel,DEFP].join("|");
   // the game moved on to something else (another tile, a card, a view): show it, whatever window was open
   if(core!==lastCore){if(lastCore!==null){U.tab="";if(VIEW==="map")showPeople=false}lastCore=core}
   const tab=VIEW==="fight"?"here":uiTab(),subj=core+"|"+tab;
@@ -9429,9 +9576,11 @@ function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(VIEW==
   if(a.startsWith("xd:"))shipAct(a.slice(3));else if(a.startsWith("xc:"))shipAct("c:"+a.slice(3));else if(a==="xr:+")shipAct("r+");else if(a==="xr:-")shipAct("r-");
   else if(a==="xlaunch")launchExp();else if(a==="land")landAt(sel);else if(a==="xexplore"||a==="xwalk")startAwayExp(VIEW==="away"&&S.x&&a==="xwalk"&&sel<0?S.x.site:sel);
   else if(a==="flyhome")flyHome();else if(a.startsWith("dump:"))dumpHold(a.slice(5));
-  else if(a==="sys"){if(VIEW==="away"&&awK())sBody=awK();else if(S.x)sBody=S.x.w;showPeople=false;setView("stars")}
+  else if(a==="sys")systemMap();
   else if(a==="down"||a==="enter")resolve(a);else if(a==="upcave")exitCave();else if(a.startsWith("veh:"))buildVeh(a.slice(4));   // slice 2
-  else if(a==="view:home")setView("surface");else if(a==="view:away"){AWV=awCrewAt()||AWV;setView("away")}
+  else if(a==="view:home")surfaceTile(START);
+  else if(a==="view:ship"&&awCrew())centerTile(awayFace());
+  else if(a==="view:away"){AWV=awCrewAt()||AWV;setView("away");if(VIEW==="away")centerTile(awayFace())}
   else if(a==="claim")claim(sel);else if(a==="raze")raze(sel);else if(a.startsWith("build:"))build(sel,a.slice(6));
   else if(a.startsWith("gear:"))craft(a.slice(5));else if(a.startsWith("wm:"))wmodMake(a.slice(3));else if(a.startsWith("silo:"))startSilo(a.slice(5));else if(a==="hide")hideAll();else if(a==="resume")resumeSilo();
   else if(a==="quota")payQuota();else if(a==="release")releaseDetained();else if(a.startsWith("hold:"))holdAct(a.slice(5));
@@ -9439,11 +9588,11 @@ function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(VIEW==
   else if(a.startsWith("crk:")){const k=a.slice(4);if(k==="home"||(XWORLDS[k]&&S.world===0)){S.h.target=k;S.h.arming=0;dirty=true;save()}}else if(a.startsWith("rk:"))designAct(a.slice(3));else if(a==="launch")launch();else if(a==="survey")doSurvey();
   else if(a==="explore"||a==="walk")startExp(sel);else if(a==="leave")endExp(null);
   else if(["fight","pay","back","ok","out","bomb"].includes(a))resolve(a);else if(a.startsWith("ev:"))resolve(a.slice(3));
-  else if(a==="hatch"){openHatch(false);if(S.hatch)setView("below")}
-  else if(a==="below")setView("below");else if(a==="surface")setView("surface");
+  else if(a==="hatch"){openHatch(false);bkGo("")}
+  else if(a==="below")bkGo(hatchKey());else if(a==="surface"){if(VIEW==="below")bkUp();else setView("surface")}
   else if(a==="dig"||a==="uraze"||a==="ufix"||a.startsWith("room:"))bkCellAct(a);else if(a.startsWith("bp:"))startResearch(a.slice(3));else if(a==="rs"){showPeople=true;showRs=true}else if(a==="rsback")showRs=false;else if(a.startsWith("teach:"))teach(+a.slice(6));else if(a==="rsstop"){S.rs=null;dirty=true}
 }
-function newWorld(){const d=S&&S.k&&S.k.diff;S=fresh();if(d)S.k.diff=d;E=econ();CAMS={surface:null,away:null};CAMV="surface";PATH=[];CARD=null;showPeople=false;setView("surface");sel=START;R=faceR(T[START].c);zoom=1;save();dirty=true}   // (the difficulty carries over)
+function newWorld(){const d=S&&S.k&&S.k.diff;S=fresh();if(d)S.k.diff=d;E=econ();resetNavigation();PATH=[];CARD=null;showPeople=false;setView("surface");sel=START;R=faceR(T[START].c);zoom=1;save();dirty=true}   // (the difficulty carries over)
 function restoreReset(){$("resetrow").innerHTML='<button class="linkbtn" id="reset">Start a new world</button>';bindReset()}
 function bindReset(){const r=$("reset");if(r)r.onclick=()=>{$("resetrow").innerHTML='<span>Start over on a fresh world?</span><button class="act warn" id="yes-reset"><span>Start over</span></button><button class="act" id="no-reset"><span>Keep playing</span></button>';
   $("yes-reset").onclick=()=>{newWorld();restoreReset()};$("no-reset").onclick=restoreReset;$("no-reset").focus()}}
@@ -9460,7 +9609,7 @@ function hud(){
   for(const[k,v]of[["scrap",E.sc],["water",E.wa],["food",E.fo]]){const el=$("d-"+k),have=S.res[k];
     let txt=rate(v);if(v<0&&have>0){const s=have/-v;txt+=" · "+(s>=3600?Math.floor(s/3600)+"h":s>=60?Math.floor(s/60)+"m":Math.ceil(s)+"s")}else if(v<0)txt="empty";else if(have>=E.store-.5)txt="full · "+E.store;
     el.textContent=txt;el.className=v<0?"neg":""}
-  $("dive").hidden=(!S.hatch&&!(VIEW==="below"&&BK))||(VIEW!=="surface"&&VIEW!=="below");if(cutCam()){const cz=cutCam();$("z-out").hidden=$("home").hidden=cz.z<=1}$("sys").hidden=!sysOpen()||VIEW==="map"||VIEW==="below"||VIEW==="fight"||VIEW==="cave";if(VIEW==="station")$("sys").hidden=true;
+  fieldTools();
   $("r-pop").textContent=S.pop+" / "+E.cap;matHud();
   const unstaffed=E.needStaff-E.st.size,dp=$("d-pop");dp.textContent=S.exp&&!S.exp.away?XC.squad+" exploring":S.wounded>0?"squad resting":unstaffed>0?unstaffed+" job"+(unstaffed>1?"s":"")+" empty":
     S.x?S.x.crew.length+" away":E.idle>0?E.idle+" idle":"all working";if(S.cbs&&cbPeople()&&dp.textContent==="all working")dp.textContent="+"+cbPeople()+" elsewhere";if(orbCrew().length&&dp.textContent==="all working")dp.textContent="+"+orbCrew().length+" in orbit";dp.className=unstaffed>0?"neg":"";
@@ -9471,8 +9620,9 @@ function hud(){
     VIEW==="stars"&&ATL.open?"Library atlas · "+atlSys().star.name+" · "+atlSys().galaxy.name:
     VIEW==="stars"?"The Ashen system"+(S.x?" · "+xShort():"")+" · codex "+S.codex.found.length:
     VIEW==="away"&&awK()&&!awCrew()?colLegend():VIEW==="away"&&S.x?(S.x.phase==="orbit"?"In orbit over "+XWORLDS[S.x.w].name+" · tap a tile to land":XWORLDS[S.x.w].name+" · "+S.x.steps+" steps of rations · hold "+Math.floor(holdUsed())+"/"+S.x.cap):VIEW==="station"?stationLegend():VIEW==="below"?inBk(BK,()=>(BKSWAP?bkShort(BKSWAP.key)+" · ":"")+"Shaft "+(maxShaft()+1)+" of "+ROWS+" rows · power "+E.power.supply+"/"+E.power.demand+" · "+deg(E.temp)+" in, "+deg(E.tOut)+" out"):S.owned.size+" of 642 tiles · "+[...S.owned].filter(i=>T[i].pent).length+" of "+T.filter(t=>t.pent).length+" spires";
-  const dlft=$("digleft");if(dlft&&S.dig)dlft.textContent=Math.ceil(S.dig.left);
-  if(S.dig===null&&wasDigging){dirty=true}wasDigging=!!S.dig;
+  const dig=VIEW==="below"?(BK?cbAt(BK)?.dig:S.dig):null,dlft=$("digleft");
+  if(dlft&&dig&&dig.k===selU)dlft.textContent=Math.ceil(dig.left);
+  if(!dig&&wasDigging)dirty=true;wasDigging=!!dig;
   if(S.pop!==lastPop){lastPop=S.pop;dirty=true}
   if(VIEW==="surface"&&!showPeople&&selOrb<0&&sel>=0&&S.bld[sel]==="pad"){const ms=mission(),sig=S.k.flight?"f"+Math.floor(S.k.flight.t):(S.x?"x"+S.x.phase:"")+(rocket(ms==="exped"?S.k.ship:S.k.design,ms).ok?"ok":"no")+Math.floor(S.k.fuel/5);if(sig!==lastPadSig){lastPadSig=sig;dirty=true}}
   if((VIEW==="stars"||VIEW==="away")&&S.x&&!showPeople){const sig=S.x.phase+Math.floor(S.x.t)+":"+Math.ceil(S.x.hurt);if(sig!==lastXSig){lastXSig=sig;dirty=true}}
