@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const page = await readFile(new URL('../ashen-sphere.html', import.meta.url), 'utf8');
 const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
 
-export function boot(storage = new Map()) {
+export function boot(storage = new Map(), prepare) {
   const noop = () => {};
   const grad = { addColorStop: noop };
   const ctx = new Proxy({}, {
@@ -40,6 +40,7 @@ export function boot(storage = new Map()) {
     addEventListener: noop, removeEventListener: noop,   // (the fight keys listen on the window)
   };
   sandbox.window = sandbox;
+  prepare?.(sandbox, ctx, els);
   vm.createContext(sandbox);
   vm.runInContext(script, sandbox);
   const A = sandbox.__ashen;
