@@ -67,11 +67,11 @@ test('furnaces in a block heat more for less scrap; freezers keep more; and the 
   const fA = layout(dev, S, SPREAD('freezer')).frozen, fB = layout(dev, S, cells(1, 0, 2, 2, 'freezer')).frozen; near(fB, fA * 1.5, 'linked freezers keep half again as much');
   // the panel: the block and what it does; the row line gives way to it
   dev.setView('below'); layout(dev, S, cells(1, 0, 2, 2, 'pump')); dev.selU('1,1'); let p = text(dev.panel());
-  assert.match(p, /Linked 2x2 block\. Half again as much water from each room in it\./); assert.doesNotMatch(p, /in a row: \+15%/);
+  assert.match(p, /Pumping Station: four Water Pumps made one big room\. Half again as much water from each room in it\./); assert.doesNotMatch(p, /in a row: \+15%/);
   assert.match(p, /Works with: Irrigation \(a Water Pump next to Hydroponics or an Algae Vat\)/);
   // an open space next to three pumps: the pump button says it links a block
   S.ug['2,1'] = { d: 1 }; S.order = S.order.filter(x => x !== 'u:2,1'); dev.run(0.01); dev.selU('2,1'); p = text(dev.panel());
-  assert.match(p, /four in a 2x2 square link up/); assert.match(dev.panel(), /data-act="room:pump"[^>]*>(?:(?!<\/button>).)*links a 2x2 block/s);
+  assert.match(p, /four in a square make one big room/); assert.match(dev.panel(), /data-act="room:pump"[^>]*>(?:(?!<\/button>).)*links a 2x2 block/s);
   assert.doesNotThrow(() => dev.draw(), 'the bunker draws with its frames');
 });
 
@@ -145,7 +145,7 @@ test('a cave bunker links and combos the same way, and the Guide explains it', (
   assert.ok(dev.E().store - st0 > 4 * 200, 'more than four plain storage rooms: ' + (dev.E().store - st0));
   if (I.on.has('3,0')) assert.ok(I.links.fx.get('3,0').has('cold'), 'its freezer under the storage is a cold store');
   // inside it, the panel tells the same story
-  dev.setView('below'); assert.equal(dev.cave.at(), String(i)); dev.selU('1,0'); assert.match(text(dev.panel()), /Linked 2x2 block\. Half again as much storage/);
+  dev.setView('below'); assert.equal(dev.cave.at(), String(i)); dev.selU('1,0'); assert.match(text(dev.panel()), /Warehouse: four Storage rooms made one big room\. Half again as much storage/);
   assert.doesNotThrow(() => dev.draw(), 'the cave bunker draws with its frame');
   dev.uix.setTab('guide'); dev.act('help:rooms'); const g = text(dev.panel()); assert.match(g, /Four of the same room filling a 2x2 square link up/); assert.match(g, /Repair Crew ?, a Radio Room touching a Repair Bench: wrecks and worn gear get repaired on their own/);
   assert.equal(A.bugs.length, 0, A.bugs.join('; '));
