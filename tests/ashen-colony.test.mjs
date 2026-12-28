@@ -43,13 +43,13 @@ test('with no crew there you still see and run the colony: its globe, its land, 
   p = text(dev.panel()); assert.match(p, /Home world/); assert.match(p, /Mirewater · your colony · \d+ tiles/); assert.match(p, /The hatch of your bunker on Mirewater: 2 people live below/);
   dev.sel(-1); assert.match(text(dev.panel()), /Your colony: the bunker \(2 people\) and the land round it, 0 buildings on it/); assert.match(dev.col.legend(), /Mirewater · your colony/);
   assert.doesNotThrow(() => dev.draw());
-  // claim the land next to it
+  // land next to it is cleared by a squad from its bunker, as at home (owner, 28 Dec 2026: "claiming tiles should work the same
+  // as starter world across all worlds"); two people can't spare a squad, and nobody buys land
   const own = new Set(dev.col.land('mire')), T = dev.col.tiles('mire'), nb = [...own].flatMap(i => T[i].n).find(j => !own.has(j) && T[j].b !== 'sea' && !T[j].five && !dev.col.busy('mire', j));
-  dev.sel(nb); p = text(dev.panel()); assert.match(p, /Claim this tile Costs \d+ scrap/); const sc = S.res.scrap; dev.act('claim');
-  assert.ok(dev.col.land('mire').includes(nb), 'claimed'); assert.ok(S.res.scrap < sc); assert.match(text(dev.panel()), /Scav Camp/);
-  // far land can't be claimed; sea can't be built on
+  dev.sel(nb); p = text(dev.panel()); assert.match(p, /Clear them all and the tile is yours/); assert.match(p, /You need more than 2 people to send a squad/); assert.doesNotMatch(p, /Claim this tile/);
+  // far land is out of reach
   const far = T.findIndex((t, j) => t.b !== 'sea' && !t.five && !own.has(j) && !t.n.some(q => own.has(q)) && j !== nb && !t.n.includes(nb));
-  dev.sel(far); assert.match(text(dev.panel()), /Not next to your colony's land/);
+  dev.sel(far); assert.match(text(dev.panel()), /Not touching your land yet/);
   // a bog world grows food and water; a forge world digs scrap
   const plain = T.findIndex(x => !['ruins', 'spire', 'sea'].includes(x.b) && !x.coast && !x.five);
   assert.equal(dev.col.mult('mire', plain, 'still'), 1.5, 'Mirewater: water ×1.5'); assert.equal(dev.col.mult('mire', plain, 'camp'), .6, 'and scrap ×0.6');

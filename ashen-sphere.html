@@ -34,6 +34,13 @@ h1{font-family:var(--display);font-weight:400;font-size:24px;margin:0;letter-spa
 .clock{color:var(--paper-dim);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .clock b{color:var(--lamp);font-weight:700}
 .res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.placebar{font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-dim);background:var(--soot-2);border:1px solid var(--line);padding:3px 8px;cursor:pointer;text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.placebar:hover{border-color:var(--lamp);color:var(--paper)}.placebar b{color:var(--lamp);font-weight:700}
+.placebar small{font-size:inherit;color:inherit}.placebar small::before{content:" · "}
+@media (min-width:860px),(orientation:landscape) and (max-height:540px){
+  .placebar{flex:0 0 auto;width:auto;max-width:13em;padding:5px 9px;font-size:10px;letter-spacing:.06em;line-height:1.25;align-self:center}
+  .placebar b,.placebar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.placebar small::before{content:none}
+}
 .chip{background:var(--soot-2);border:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;gap:1px;min-width:0}
 .lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim)}
 .chip b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -723,6 +730,7 @@ button.act:not(:disabled):hover{filter:brightness(1.12);border-color:var(--lamp)
     <div class="timebar"><button type="button" id="pause" aria-label="Pause colony clock"></button><button type="button" class="clock" id="clock">Day <b>1</b> · morning</button></div>
     <button class="goal" id="goal" type="button"></button>
   </header>
+  <button type="button" class="placebar" id="hud-place" aria-haspopup="dialog" title="Choose which place the numbers show">All places ▾</button>
   <div class="res" aria-live="off">
     <div class="chip"><span class="lbl" id="label-scrap">Scrap</span><b id="r-scrap">0</b><small id="d-scrap">+0/s</small></div>
     <div class="chip"><span class="lbl" id="label-water">Water</span><b id="r-water">0</b><small id="d-water">+0/s</small></div>
@@ -821,7 +829,7 @@ const P=buildPlanet(FREQ),CORNERS=P.corners;let T=P.tiles;   // T: the home worl
 const CFG={
   start:{scrap:120,water:85,food:85,people:5},
   store:250,storePerRoom:200,                 // storage cap per resource
-  eat:.04,growEvery:14,leaveAfter:18,         // per person per second; seconds
+  eat:.04,growEvery:14,leaveAfter:18,birthEvery:45,         // per person per second; seconds
   bunker:{cap:6,scrap:.05,power:1},           // (C) bunker sleeps 6, trickles scrap, hatch battery gives 1 power
   claim:{ash:12,woods:18,ruins:22,crags:40,frost:28,spire:50},claimGrowth:.05,
   surface:{camp:{cost:{scrap:35},rate:.22},still:{cost:{scrap:45},rate:.28},green:{cost:{scrap:55},rate:.25},shelter:{cost:{scrap:65},cap:4},tower:{cost:{scrap:100}}},
@@ -843,7 +851,8 @@ const CFG={
     algae:{cost:120,staff:false,power:1,food:.3,water:.1,prio:1},   // (C) codex from Mirewater: food with nobody working it
     furnace:{cost:90,staff:false,power:0,heat:9,burn:.06,prio:0},   // heats the bunker, burning scrap only as hard as it has to
     freezer:{cost:110,staff:false,power:1,keep:200,prio:2},   // keeps food from spoiling
-    lab:{cost:150,staff:true,power:2,prio:2,rate:1}   // researches blueprints: research points a second
+    lab:{cost:150,staff:true,power:2,prio:2,rate:1},   // researches blueprints: research points a second
+    nursery:{cost:120,staff:true,power:.5,prio:2}   // (owner, 28 Dec 2026) families raise children: one grows up and joins you every birthEvery s
   },
   roomPerRow:4,roomScale:1.15,mergeBonus:.15,mergeMax:3,
   // tile expeditions (GPT G-125)
@@ -950,7 +959,9 @@ const EAT=CFG.eat,DAY=90;
 // ---------------------------------------------------------------- underground (cutaway under the bunker)
 const COLS=CFG.cols,SHAFT=CFG.shaft;let ROWS=CFG.rows;   // ROWS: the bunker being drawn or worked, the home bunker's 12 or another's 6 (the CAVE block)
 let BK="",BKSWAP=null,BKSEED=0;   // the bunker you are in ("" is home), the one swapped in while its code runs, and its seed
-let COLSWAP=null,AWV=null;   // a colony swapped in while its code runs; the planet the away view shows (the COLONY block)
+let COLSWAP=null,AWV=null,CWK=null,CWA=false;   // a colony swapped in while its code runs; the planet the away view shows (the COLONY block);
+// the planet whose land the home code is working on while a colony is swapped in (null: the home world), and whether it is one
+// of the Ashen system's three worlds, with their own kinds of land and creatures (the home code then uses their maps)
 const STRATA=[{name:"Topsoil",col:[96,74,52]},{name:"Clay",col:[124,94,68]},{name:"Bedrock",col:[72,70,74]},{name:"Old-world layer",col:[50,56,68]}];
 const stratum=r=>STRATA[Math.min(3,Math.floor(r/3))];
 const RC=CFG.rooms;
@@ -967,10 +978,11 @@ const ROOM={
   algae:{name:"Algae Vat",what:"+"+RC.algae.food+" food/s from "+RC.algae.water+" water/s, with nobody working it",col:[64,128,112]},
   furnace:{name:"Furnace",what:"Heats the bunker by up to "+RC.furnace.heat+"°C, burning a little scrap while it's cold",col:[150,74,44]},
   freezer:{name:"Freezer",what:"Keeps "+RC.freezer.keep+" food from spoiling",col:[110,146,170]},
-  lab:{name:"Lab",what:"Smart people research half again as fast for each working lab",col:[86,104,140]}
+  lab:{name:"Lab",what:"Smart people research half again as fast for each working lab",col:[86,104,140]},
+  nursery:{name:"Nursery",what:"Families raise children: while there's food, water and a free bed, one grows up and joins you every "+CFG.birthEvery+" s",col:[176,124,140]}
 };
 for(const k in ROOM)Object.assign(ROOM[k],RC[k],{power:RC[k].power||0});
-const ROOM_LIST=["bunks","pump","hydro","gen","furnace","shop","store","freezer","med","radio","lab","fuel","algae"];
+const ROOM_LIST=["bunks","pump","hydro","gen","furnace","shop","store","freezer","med","nursery","radio","lab","fuel","algae"];
 // Temperature (°C). Outside: the ash winter, colder at night and toward the poles. In the bunker: the earth holds it cool,
 // the night seeps in, and generators, people, the electrolysis plant and furnaces warm it. Furnaces burn only as hard as it
 // takes to reach the target. Plants below grow slower in the cold. Food above a cellar's worth spoils slowly unless freezers keep it.
@@ -1058,13 +1070,13 @@ let STARTERS=pickStarters();
 function fresh(){const s={t:0,res:{scrap:CFG.start.scrap,water:CFG.start.water,food:CFG.start.food},pop:CFG.start.people,owned:new Set([START]),bld:{[START]:"bunker"},order:[],goal:0,grow:0,starve:0,
   seen:null,hatch:false,ug:{},dig:null,relics:0,maps:{},exp:null,unl:{},cnt:{},gear:{},wounded:0,world:0,codex:{worlds:[],items:[],found:[]},x:null,xw:{},xs:{built:[],trips:0},veh:{},arts:[],glyphs:0,wet:{},caves:{},atlas:{at:"0,0,0,1,1,1",marks:[]},fw:"",fab:[],abk:[],beat:{},bp:[],rs:null,h:{secret:false,active:0,susp:0,sealed:false,arming:0,crack:null,detained:null,side:"",rank:0,merit:0,base:null,silo:{parts:{},job:null,power:true},insp:{i:0,phase:"idle"},quota:{next:1800,due:false,deadline:0,amount:0},hold:{people:[],pallets:{scrap:0,water:0,food:0}}},people:[],k:{tut:1,fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:{engine:"roc",tanks:["large","large","large","large"],pods:1,antenna:true},dest:"mire",rations:40,crew:[],veh:""},log:["Day 1. Five of you, a bunker, a still and a greenhouse."]};
   for(const[i,b]of STARTERS){s.owned.add(i);s.bld[i]=b;s.order.push(i)}s.seen=ring(s.owned,2);return s}
-function ser(){return{v:9,emp:S.emp,fl:S.fl,pl:S.pl,dfs:S.dfs,raid:S.raid,cbs:S.cbs,orb:S.orb,wear:S.wear,mats:S.mats,inside:S.inside,fw:S.fw,wmod:S.wmod,fab:S.fab,abk:S.abk,beat:S.beat,bp:S.bp,rs:S.rs,atlas:S.atlas,veh:S.veh,arts:S.arts,glyphs:S.glyphs,wet:S.wet,caves:S.caves,x:S.x,xw:S.xw,xs:S.xs,world:S.world,codex:S.codex,h:S.h,people:S.people,k:S.k,maps:S.maps,exp:S.exp,unl:S.unl,cnt:S.cnt,gear:S.gear,wounded:S.wounded,t:S.t,res:S.res,pop:S.pop,owned:[...S.owned],bld:S.bld,order:S.order,goal:S.goal,grow:S.grow,starve:S.starve,seen:[...S.seen],hatch:S.hatch,ug:S.ug,dig:S.dig,relics:S.relics,log:S.log,saved:Date.now()}}
+function ser(){return{v:9,emp:S.emp,fl:S.fl,pl:S.pl,dfs:S.dfs,raid:S.raid,cbs:S.cbs,orb:S.orb,wear:S.wear,mats:S.mats,inside:S.inside,fw:S.fw,wmod:S.wmod,fab:S.fab,abk:S.abk,beat:S.beat,bp:S.bp,rs:S.rs,atlas:S.atlas,veh:S.veh,arts:S.arts,glyphs:S.glyphs,wet:S.wet,caves:S.caves,x:S.x,xw:S.xw,xs:S.xs,world:S.world,codex:S.codex,h:S.h,people:S.people,k:S.k,maps:S.maps,exp:S.exp,unl:S.unl,cnt:S.cnt,gear:S.gear,wounded:S.wounded,t:S.t,res:S.res,pop:S.pop,owned:[...S.owned],bld:S.bld,order:S.order,goal:S.goal,grow:S.grow,born:S.born,starve:S.starve,seen:[...S.seen],hatch:S.hatch,ug:S.ug,dig:S.dig,relics:S.relics,log:S.log,saved:Date.now()}}
 function deser(o){MAPS.clear();AMAPS.clear();CMAPS.clear();if(typeof PMAPS!=="undefined")PMAPS.clear();if(!o||![5,6,7,8,9].includes(o.v)||!Array.isArray(o.owned)||!o.owned.length)return null;
   const ok=i=>Number.isInteger(i)&&i>=0&&i<T.length;
   return{emp:fixEmp(o.emp),fl:o.fl&&typeof o.fl==="object"&&!Array.isArray(o.fl)?o.fl:null,pl:o.pl&&typeof o.pl==="object"&&!Array.isArray(o.pl)?o.pl:{},t:+o.t||0,res:{scrap:+o.res.scrap||0,water:+o.res.water||0,food:+o.res.food||0},pop:Math.max(1,o.pop|0),
-    owned:new Set(o.owned.filter(ok)),bld:o.bld||{},order:(o.order||[]).filter(i=>ok(i)||(typeof i==="string"&&i.startsWith("u:"))),goal:(o.goal|0)+((o.v|0)<8&&(o.goal|0)>=15?1:0),grow:+o.grow||0,starve:+o.starve||0,
+    owned:new Set(o.owned.filter(ok)),bld:o.bld||{},order:(o.order||[]).filter(i=>ok(i)||(typeof i==="string"&&i.startsWith("u:"))),goal:(o.goal|0)+((o.v|0)<8&&(o.goal|0)>=15?1:0),grow:+o.grow||0,born:+o.born||0,starve:+o.starve||0,
     seen:new Set((o.seen||[]).filter(ok)),hatch:!!o.hatch,ug:(o.ug&&typeof o.ug==="object")?o.ug:{},dig:o.dig&&o.dig.k?o.dig:null,relics:o.relics|0,
-    maps:(o.maps&&typeof o.maps==="object")?o.maps:{},exp:o.exp&&ok(o.exp.i)&&(!o.exp.away||(o.x&&o.x.phase==="landed"&&!!XWORLDS[o.exp.w]))?o.exp:null,
+    maps:(o.maps&&typeof o.maps==="object")?o.maps:{},exp:o.exp&&ok(o.exp.i)&&(!o.exp.away||(o.x&&o.x.phase==="landed"&&!!XWORLDS[o.exp.w]))&&(!o.exp.col||!!(o.cbs&&o.cbs["w:"+o.exp.col]))?o.exp:null,
     people:Array.isArray(o.people)?o.people:[],   // v5 saves get their people generated from pop
     k:fixK(Object.assign({fuel:0,ping:false,scout:false,lantern:false,tele:0,launches:0,nextPid:1,flight:null,design:{engine:"spark",tanks:["small","small"],antenna:true,arm:false},ship:null,dest:"mire",rations:40,crew:[]},o.k&&typeof o.k==="object"?o.k:{})),
     unl:o.unl&&typeof o.unl==="object"?o.unl:{},cnt:o.cnt&&typeof o.cnt==="object"?o.cnt:{},gear:o.gear&&typeof o.gear==="object"?o.gear:{},wmod:o.wmod&&typeof o.wmod==="object"&&!Array.isArray(o.wmod)?Object.fromEntries(Object.keys(WMOD).filter(k=>o.wmod[k]).map(k=>[k,1])):{},wounded:+o.wounded||0,world:o.world|0,
@@ -1081,8 +1093,8 @@ function econ(){if(BKSWAP||COLSWAP)return E;   // inside another bunker (the CAV
   // Who works: (1) surface water and food first, (2) generators, (3) other surface jobs in build order,
   // (4) powered rooms below by priority (water/bunks, food, workshop, the rest). A room that can't get
   // power or a worker pauses; its worker stays free. People out on a squad don't work.
-  const SF=CFG.surface,U=S.unl;let sc=CFG.bunker.scrap,wa=0,fo=0,cap=CFG.bunker.cap,store=CFG.store,towers=0,need=0,dem=0,gens=0,med=false,radio=false;
-  let free=Math.max(0,S.pop-(S.exp&&!S.exp.away?XC.squad:0)-tideDryN()),pw=S.hatch?CFG.bunker.power+(U.vent?1:0):0;
+  const SF=CFG.surface,U=S.unl;let sc=CFG.bunker.scrap,wa=0,fo=0,cap=CFG.bunker.cap,store=CFG.store,towers=0,need=0,dem=0,gens=0,med=false,radio=false,nurs=0;
+  let free=Math.max(0,S.pop-(S.exp&&!S.exp.away&&!S.exp.col?XC.squad:0)-tideDryN()),pw=S.hatch?CFG.bunker.power+(U.vent?1:0):0;
   const st=new Set(),on=new Set(),paused=new Map(),pend=[];
   const ART=k=>!!(S.arts&&S.arts.includes(k)),grow=(ART("seed")?1.2:1)*(U.tidegarden?1.25:1);   // rare artifacts found and brought home (slice 2)
   const genSup=RC.gen.supply+(U.geo?1:0)+(U.tuning?1:0)+(ART("ember")?1:0)+(hasBp("gen2")?2:0),powOf=room=>room==="hydro"?RC.hydro.power+(U.coldhydro?.5:0):RC[room].power;
@@ -1107,7 +1119,7 @@ function econ(){if(BKSWAP||COLSWAP)return E;   // inside another bunker (the CAV
   // people: the squad goes out first (scavengers preferred), then each job gets the best-matching free person
   for(const pi of defPills()){need++;if(free>0){free--;st.add("d:"+pi);jobs.push("d:"+pi)}}   // pillboxes (DEF): a guard each, after every other job
   const pool=S.people.filter(p=>!(p.kin==="tide"&&S.res.water<TIDE.dry)),squad=[],who=new Map(),jobOf=new Map(),bonus=new Map();
-  if(S.exp&&!S.exp.away){pool.sort((a,b)=>((b.sk==="scav")*b.lv-(a.sk==="scav")*a.lv)||a.id-b.id);for(let j=0;j<XC.squad&&pool.length;j++)squad.push(pool.shift());pool.sort((a,b)=>a.id-b.id)}
+  if(S.exp&&!S.exp.away&&!S.exp.col){pool.sort((a,b)=>((b.sk==="scav")*b.lv-(a.sk==="scav")*a.lv)||a.id-b.id);for(let j=0;j<XC.squad&&pool.length;j++)squad.push(pool.shift());pool.sort((a,b)=>a.id-b.id)}
   const org=S.people.some(p=>p.tr==="organizer"&&!squad.includes(p));
   for(const id of jobs){if(!pool.length)break;const need=JOB_SKILL[typeof id==="number"?S.bld[id]:id.startsWith("pad2:")?"pad":ugRoom(id)];
     let bi=0,bs=-1;pool.forEach((p,j)=>{const sc=(p.sk===need?p.lv:0)*10+(p.tr==="tinkerer"?1:0);if(sc>bs){bs=sc;bi=j}});
@@ -1126,14 +1138,22 @@ function econ(){if(BKSWAP||COLSWAP)return E;   // inside another bunker (the CAV
   for(const id of on){const k=id.slice(2),cell=S.ug[k],room=cell.room,m=ugMult(k)*pb(id);
     if(room==="fuel"){if(S.k.fuel<fuelCap){fuelRate+=CFG.space.plant.fuel*m*(U.catalyst?1.5:1)*(U.sulfur?1.25:1);wa-=CFG.space.plant.water}continue}
     if(room==="bunks")cap+=RC.bunks.cap;else if(room==="hydro")fo+=RC.hydro.food*m*(U.coldhydro?1.15:1)*grow*pmH;else if(room==="shop")sc+=RC.shop.scrap*m*(U.archive?1.1:1)*(hasBp("tools")?1.25:1);
-    else if(room==="pump")wa+=(cell.f==="aquifer"?RC.pump.aquifer:RC.pump.water)*m*(U.filters?1.25:1)*(hasBp("deeppump")?1.5:1);else if(room==="algae"){fo+=RC.algae.food*m*grow*pm*(hasBp("vats")?2:1);wa-=RC.algae.water}else if(room==="med")med=true;else if(room==="radio")radio=true;else if(room==="lab")rsr+=.5*m}
-  if(dem>0)sc-=RC.gen.burn*gens*(hasBp("gen2")?.7:1);const CBX=cbEcon(genSup,grow);sc+=CBX.sc;wa+=CBX.wa;fo+=CBX.fo;store+=CBX.store;rsr+=CBX.rsr;if(CBX.med)med=true;if(CBX.radio)radio=true;wa+=OBX.wa;fo+=OBX.fo;
+    else if(room==="pump")wa+=(cell.f==="aquifer"?RC.pump.aquifer:RC.pump.water)*m*(U.filters?1.25:1)*(hasBp("deeppump")?1.5:1);else if(room==="algae"){fo+=RC.algae.food*m*grow*pm*(hasBp("vats")?2:1);wa-=RC.algae.water}else if(room==="med")med=true;else if(room==="radio")radio=true;else if(room==="lab")rsr+=.5*m;else if(room==="nursery")nurs++}
+  if(dem>0)sc-=RC.gen.burn*gens*(hasBp("gen2")?.7:1);const sc0=sc,wa0=wa,fo0=fo,CBX=cbEcon(genSup,grow);sc+=CBX.sc;wa+=CBX.wa;fo+=CBX.fo;store+=CBX.store;rsr+=CBX.rsr;if(CBX.med)med=true;if(CBX.radio)radio=true;wa+=OBX.wa;fo+=OBX.fo;
   const eat=EAT*S.pop,frozen=(nFrz+CBX.nFrz)*(hasBp("seals")?350:RC.freezer.keep),spoil=Math.max(0,S.res.food-TEMP.cellar-frozen)*TEMP.spoil*(hasBp("preserve")?.5:1)*(U.coldstore?.5:1);
   const EI=empIn(),PI=plIn(),FU=flUse();   // what your other worlds send you; what your planets make; what your ships use
-  return{cbx:CBX.info,obx:OBX.info,obBeam:OBX.beam,rsRate:(smartRate()*(1+rsr)+OBX.rs)*(U.icecore?1.2:1),labBoost:rsr,burnUse,temp:tIn,tOut,heatUse,plant:pm,frozen,spoil,emp:EI,pl:PI,fu:FU,sc:sc+EI.sc+PI.sc-FU.sc,wa:wa-eat*(hasBp("recycler")?.8:1)-tideHome().length*EAT*TIDE.drink+EI.wa+PI.wa-FU.wa,fo:fo-eat-spoil+EI.fo+PI.fo-FU.fo,cap,store,towers,st,on,paused,idle:free,needStaff:need,med,radio,who,jobOf,bonus,squad,fuelRate,fuelCap,siloRunning,power:{supply:pw,demand:Math.round(dem*10)/10}}
+  return{home:{sc:sc0,wa:wa0-eat*(hasBp("recycler")?.8:1)-tideHome().length*EAT*TIDE.drink,fo:fo0-eat},orb:{wa:OBX.wa,fo:OBX.fo},cbx:CBX.info,obx:OBX.info,obBeam:OBX.beam,rsRate:(smartRate()*(1+rsr)+OBX.rs)*(U.icecore?1.2:1),labBoost:rsr,burnUse,temp:tIn,tOut,heatUse,plant:pm,frozen,spoil,emp:EI,pl:PI,fu:FU,sc:sc+EI.sc+PI.sc-FU.sc,wa:wa-eat*(hasBp("recycler")?.8:1)-tideHome().length*EAT*TIDE.drink+EI.wa+PI.wa-FU.wa,fo:fo-eat-spoil+EI.fo+PI.fo-FU.fo,cap,store,towers,st,on,paused,idle:free,needStaff:need,med,radio,who,jobOf,bonus,squad,fuelRate,fuelCap,siloRunning,nurs,power:{supply:pw,demand:Math.round(dem*10)/10}}
 }
 let E;
 function say(msg){const SW=BKSWAP||COLSWAP;if(SW)msg=SW.pre+" · "+msg;S.log.unshift("D"+day()+" · "+msg);S.log.length=Math.min(S.log.length,20);dirty=true;uiFeed(msg,"ev")}
+// ---- people come and are born by one rule, on every world (owner, 28 Dec 2026: "planet population should have a way to
+// grow, like reproduction. but there are rooms/facilities you need to build"; "the starting worlds mechanics is the base
+// systems that extends to new worlds"). With food and water to spare and a free bed: walk-ins come from a world's own
+// survivors (the world you landed on: anywhere else your people come from what you build), a working radio tower calls
+// more in, and each working nursery raises a child who grows up and joins you. Every bunker, home or not, grows this way.
+function popGrow(o,dt,a){if(!(S.res.water>.5&&S.res.food>.5&&a.n<a.cap))return;
+  const r=(a.walk?1:0)+.6*(a.towers|0);if(r>0){o.grow=(+o.grow||0)+dt*r;if(o.grow>=CFG.growEvery){o.grow=0;a.join("walk");return}}
+  if((a.nurs|0)>0&&a.n>=2){o.born=(+o.born||0)+dt*a.nurs*(a.med?1.25:1);if(o.born>=CFG.birthEvery){o.born=0;a.join("born")}}}
 function step(dt,quiet){
   reconcile();if(!S.k.smart0&&S.people.length){S.people[0].iq=Math.max(1,S.people[0].iq|0);S.k.smart0=true}E=econ();
   S.t+=dt;abTick(dt,quiet);rsTick(dt,quiet);mineTick(dt,quiet);cbTick(dt,quiet);orbTick(dt,quiet);arkTick(dt,quiet);
@@ -1141,7 +1161,7 @@ function step(dt,quiet){
   const dry=S.res.water<=0||S.res.food<=0;
   for(const k of["scrap","water","food"])S.res[k]=Math.max(0,Math.min(E.store,S.res[k]));
   if(!S.hatch&&S.pop>=CFG.hatch.freeAt)openHatch(true,quiet);
-  if(!dry&&S.res.water>.5&&S.res.food>.5&&S.pop<E.cap){S.grow+=dt*(1+.6*E.towers);if(S.grow>=CFG.growEvery){S.grow=0;S.pop++;const np=reconcile();if(!quiet&&np)say(np.name+(E.towers?" followed the radio signal in":" walked in out of the ash")+": a "+SKILL[np.sk]+", "+TRAIT[np.tr].name.toLowerCase()+".");dirty=true}}
+  if(!dry)popGrow(S,dt,{n:S.pop,cap:E.cap,towers:E.towers,nurs:E.nurs,walk:true,med:E.med,join:kind=>{S.pop++;const np=reconcile();if(!quiet&&np)say(np.name+(kind==="born"?" grew up in the nursery and joins you":E.towers?" followed the radio signal in":" walked in out of the ash")+": a "+SKILL[np.sk]+", "+TRAIT[np.tr].name.toLowerCase()+".");dirty=true}});
   if(E.fuelRate)S.k.fuel=Math.min(E.fuelCap,S.k.fuel+E.fuelRate*dt);
   if(E.siloRunning&&S.h.silo.job){S.h.silo.job.left-=dt;if(S.h.silo.job.left<=0){const k=S.h.silo.job.key;S.h.silo.parts[k]=true;S.h.silo.job=null;if(!quiet)say("Fitted: "+HV.silo.find(p=>p.key===k).name.toLowerCase()+".");dirty=true}}
   if(S.k.flight){S.k.flight.t+=dt;if(S.k.flight.t>=CFG.space.flightSecs)resolveFlight(quiet);else if(!quiet)dirty=true}
@@ -1166,7 +1186,7 @@ const claimCost=i=>({scrap:Math.ceil(BIOME[T[i].b].claim*(1+CFG.claimGrowth*(S.o
 function refreshSeen(){let s=ring(S.owned,2);const tw=Object.keys(S.bld).filter(k=>S.bld[k]==="tower"&&E&&E.st.has(+k)).map(Number);if(tw.length)s=new Set([...s,...ring(tw,4+(S.unl.beacon?2:0)+(S.unl.core?1:0))]);for(const i of s)S.seen.add(i)}
 // A Spire's gift (its cache, the stranger guarding it and one lesson) comes the first time you hold its tile, however
 // you took it. Tiles are won by a squad clearing them (afterClear), so the gift cannot live in claim() alone.
-const spKey=i=>(S.world|0)+":"+i;
+const spKey=i=>(S.world|0)+":"+(CWK?CWK+":":"")+i;
 function spireGift(i,quiet){const g=Array.isArray(S.k.spg)?S.k.spg:(S.k.spg=[]);if(!T[i]||!T[i].pent||g.includes(spKey(i)))return false;g.push(spKey(i));
   S.res.scrap+=120;S.pop++;S.k.lessons=(S.k.lessons|0)+1;if(S.world>0)bsAdd(spKey(i),quiet);   // after the crack, each Spire teaches Builder tech too
   if(!quiet){say("The Spire can teach one of your people: tap the flashing Spire icon under the map, or the glowing Spire, to choose who. Its cache held 120 scrap, and the stranger guarding it joins you.");toast("The Spire can teach someone: tap the flashing Spire icon")}return true}
@@ -1364,7 +1384,7 @@ function draw(now){
   const cx=W/2,cy=H/2,r=radius();
   // which planet: home, the world the expedition is on, or the world the ark is cracking (same 642-tile geometry,
   // its own land and state)
-  const CW=S.h&&S.h.crack&&S.h.crack.w&&XWORLDS[S.h.crack.w]?S.h.crack.w:null,AK=VIEW==="away"?awK():null,AW=(VIEW==="away"&&!!AK)||!!CW,AWK=CW||(AW?AK:null),TT=AW?(XWORLDS[AWK]?awayTiles(AWK):colTiles(AWK)):T,XWD=AW&&XWORLDS[AWK]?xw(AWK):null,CL=AW&&!CW&&colOf(AWK)?colLand(AWK):null,SEEN=AW?{has:()=>true}:S.seen,OWN=AW?{has:i=>!!XWD?.charted[i]||!!(CL&&CL.has(i))}:S.owned,
+  const CW=S.h&&S.h.crack&&S.h.crack.w&&(XWORLDS[S.h.crack.w]||colTiles(S.h.crack.w).length)?S.h.crack.w:null,AK=VIEW==="away"?awK():null,AW=(VIEW==="away"&&!!AK)||!!CW,AWK=CW||(AW?AK:null),TT=AW?(XWORLDS[AWK]?awayTiles(AWK):colTiles(AWK)):T,XWD=AW&&XWORLDS[AWK]?xw(AWK):null,CL=AW&&!CW&&colOf(AWK)?colLand(AWK):null,SEEN=AW?{has:()=>true}:S.seen,OWN=AW?{has:i=>!!XWD?.charted[i]||!!(CL&&CL.has(i))}:S.owned,
     BLDS=AW?(CW?{}:Object.assign(colBlds(AWK),awCrew()?tideBlds():{})):S.bld,MP=AW?(XWD?.maps||{}):S.maps,LMOF=XWD?(i=>{const s=aSite(AWK,i);return s&&s.got?s:null}):landmarkOf;
   // stars
   for(const s of stars){const a=.25+.35*s.s+(reduced?0:.15*Math.sin(now/900+s.p));ctx.fillStyle="rgba(232,220,194,"+a.toFixed(3)+")";const z=(s.s>.92?2:1)*DPR;ctx.fillRect(s.x*W,s.y*H,z,z)}
@@ -1497,12 +1517,13 @@ const NAMES=["Mara","Joss","Ilse","Tobin","Wren","Ade","Sol","Petra","Kaz","Noor
 const SKILL={eng:"engineer",scav:"scavenger",grow:"grower"};
 const TRAIT={cautious:{name:"Cautious",txt:"comes home less hurt when a fight goes wrong"},tinkerer:{name:"Tinkerer",txt:"+10% at any job"},
   organizer:{name:"Organizer",txt:"everyone working makes 5% more"},stubborn:{name:"Stubborn",txt:"never the first to leave"}};
-const JOB_SKILL={camp:"scav",still:"eng",green:"grow",tower:"eng",pad:"eng",gen:"eng",pump:"eng",hydro:"grow",shop:"eng",med:"grow",radio:"eng",fuel:"eng",lab:"eng"};
+const JOB_SKILL={camp:"scav",still:"eng",green:"grow",tower:"eng",pad:"eng",gen:"eng",pump:"eng",hydro:"grow",shop:"eng",med:"grow",nursery:"grow",radio:"eng",fuel:"eng",lab:"eng"};
 function newPerson(id){const n=NAMES.length,used=new Set(S.people.concat(S.x?S.x.crew:[],S.h&&S.h.detained?[S.h.detained.person]:[],orbCrew(),...Object.values(S.cbs||{}).map(B=>B&&Array.isArray(B.people)?B.people:[])).map(p=>p.name));let j=(id*17+(h3(id,3,61)*7|0))%n,name=null;
   for(let t=0;t<n;t++){const c=NAMES[(j+t)%n];if(!used.has(c)){name=c;break}}
   if(!name)name=NAMES[j]+" "+String.fromCharCode(65+(id%26))+".";
   return{id,name,sk:["eng","scav","grow"][h3(id,1,61)*3|0],lv:1+(h3(id,4,61)*3|0),tr:Object.keys(TRAIT)[h3(id,2,61)*4|0]}}
-function reconcile(){if(BKSWAP||COLSWAP)return null;const P=S.people;let added=null;while(P.length<S.pop){const p=newPerson(S.k.nextPid++);P.push(p);added=p}
+function reconcile(){if(BKSWAP||COLSWAP)return null;return syncPeople()}
+function syncPeople(){const P=S.people;let added=null;while(P.length<S.pop){const p=newPerson(S.k.nextPid++);P.push(p);added=p}
   while(P.length>S.pop){let ix=-1;for(let j=P.length-1;j>=0;j--)if(P[j].tr!=="stubborn"&&!(P[j].iq>0)){ix=j;break}if(ix<0)for(let j=P.length-1;j>=0;j--)if(P[j].tr!=="stubborn"){ix=j;break}P.splice(ix<0?P.length-1:ix,1)}return added}
 function leaveOne(){let ix=-1;const P=S.people;for(let j=P.length-1;j>=0;j--)if(P[j].tr!=="stubborn"&&!(P[j].iq>0)){ix=j;break}if(ix<0)for(let j=P.length-1;j>=0;j--)if(P[j].tr!=="stubborn"){ix=j;break}if(ix<0)ix=P.length-1;const p=P.splice(ix,1)[0];S.pop=P.length;return p}
 const personLine=p=>PUP.faceSVG(lookOf(p),20)+"<b>"+p.name+"</b> · "+SKILL[p.sk]+" "+p.lv+" · "+TRAIT[p.tr].name+(p.kin==="tide"?" · Tidefolk":"");
@@ -1510,12 +1531,12 @@ function jobName(id){if(typeof id==="string"&&id.startsWith("d:"))return"pillbox
   if(id.startsWith("pad2:"))return"launch pad (tile "+id.slice(5)+")";const c=S.ug[id.slice(2)];return c&&c.room?ROOM[c.room].name.toLowerCase()+" below":"a job"}
 function workerNote(id){const p=E.who.get(id);if(!p)return"";const need=JOB_SKILL[typeof id==="number"?S.bld[id]:(S.ug[id.slice(2)]||{}).room];
   const pct=Math.round((E.bonus.get(id)-1)*100);return" "+p.name+" works here ("+SKILL[p.sk]+" "+p.lv+(p.sk===need?", the right skill":"")+")"+(pct?": +"+pct+"%":"")+"."}
-function peopleHTML(){const P=S.people;let h='<div class="meta">'+P.length+" people · "+E.st.size+" working · "+E.idle+" resting"+(S.exp&&!S.exp.away?" · "+XC.squad+" exploring":"")+(S.x?" · "+S.x.crew.length+" on the expedition":"")+(S.cbs&&cbPeople()?" · "+cbPeople()+" in other bunkers":"")+(orbCrew().length?" · "+orbCrew().length+" on the station":"")+'</div><div class="tile-h">Your people</div>'+smartHTML()+'<div class="plist pscroll" data-keep="ppl">';
+function peopleHTML(){const P=S.people;let h='<div class="meta">'+P.length+" people · "+E.st.size+" working · "+E.idle+" resting"+(S.exp&&!S.exp.away&&!S.exp.col?" · "+XC.squad+" exploring":"")+(S.x?" · "+S.x.crew.length+" on the expedition":"")+(S.cbs&&cbPeople()?" · "+cbPeople()+" in other bunkers":"")+(orbCrew().length?" · "+orbCrew().length+" on the station":"")+'</div><div class="tile-h">Your people</div>'+smartHTML()+'<div class="plist pscroll" data-keep="ppl">';
   for(const p of P){const job=E.jobOf.get(p.id),sq=E.squad.includes(p);
     h+='<div class="prow"><div>'+personLine(p)+'</div><small>'+(smartOf(p)?IQNAME[smartOf(p)]+" · ":"")+(sq?"out with the squad":job!==undefined?"works the "+jobName(job):"resting")+" · "+TRAIT[p.tr].txt+"</small></div>"}
   for(const p of orbCrew())h+='<div class="prow"><div>'+personLine(p)+'</div><small>on '+S.orb.name+" · "+TRAIT[p.tr].txt+"</small></div>";if(S.x)for(const p of S.x.crew)h+='<div class="prow"><div>'+personLine(p)+'</div><small>on the expedition to '+XWORLDS[S.x.w].name+" · "+TRAIT[p.tr].txt+"</small></div>";
   for(const k of bkKeys()){const B=cbAt(k),I=E.cbx&&E.cbx[k];for(const p of B.people){const at=I?[...I.who].find(x=>x[1]===p):null,up=!at&&I&&I.swho?[...I.swho].find(x=>x[1]===p):null;   // up top: on its colony's land
-    const job=at?"works the "+ROOM[B.ug[at[0]].room].name.toLowerCase():up?(typeof up[0]==="string"?"mans a pillbox":"works the "+BLD[B.sb[up[0]]].name.toLowerCase()+" up top"):"resting";
+    const job=at?"works the "+ROOM[B.ug[at[0]].room].name.toLowerCase():up?(typeof up[0]==="string"?"mans a pillbox":"works the "+BLD[B.sb[up[0]]].name.toLowerCase()+" up top"):I&&I.squad&&I.squad.includes(p)?"out with the squad":"resting";
     h+='<div class="prow"><div>'+personLine(p)+'</div><small>'+bkName(k).replace(/^The /,"in the ")+" · "+job+" · "+TRAIT[p.tr].txt+"</small></div>"}}
   return h+"</div><p class=\"meta\">Each job wants a skill. The right person adds 10% per skill level.</p>"}
 
@@ -1736,18 +1757,20 @@ function SIDEDEV(){return{of:()=>({side:S.h.side,rank:S.h.rank,merit:S.h.merit,b
 // world in this system whose Spire your crew has charted (its Warden beaten): the ark flies out, the coupling bites into
 // that Spire, and that world breaks instead. Home is spared: everyone you leave behind lives on. Each world and Spire
 // throws the ark somewhere else.
-const crackKeys=()=>S.world===0?[...(S.h&&S.h.side==="republic"?[]:["home"]),...Object.keys(XWORLDS).filter(k=>!crackedHas(k))]:["home"];   // with the Republic, never home
-const crackTarget=()=>{const k=S.h&&S.h.target;if(S.world===0&&k&&XWORLDS[k]&&!crackedHas(k))return k;return S.world===0&&S.h&&S.h.side==="republic"&&Object.keys(XWORLDS).find(x=>!crackedHas(x))||"home"};
-const crackName=k=>k==="home"?worldName().replace(/^the /,"the "):XWORLDS[k].name;
-function crackSpire(k){if(k==="home")return spireHeld();const w=S.xw&&S.xw[k];if(!XWORLDS[k]||!w||!w.charted)return undefined;const A=awayTiles(k),i=A.findIndex((t,j)=>t.pent&&w.charted[j]);return i>=0?i:undefined}
+const crackKeys=()=>{const far=(S.world===0?Object.keys(XWORLDS):[]).concat(Object.keys(S.xw||{}).filter(k=>!XWORLDS[k]&&crackSpire(k)!==undefined)).filter(k=>!crackedHas(k));
+  return S.world===0&&S.h&&S.h.side==="republic"?far:["home"].concat(far)};   // with the Republic, never home; and any planet whose Spire you hold
+const crackTarget=()=>{const k=S.h&&S.h.target,ks=crackKeys();if(k&&k!=="home"&&ks.includes(k))return k;return S.world===0&&S.h&&S.h.side==="republic"&&ks[0]||"home"};
+const wName=k=>XWORLDS[k]?XWORLDS[k].name:(plFind(k)||{}).name||"another world";   // any planet's name
+const crackName=k=>k==="home"?worldName().replace(/^the /,"the "):wName(k);
+function crackSpire(k){if(k==="home")return spireHeld();const w=S.xw&&S.xw[k];if(!w||!w.charted||!(XWORLDS[k]||plFind(k)))return undefined;const A=XWORLDS[k]?awayTiles(k):colTiles(k),i=A.findIndex((t,j)=>t&&t.pent&&w.charted[j]);return i>=0?i:undefined}
 function crackPickHTML(){const ks=crackKeys();if(ks.length<2)return"";const cur=crackTarget();
   let h='<p class="meta">Which world to crack</p><p>'+(S.h.side==="republic"?"You stayed with the Republic, so "+worldName()+" is never cracked. The ark can break another world whose Spire your crew has charted.":"The ark can break any world whose Spire you hold or have charted. Crack another world and "+worldName()+" is spared: everyone you leave behind lives on.")+" Each world throws the ark somewhere else.</p><div class=\"acts\">";
   for(const k of ks){const sp=crackSpire(k),why=k==="home"?homeCrackWhy():"",ok=sp!==undefined&&!why,d=sp!==undefined?arkDest(sp,k):null;
-    h+=btn("crk:"+k,(k===cur?"✓ ":"")+(k==="home"?"Home: "+worldName().replace(/^the /,""):XWORLDS[k].name),why||(ok?"Throws the ark toward "+d.name:k==="home"?"Claim a Spire first":"Chart its Spire first: beat its Warden"),null,k===cur?"primary":"",!ok&&k!==cur)}
+    h+=btn("crk:"+k,(k===cur?"✓ ":"")+(k==="home"?"Home: "+worldName().replace(/^the /,""):wName(k)),why||(ok?"Throws the ark toward "+d.name:k==="home"?"Claim a Spire first":"Chart its Spire first: beat its Warden"),null,k===cur?"primary":"",!ok&&k!==cur)}
   return h+"</div>"}
 function preflight(){const H=S.h.hold,P=HV.hold,k=crackTarget();return[
   ["You know the Spires' secret",S.h.secret],["The silo is complete ("+HV.silo.filter(p=>siloDone(p.key)).length+" of "+HV.silo.length+" parts)",siloComplete()],
-  ...arkChecks(),k==="home"?["You hold a Spire for the coupling",spireHeld()!==undefined]:["A Spire charted on "+XWORLDS[k].name+" for the coupling (beat its Warden)",crackSpire(k)!==undefined],
+  ...arkChecks(),k==="home"?["You hold a Spire for the coupling",spireHeld()!==undefined]:["A Spire charted on "+wName(k)+" for the coupling (beat its Warden)",crackSpire(k)!==undefined],
   ...(k==="home"&&republicHere()?(S.h.side==="republic"?[["Not "+worldName()+": you stayed with the Republic",false]]:[["You've joined the rebellion",S.h.side==="rebel"],["A hidden base on another world, for everyone the ark leaves behind",!!baseOf()]]):[]),["Fuel: "+Math.floor(S.k.fuel)+" of "+HV.launchFuel,S.k.fuel>=HV.launchFuel],
   ["At least one person aboard ("+H.people.length+" of "+P.people+")",H.people.length>0],
   ["Pallets in the hold are in stock",["scrap","water","food"].every(k=>S.res[k]>=H.pallets[k]*P.pallet)],
@@ -1762,8 +1785,8 @@ function harvestHTML(){const H=S.h.hold,P=HV.hold;let h="";
   h+=crackPickHTML();const tk=crackTarget(),far=tk!=="home";
   const pf=preflight(),ok=pf.every(c=>c[1]);
   h+='<div class="plist">'+pf.map(c=>'<div class="prow '+(c[1]?"ok":"no")+'"><div>'+(c[1]?"✓ ":"✗ ")+c[0]+"</div></div>").join("")+"</div>";
-  if(S.h.arming)return h+"<p><b>This cannot be undone.</b> "+(far?"The ark flies out to "+XWORLDS[tk].name+" and harvests its Spire: "+XWORLDS[tk].name+" cracks"+(S.pl&&S.pl[tk]&&S.pl[tk].own?", with your settlement and its "+S.pl[tk].people+" people":"")+". "+worldName().replace(/^the /,"The ")+" is spared, and everyone not in the hold lives on there without you.":rebelHome()?"Harvesting the Spire cracks this world, and the Republic's hold on it. Rebel ships lift everyone not in the hold to your hidden base on "+XWORLDS[baseOf().w].name+" first: they live on there with the rebellion. Your buildings and your land stay behind.":"Harvesting the Spire cracks this world. Your buildings, your land and everyone not in the hold stay behind.")+" The ark rides the blast out, to a new galaxy.</p>"+
-    '<div class="acts"><button class="act primary" data-act="harvest-go"'+(ok?"":" disabled")+"><span>Yes, harvest the Spire</span><small>Crack "+(far?XWORLDS[tk].name:"the world")+" and launch</small></button>"+btn("harvest-cancel","Not yet","Keep building",null)+"</div>";
+  if(S.h.arming)return h+"<p><b>This cannot be undone.</b> "+(far?"The ark flies out to "+wName(tk)+" and harvests its Spire: "+wName(tk)+" cracks"+(S.pl&&S.pl[tk]&&S.pl[tk].own?", with your settlement and its "+S.pl[tk].people+" people":"")+". "+worldName().replace(/^the /,"The ")+" is spared, and everyone not in the hold lives on there without you.":rebelHome()?"Harvesting the Spire cracks this world, and the Republic's hold on it. Rebel ships lift everyone not in the hold to your hidden base on "+XWORLDS[baseOf().w].name+" first: they live on there with the rebellion. Your buildings and your land stay behind.":"Harvesting the Spire cracks this world. Your buildings, your land and everyone not in the hold stay behind.")+" The ark rides the blast out, to a new galaxy.</p>"+
+    '<div class="acts"><button class="act primary" data-act="harvest-go"'+(ok?"":" disabled")+"><span>Yes, harvest the Spire</span><small>Crack "+(far?wName(tk):"the world")+" and launch</small></button>"+btn("harvest-cancel","Not yet","Keep building",null)+"</div>";
   return h+'<div class="acts"><button class="act primary" data-act="harvest-arm"'+(ok?"":" disabled")+"><span>Harvest the Spire</span><small>"+(ok?"You'll be asked once more":"Fix the red checks first")+"</small></button></div>"}
 function siloHTML(){let h='<div class="tile-h">The silo</div>';
   if(!S.h.secret)return h+"<p>Just the elevator shaft for now.</p>";
@@ -1807,11 +1830,11 @@ const crackedHas=k=>!!(S&&S.k&&Array.isArray(S.k.cracked)&&S.k.cracked.includes(
 function harvestGo(){if(!preflight().every(c=>c[1]))return;const H=S.h.hold,P=HV.hold;
   const carry={people:S.people.filter(p=>H.people.includes(p.id)),pallets:{...H.pallets}};for(const k in carry.pallets)S.res[k]-=carry.pallets[k]*P.pallet;S.k.fuel-=HV.launchFuel;
   const tk=crackTarget(),sp=crackSpire(tk);S.h.crack={t:0,spire:sp,carry,dist:null,w:tk==="home"?null:tk};S.h.arming=0;sel=-1;selOrb=-1;showPeople=false;setView("surface");focus=sp;
-  say(tk==="home"?(rebelHome()?"Rebel ships lift everyone the ark won't carry to the hidden base on "+XWORLDS[baseOf().w].name+". ":"")+"The coupling bites into the Spire. The ground starts to sing.":"The ark leaves orbit for "+XWORLDS[tk].name+". On its Spire the coupling bites, and the whole world starts to sing.");dirty=true;save()}
+  say(tk==="home"?(rebelHome()?"Rebel ships lift everyone the ark won't carry to the hidden base on "+XWORLDS[baseOf().w].name+". ":"")+"The coupling bites into the Spire. The ground starts to sing.":"The ark leaves orbit for "+wName(tk)+". On its Spire the coupling bites, and the whole world starts to sing.");dirty=true;save()}
 let CRACK_DIST=null;
 function crackDist(sp){if(CRACK_DIST&&CRACK_DIST.sp===sp)return CRACK_DIST.d;const d=new Array(T.length).fill(99);d[sp]=0;const q=[sp];while(q.length){const i=q.shift();for(const j of T[i].n)if(d[j]>d[i]+1){d[j]=d[i]+1;q.push(j)}}CRACK_DIST={sp,d};return d}
 function tickCrack(dt){const c=S.h.crack;if(!c)return;c.t+=dt;if(c.t>=HV.crackSecs)completeJump()}
-function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The "),spared=!!(c.w&&XWORLDS[c.w]),from=spared?XWORLDS[c.w].name:home,dest=arkDest(),dk=S.k.diff,
+function completeJump(){const c=S.h.crack,home=worldName().replace(/^the /,"The "),spared=!!c.w,from=spared?wName(c.w):home,dest=arkDest(),dk=S.k.diff,
     emp=(Array.isArray(S.emp)?S.emp:[]).slice(),keep={unl:S.unl,gear:S.gear,wmod:S.wmod,tele:S.k.tele,design:S.k.design,
     codex:S.codex,nextPid:S.k.nextPid,world:Math.max(S.world|0,...emp.map(w=>w.world|0))+1,side:S.k.side||S.h.side||"",goal:0};
   const rb=!spared&&republicHere()&&S.h.side==="rebel"&&baseOf()?baseEntry(c):null;if(rb)emp.push(rb);
@@ -2289,6 +2312,12 @@ const ROOMART={
     [fy-u*1.3,fy-u*4.3].forEach((yy,q)=>{gR(g,wood,bx,yy,bw,u*.5);gR(g,col([214,202,178],L),bx+u*.45,yy-u*.85,bw-u*.9,u*.85);gR(g,col(BL[(j*2+q)%4],L),bx+bw*.36,yy-u*1.05,bw*.56,u*1.05);gR(g,col([238,230,212],L),bx+u*.6,yy-u*1.3,bw*.2,u*.55)});
     g.strokeStyle=INK;g.lineWidth=Math.max(.8,.7*DPR);gRS(g,col([102,78,48],L),x+w*.68,fy-u*1.8,w*.24,u*1.8);gR(g,col([150,120,70],L),x+w*.78,fy-u*1.2,w*.04,u*.5);
     gR(g,col([200,190,170],L*.8),x+w*.72,fy-u*6.5,w*.16,u*2.2)},   // a pinned-up picture
+  nursery(g,x,w,h,L){const u=h/10,fy=h*.86,wood=col([150,112,72],L);g.strokeStyle=INK;g.lineWidth=Math.max(.8,.7*DPR);
+    gR(g,col([186,150,120],L),x+w*.08,fy-u*.35,w*.84,u*.35);   // a rag rug
+    for(const cx of[x+w*.07,x+w*.38]){const cw=w*.25;gR(g,wood,cx,fy-u*3,cw,u*.4);gR(g,wood,cx,fy-u*.5,cw,u*.4);for(let q=0;q<=5;q++)gR(g,wood,cx+q*(cw-u*.3)/5,fy-u*3,u*.3,u*2.9);gR(g,col([226,214,190],L),cx+u*.4,fy-u*1.7,cw-u*.8,u*.7)}   // two cribs
+    gL(g,col([120,100,80],L),Math.max(.8,.6*DPR),[x+w*.195,0,x+w*.195,fy-u*5]);for(const[dx,c]of[[-.05,[214,120,96]],[0,[110,150,200]],[.05,[230,196,96]]])gC(g,col(c,L),x+w*(.195+dx),fy-u*4.6+(dx?u*.3:0),u*.32);   // a mobile over the first
+    gR(g,wood,x+w*.7,fy-u*3.6,u*.35,u*3.6);gR(g,wood,x+w*.88,fy-u*2.2,u*.35,u*2.2);gRS(g,col([132,96,64],L),x+w*.7,fy-u*2.3,w*.21,u*.45);gR(g,col([170,60,70],L),x+w*.71,fy-u*3.4,u*.5,u*1.2);   // a rocking chair with a blanket
+    g.strokeStyle=col([110,80,50],L);g.lineWidth=Math.max(1,u*.3);g.beginPath();g.moveTo(x+w*.66,fy-u*.25);g.quadraticCurveTo(x+w*.8,fy+u*.25,x+w*.95,fy-u*.25);g.stroke()},
   pump(g,x,w,h,L){const u=h/10,fy=h*.86;g.strokeStyle=INK;g.lineWidth=Math.max(.8,.7*DPR);
     gR(g,col([96,104,110],L),x+w*.26,0,u*.9,fy);gR(g,col([70,78,84],L),x+w*.26-u*.2,u*1.5,u*1.3,u*.5);
     gRS(g,col([62,84,100],L),x+w*.08,fy-u*4.2,w*.32,u*4.2);gR(g,col([44,60,72],L),x+w*.08,fy-u*1,w*.32,u*.4);
@@ -3416,7 +3445,7 @@ function wExtras(M,R,b,away){const at=a=>wPick(R,a);
   if(b==="frost"&&M.glade.length)wAdd(M,R,"den",{fish:true},M.glade[0]);else if(R()<T.den)wAdd(M,R,"den",{},at(M.glade));
   if(R()<T.vault){wAdd(M,R,"vault",{});wAdd(M,R,"note",{})}}
 const EASY_SET=()=>EASY||(EASY=ring(new Set([START,...STARTERS.map(s=>s[0])]),1));
-function genTileNew(i){const b=T[i].b,[w,h]=MAP_SIZE[b]||[15,12],R=rng(i*7919+SEED+104729),easy=EASY_SET().has(i),dens={ash:.12,woods:.3,ruins:.22,crags:.26,frost:.18,spire:.2}[b]??.2;
+function genTileNew(i){const b=T[i].b,[w,h]=MAP_SIZE[b]||[15,12],R=rng(i*7919+SEED+104729+(CWK?wSeed(CWK):0)),easy=EASY_SET().has(i),dens={ash:.12,woods:.3,ruins:.22,crags:.26,frost:.18,spire:.2}[b]??.2;
   const M=wideMap(R,w,h,dens,.12);wLay(M,R,b);
   if(easy)wAdd(M,R,"threat",{t:R()<.5?"dogs":"rad"});
   else{const n=BIO_N[b]+(w*h>200?1:0);for(let j=0;j<n;j++){const pool=BIO_T[b];wAdd(M,R,"threat",{t:pool[R()*pool.length|0]})}if(b==="spire")wAdd(M,R,"threat",{t:"warden"},M.glade[0]!==undefined?M.glade[0]+M.w:undefined)}
@@ -3426,7 +3455,7 @@ function genTileNew(i){const b=T[i].b,[w,h]=MAP_SIZE[b]||[15,12],R=rng(i*7919+SE
   if(R()<.85)wAdd(M,R,"event",{e:EV_KEYS[R()*EV_KEYS.length|0]});if(R()<.35)wAdd(M,R,"event",{e:EV_KEYS[R()*EV_KEYS.length|0]});
   if(R()<({ruins:.7,spire:1}[b]??.4)){const fam=LMS[LM_FAMILY[b]];wAdd(M,R,"landmark",{lm:fam[R()*fam.length|0].name})}
   wExtras(M,R,b,false);delete M.used;
-  return addPlace(addCaveMouth(M,i,b,null),i,b,null)}
+  return addPlace(addCaveMouth(M,i,b,CWK),i,b,CWK)}
 function genAwayNew(key,i){const A=awayTiles(key),b=A[i].b,[w,h]=AWAY_SIZE[b]||[15,12],R=rng(i*7919+XWORLDS[key].seed+104729),dens=A_DENS[b]??.2;
   const M=wideMap(R,w,h,dens,.16);wLay(M,R,b);
   const AWk=aW(key),n=(A_N[b]||1)+(w*h>200?1:0);for(let j=0;j<n;j++){const pool=AWk.T[b]||A_T[b]||["stalker"];wAdd(M,R,"threat",{t:pool[R()*pool.length|0]})}if(b==="spire")wAdd(M,R,"threat",{t:"warden"},M.glade[0]!==undefined?M.glade[0]+M.w:undefined);
@@ -3593,7 +3622,7 @@ function bkPseudo(key){const I=E&&E.cbx&&E.cbx[key],u=k=>"u:"+k,P=Object.create(
   if(!I)return Object.assign(P,{on:new Set(),st:new Set(),who:new Map(),bonus:new Map(),paused:new Map(),jobOf:new Map(),squad:[],idle:0,power:{supply:0,demand:0},temp:TEMP.earth,plant:1,heatUse:0});
   const who=new Map([...I.who].map(([k,p])=>[u(k),p]));
   return Object.assign(P,{on:new Set([...I.on].map(u)),st:new Set(who.keys()),who,bonus:new Map([...I.bonus].map(([k,b])=>[u(k),b])),paused:new Map([...I.paused].map(([k,w])=>[u(k),w])),
-    jobOf:new Map([...I.who].map(([k,p])=>[p.id,u(k)])),squad:[],idle:I.idle,power:I.power,temp:I.temp,tOut:I.tOut,plant:I.plant,heatUse:I.heatUse})}
+    jobOf:new Map([...I.who].map(([k,p])=>[p.id,u(k)])),squad:I.squad||[],idle:I.idle,power:I.power,temp:I.temp,tOut:I.tOut,plant:I.plant,heatUse:I.heatUse})}
 function inBk(key,fn){if(!key||BKSWAP)return fn();const B=cbAt(key);if(!B)return fn();
   const keep={key,ug:S.ug,order:S.order,dig:S.dig,people:S.people,E,seed:BKSEED,rows:ROWS,pre:bkName(key)};BKSWAP=keep;
   S.ug=B.ug;S.order=B.order.map(k=>"u:"+k);S.dig=B.dig||null;S.people=B.people;E=bkPseudo(key);BKSEED=bkSeed(key);ROWS=BK_ROWS;
@@ -3619,7 +3648,7 @@ function cbStripAll(B){const L=cbStripPlan(B);let sc=0;for(const[k,v]of L){const
 const cbVeinsLeft=(i,B)=>Object.keys(B.ug).filter(k=>{const c=B.ug[k];return c&&c.vein&&cbVeinLeft(c,+k.split(",")[0])>0}).length;
 const cbVeinNote=B=>{const v=cbVeinsLeft(0,B),any=Object.values(B.ug).some(c=>c&&c.vein);return v?v+" vein"+(v>1?"s":"")+" still to mine":any?"every vein you've opened is worked out":"no veins opened yet"};
 // abandon a bunker: strip it, bring everyone home, close it; keep its caverns for if it's settled again
-function cbAbandon(key){key=String(key);const B=cbAt(key);if(!B)return false;const name=bkName(key),got=cbStripAll(B),n=B.people.length,cs=colStrip(B);got.n+=cs.n;got.sc+=cs.sc;for(const p of B.people)S.people.push(p);B.people=[];S.pop=S.people.length;
+function cbAbandon(key){key=String(key);const B=cbAt(key);if(!B)return false;if(S.exp&&S.exp.col&&B.kind==="world"&&S.exp.col===B.w){S.exp=null;PATH=[];CARD=null}const name=bkName(key),got=cbStripAll(B),n=B.people.length,cs=colStrip(B);got.n+=cs.n;got.sc+=cs.sc;for(const p of B.people)S.people.push(p);B.people=[];S.pop=S.people.length;
   const old={};for(const k in B.ug){const c=B.ug[k];if(!c||!c.d)continue;old[k]={d:1};if(c.f)old[k].f=c.f;if(c.vein&&MATS[c.vein]){old[k].vein=c.vein;old[k].left=Math.max(0,Math.floor(+c.left||0))}}
   if(!S.k.cbOld||typeof S.k.cbOld!=="object")S.k.cbOld={};S.k.cbOld[S.world+":"+key]={v:2,ug:old};delete S.cbs[key];
   const R0=S.raid;if(R0&&R0.cur&&!FIGHT&&((B.kind==="cave"&&raidAt(R0.cur)==="cave"&&String(R0.cur.i)===key)||(B.kind==="world"&&raidAt(R0.cur)==="world"&&R0.cur.w===B.w))){R0.cur=null;R0.next=R0.t+raidNextIn()}   // a raid on its way there finds it empty
@@ -3647,7 +3676,8 @@ function bkKeep(){const out=[];for(const key of bkWorlds()){const B=cbAt(key),I=
 function bkTOut(B,tOut){if(B.kind==="cave")return tOut;const k=bkPlanet(B).kind;return tOut+({cinder:16,sulfur:10,mire:4,garden:6,sea:3,spore:4,dust:5,ice:-10,glass:-10,storm:-4}[k]||0)}
 function cbEcon(genSup,grow){const out={sc:0,wa:0,fo:0,store:0,rsr:0,nFrz:0,med:false,radio:false,info:{}};if(!S||!S.cbs)return out;
   const U=S.unl||{},ART=k=>!!(S.arts&&S.arts.includes(k)),tOut0=outsideTemp(),powOf=room=>room==="hydro"?RC.hydro.power+(U.coldhydro?.5:0):RC[room].power||0;
-  for(const key of bkKeys()){const B=cbAt(key),pool=B.people.slice(),on=new Set(),who=new Map(),bonus=new Map(),paused=new Map();let pw=CFG.bunker.power+(U.vent?1:0),dem=0,gens=0,bunks=0,sc=0,wa=0,fo=0;
+  for(const key of bkKeys()){const B=cbAt(key),pool=B.people.slice(),on=new Set(),who=new Map(),bonus=new Map(),paused=new Map();let pw=CFG.bunker.power+(U.vent?1:0),dem=0,gens=0,bunks=0,nurs=0,sc=0,wa=0,fo=0,squad=[];
+    if(S.exp&&S.exp.col&&"w:"+S.exp.col===key){squad=pool.slice().sort((a,b)=>((b.sk==="scav")*b.lv-(a.sk==="scav")*a.lv)||a.id-b.id).slice(0,XC.squad);for(const p of squad)pool.splice(pool.indexOf(p),1)}   // its squad is out on its land
     const org=B.people.some(p=>p.tr==="organizer"),hire=(k,room,WH,BN)=>{const need=JOB_SKILL[room];let bi=-1,bs=-1;pool.forEach((p,j)=>{const s=(p.sk===need?p.lv:0)*10+(p.tr==="tinkerer"?1:0);if(s>bs){bs=s;bi=j}});if(bi<0)return false;
       const p=pool.splice(bi,1)[0];(WH||who).set(k,p);(BN||bonus).set(k,1+(p.sk===need?.1*p.lv:0)+(p.tr==="tinkerer"?.1:0)+(org?.05:0));return true};
     // a planet's bunker has land round it (the COLONY block): its buildings take people as at home, water and food first
@@ -3674,15 +3704,17 @@ function cbEcon(genSup,grow){const out={sc:0,wa:0,fo:0,store:0,rsr:0,nFrz:0,med:
     for(const k of on){const cell=B.ug[k],room=cell.room,m=ugMult(k,B.ug)*(bonus.get(k)||1);
       if(room==="bunks")bunks++;else if(room==="hydro")fo+=RC.hydro.food*m*(U.coldhydro?1.15:1)*grow*pmH;else if(room==="shop")sc+=RC.shop.scrap*m*(U.archive?1.1:1)*(hasBp("tools")?1.25:1);
       else if(room==="pump")wa+=(cell.f==="aquifer"?RC.pump.aquifer:RC.pump.water)*m*(U.filters?1.25:1)*(hasBp("deeppump")?1.5:1);else if(room==="algae"){fo+=RC.algae.food*m*grow*pm*(hasBp("vats")?2:1);wa-=RC.algae.water}
-      else if(room==="med")out.med=true;else if(room==="radio")out.radio=true;else if(room==="lab")out.rsr+=.5*m;else if(room==="freezer")out.nFrz++}
+      else if(room==="med")out.med=true;else if(room==="radio")out.radio=true;else if(room==="lab")out.rsr+=.5*m;else if(room==="freezer")out.nFrz++;else if(room==="nursery")nurs++}
     if(dem>0)sc-=RC.gen.burn*gens*(hasBp("gen2")?.7:1);const n=B.people.length;fo-=EAT*n;wa-=EAT*n*(hasBp("recycler")?.8:1);out.sc+=sc;out.wa+=wa;out.fo+=fo;
-    out.info[key]={on,who,bonus,paused,power:{supply:pw,demand:Math.round(dem*10)/10},cap:2+bunks*RC.bunks.cap+shel*CFG.surface.shelter.cap,idle:pool.length,idlers:pool,temp:tIn,tOut,plant:pm,heatUse,sc,wa,fo,sst,swho,sbon,spaused,pills,towers}}
+    out.info[key]={on,who,bonus,paused,nurs,squad,power:{supply:pw,demand:Math.round(dem*10)/10},cap:2+bunks*RC.bunks.cap+shel*CFG.surface.shelter.cap,idle:pool.length,idlers:pool,temp:tIn,tOut,plant:pm,heatUse,sc,wa,fo,sst,swho,sbon,spaused,pills,towers}}
   return out}
 // the clock: digs finish, mines dig, and someone has to come home if there's nowhere left to sleep
 function cbTick(dt,quiet){if(!S.cbs||!E||!E.cbx)return;for(const key of bkKeys()){const B=cbAt(key),info=E.cbx[key];
   if(B.dig){B.dig.left-=dt;if(B.dig.left<=0){const k=B.dig.k;B.dig=null;inBk(key,()=>finishDig(k,quiet));E=econ();dirty=true}}
   if(!info)continue;if([...info.on].some(k=>B.ug[k]&&B.ug[k].room==="mine"))inBk(key,()=>mineTick(dt,quiet));
-  if(info.towers&&B.people.length<info.cap&&S.res.food>10&&S.res.water>10){B.grow=(+B.grow||0)+dt*.6*info.towers;if(B.grow>=CFG.growEvery*2){B.grow=0;const np=newPerson(S.k.nextPid++);B.people.push(np);if(!quiet)say(np.name+" followed the radio signal to your colony on "+bkPlanet(B).name+": a "+SKILL[np.sk]+".");E=econ();dirty=true}}
+  if(B.wounded>0)B.wounded=Math.max(0,B.wounded-dt*(1+(E.med?1:0))*(hasBp("medics")?2:1));
+  popGrow(B,dt,{n:B.people.length,cap:info.cap,towers:info.towers,nurs:info.nurs,walk:false,med:E.med,join:kind=>{const np=newPerson(S.k.nextPid++),cave=B.kind==="cave",at=cave?bkName(key).replace(/^The /,"the "):"your colony on "+bkPlanet(B).name;B.people.push(np);
+    if(!quiet)say(np.name+(kind==="born"?" grew up in the nursery of "+at+" and joins it":info.towers?" followed the radio signal to "+at:" walked in from the land round "+at)+": a "+SKILL[np.sk]+".");E=econ();dirty=true}});
   if(B.people.length>Math.max(2,info.cap)){const p=B.people.pop();S.people.push(p);S.pop=S.people.length;if(!quiet)say(p.name+" comes home from "+bkName(key).replace(/^The /,"the ")+": there's no bed for them there.")}}}
 // ---- what you can do
 let CBQ="";   // the bunker whose "abandon it?" question is open
@@ -3863,7 +3895,8 @@ function paintWorldSurf(g,w,h,cw,dl,LK){const s=LK.seed|0,st=LK.style,hx=(SHAFT+
 // ==== COLONY (start) ====
 // Building on another planet's surface (owner, 15 Dec 2026: "no you build on the planets surface not the bunker the build
 // able buildings we have and the defenses ect."). A planet with your bunker on it is a colony. The land round the
-// bunker's hatch is yours, so is every tile your crews have charted there, and you can claim more next to it. On it you
+// bunker's hatch is yours, so is every tile your crews have charted there, and its squads clear more next to it the way
+// a home squad does (owner, 28 Dec 2026: the home world's rules are the base for every world). On it you
 // build what you build at home (scav camps, water stills, greenhouses, shelters, radio towers, wind turbines) and the same
 // defenses (walls, gates, turrets, pillboxes, watchtowers, wire, mines). The bunker's people work them, its spare power
 // runs the turrets, shelters give it beds, a radio tower calls people in, and what the colony makes goes into the shared
@@ -3933,20 +3966,27 @@ function colPseudo(key){const P=bkPseudo(key),I=E&&E.cbx&&E.cbx[key];if(!I||!I.s
   for(const t of I.sst){st.add(t);who.set(t,I.swho.get(t));bonus.set(t,I.sbon.get(t)||1)}for(const t of I.pills){st.add("d:"+t);who.set("d:"+t,I.swho.get("d:"+t))}
   for(const[id,p]of who)if(p)jobOf.set(p.id,id);return Object.assign(P,{st,who,bonus,jobOf})}
 function inCol(pk,fn){if(COLSWAP||BKSWAP)return fn();const B=colOf(pk);if(!B)return fn();const R0=raidOf(),c=R0.cur&&R0.cur.at==="world"&&R0.cur.w===pk?Object.assign({},R0.cur,{at:"tile"}):null;
-  const keep={pk,T,owned:S.owned,bld:S.bld,order:S.order,dfs:S.dfs,raid:S.raid,seen:S.seen,maps:S.maps,start:START,people:S.people,pop:S.pop,E,exp:S.exp,veh:S.veh,pre:"On "+bkPlanet(B).name};
+  const X=xw(pk),mine=!!(S.exp&&S.exp.col===pk);
+  const keep={pk,T,owned:S.owned,bld:S.bld,order:S.order,dfs:S.dfs,raid:S.raid,seen:S.seen,maps:S.maps,wet:S.wet,caves:S.caves,inside:S.inside,wounded:S.wounded,start:START,people:S.people,pop:S.pop,E,exp:S.exp,veh:S.veh,easy:EASY,wk:CWK,waw:CWA,pre:"On "+bkPlanet(B).name};
   const own=colLand(pk),pe=colPseudo("w:"+pk);COLSWAP=keep;T=colTiles(pk);S.owned=own;S.bld=B.sb;S.order=B.so;S.dfs=B.dfs;S.raid={on:true,t:R0.t,next:R0.next,n:R0.n,won:R0.won,lost:R0.lost,cur:c,dmg:B.sdmg};
-  S.seen=new Set(T.map((t,i)=>i));S.maps={};START=B.tile;S.people=B.people;S.pop=B.people.length;E=pe;S.exp=null;S.veh={};
-  try{return fn()}finally{B.land=[...S.owned];B.sb=S.bld;B.so=S.order;B.dfs=S.dfs;B.people=S.people;
-    T=keep.T;S.owned=keep.owned;S.bld=keep.bld;S.order=keep.order;S.dfs=keep.dfs;S.raid=keep.raid;S.seen=keep.seen;S.maps=keep.maps;START=keep.start;S.people=keep.people;S.pop=keep.pop;E=keep.E;S.exp=keep.exp;S.veh=keep.veh;COLSWAP=null}}
+  S.seen=new Set(T.map((t,i)=>i));S.maps=X.maps||(X.maps={});S.wet=X.wet||(X.wet={});S.caves=X.caves||(X.caves={});S.inside=X.inside||(X.inside={});S.wounded=Math.max(0,+B.wounded||0);
+  START=B.tile;S.people=B.people;S.pop=B.people.length;E=pe;S.exp=mine?keep.exp:null;S.veh={};EASY=new Set();CWK=pk;CWA=!!XWORLDS[pk];
+  try{return fn()}finally{syncPeople();B.land=[...S.owned].filter(i=>T[i]&&!T[i].pent);B.sb=S.bld;B.so=S.order;B.dfs=S.dfs;B.people=S.people;B.wounded=S.wounded;
+    const ex=S.exp,glob=!keep.exp||keep.exp.col===pk?(ex&&ex.col===pk?ex:null):keep.exp;   // a squad this colony sends out (or brings home) is the one out
+    T=keep.T;S.owned=keep.owned;S.bld=keep.bld;S.order=keep.order;S.dfs=keep.dfs;S.raid=keep.raid;S.seen=keep.seen;S.maps=keep.maps;S.wet=keep.wet;S.caves=keep.caves;S.inside=keep.inside;S.wounded=keep.wounded;
+    START=keep.start;S.people=keep.people;S.pop=keep.pop;E=keep.E;S.exp=glob;S.veh=keep.veh;EASY=keep.easy;CWK=keep.wk;CWA=keep.waw;COLSWAP=null}}
+// while a colony's squad is out on its land, its map, its fights, the panel and your taps run on that colony
+function inCtx(fn){const k=S&&S.exp&&S.exp.col;return k&&!COLSWAP&&!BKSWAP&&(VIEW==="map"||(VIEW==="fight"&&FIGHT&&FIGHT.kind==="threat"))?inCol(k,fn):fn()}
+// a tile next to a colony's land that its squad can reach
+const colReach=(pk,i)=>!!colOf(pk)&&inCol(pk,()=>!!T[i]&&land(i)&&!S.owned.has(i)&&reachHome(i));
+// a Spire on a colony's land: its Warden beaten, it counts for the crack, and it taught one of your people
+const colSpireNote=pk=>"<p>Your Spire: its Warden is beaten. "+(S.h&&S.h.secret?"The ark can crack this world from it: pick it under Which world to crack.":"It has the same five-sided seam as the Spires at home.")+"</p>";
 // ---- the away view shows a planet: the one you asked for (a colony), or the one the crew is at
 const awCrewAt=()=>S&&S.x&&(S.x.phase==="orbit"||S.x.phase==="landed")?S.x.w:null;
 function awK(){if(AWV&&(colOf(AWV)||AWV===awCrewAt()))return AWV;return awCrewAt()}
 const awCrew=()=>!!awK()&&awK()===awCrewAt();
 function colGo(pk){const B=colOf(pk);if(!B)return;AWV=pk;setView("away");centerTile(B.tile)}
-// ---- claiming land next to it (the home world's price for that kind of land, rising as the colony grows)
-function colClaimCost(pk,i){const t=colTiles(pk)[i],n=colLand(pk).size;return{scrap:Math.ceil((BIOME[t.b]&&BIOME[t.b].claim||20)*(1+CFG.claimGrowth*Math.max(0,n-1)))}}
-function colClaim(pk,i){const B=colOf(pk),t=colTiles(pk)[i];if(!B||!t||t.b==="sea"||t.pent||colBusy(pk,i))return;const own=colLand(pk);if(own.has(i)||!t.n.some(j=>own.has(j)))return;
-  const c=colClaimCost(pk,i);if(!afford(c))return;pay(c);B.land.push(i);say("Claimed the "+colBiome(pk,t).name.toLowerCase()+" next to your colony on "+bkPlanet(B).name+".");E=econ();dirty=true;save()}
+// ---- claiming land next to it: as at home, a squad from its bunker clears a tile and it's yours (frontierHTML, startExp)
 // ---- its panel: a tile of your land (its building, what to build, its defenses), or land next to it to claim
 function colTileHTML(pk,i){const B=colOf(pk);if(!B||!colTiles(pk)[i])return"";const nm=bkPlanet(B).name;
   return inCol(pk,()=>{if(DEFP!==i)DEFP=-1;const t=T[i],bi=colBiome(pk,t),own=S.owned.has(i),b=S.bld[i];
@@ -3958,23 +3998,23 @@ function colTileHTML(pk,i){const B=colOf(pk);if(!B||!colTiles(pk)[i])return"";co
       '<div class="acts">'+btn("cb:go:w:"+pk,"Go below","Its rooms and people",null,"primary")+"</div>"+defTileHTML(i);
     if(b&&BLD[b]){const working=!BLD[b].staff||E.st.has(i),m=colMult(pk,i,b);
       h+="<p>"+BLD[b].what+(m!==1&&BLD[b].staff?" (×"+m.toFixed(1)+" here)":"")+". "+(defWrecked(i)?"":working?(BLD[b].staff?(workerNote(i)||" Someone is working here."):"No worker needed."):"<b>Nobody free to work here.</b> Send someone to the bunker, or give it more beds.")+"</p>";
-      return h+defTileHTML(i)+'<div class="acts">'+btn("raze","Tear down","Get some parts back",null,"warn")+"</div>"}
-    h+="<p>"+bi.desc+"</p>";if(t.b==="sea")return h;if(t.pent)return h+"<p>A Spire, with its Warden. Nothing is built on a Spire.</p>";{const z=colBusy(pk,i);if(z)return h+"<p>"+z+"</p>"}
-    if(!own){if(!t.n.some(j=>S.owned.has(j)))return h+"<p>Not next to your colony's land. Claim the land between first, or have a crew chart it.</p>";
-      const c=colClaimCost(pk,i);return h+'<div class="acts">'+btn("claim","Claim this tile","Costs "+costText(c)+" · it becomes your colony's land",c,"primary")+"</div>"}
-    h+=defTileHTML(i)+'<div class="acts">';
+      return h+defTileHTML(i)+'<div class="acts">'+btn("walk","Walk this tile","Free on your land",null)+btn("raze","Tear down","Get some parts back",null,"warn")+"</div>"}
+    h+="<p>"+bi.desc+"</p>";if(t.b==="sea")return h;{const z=colBusy(pk,i);if(z)return h+"<p>"+z+"</p>"}
+    if(t.pent&&own)return h+colSpireNote(pk)+'<div class="acts">'+btn("walk","Walk this tile","Free on your land",null)+"</div>";
+    if(!own)return frontierHTML(i,h,t.pent?"<p>A Spire, with its Warden at the door. Beat it and the Spire is yours: it counts for the crack, and it teaches one of your people.</p>":"");
+    h+=defTileHTML(i)+'<div class="acts">'+btn("walk","Walk this tile","Free on your land. Pick up what's left.",null);
     for(const k of COL_BUILD.filter(k=>k!=="wind"||S.unl.wind)){const c=costAt(i,k),m=colMult(pk,i,k);h+=btn("build:"+k,BLD[k].name,BLD[k].what+(m!==1&&BLD[k].staff?" ×"+m.toFixed(1):"")+" · "+costText(c),c)}
     return h+"</div>"})}
 // the away view's panel for a colony with no crew there
 function colonyHTML(){const pk=awK(),B=colOf(pk);if(!B)return"";const nm=bkPlanet(B).name,own=colLand(pk),nb=Object.values(B.sb).filter(b=>b&&b!=="bunker").length;
   const h='<div class="row">'+(sysOpen()?'<button class="linkbtn" data-act="sys">← System map</button>':"")+'<button class="linkbtn" data-act="view:home">Home world</button><span class="meta">'+nm+" · your colony · "+own.size+" tiles</span></div>";
-  if(sel<0||!colTiles(pk)[sel])return h+'<div class="tile-h">'+nm+"</div><p>Your colony: the bunker ("+B.people.length+" people) and the land round it, "+nb+" building"+(nb===1?"":"s")+" on it. Tap your land, inside the amber line, to build on it.</p>"+
+  if(sel<0||!colTiles(pk)[sel])return h+'<div class="tile-h">'+nm+"</div><p>Your colony: the bunker ("+B.people.length+" people) and the land round it, "+nb+" building"+(nb===1?"":"s")+" on it. Tap your land, inside the amber line, to build on it, or the land next to it to send a squad out from the bunker: clear a tile and it's yours, as at home.</p>"+
     '<div class="acts">'+btn("cb:go:w:"+pk,"Go below","Into the bunker",null,"primary")+"</div>";
   return h+colTileHTML(pk,sel)}
 const colLegend=()=>{const pk=awK(),B=colOf(pk);if(!B)return"";const nb=Object.values(B.sb).filter(b=>b&&b!=="bunker").length;return bkPlanet(B).name+" · your colony · "+colLand(pk).size+" tiles · "+nb+" building"+(nb===1?"":"s")};
 // the colony's buttons (in the away view): claim, build, tear down and its defenses, on the colony
 function colAct(a){const pk=VIEW==="away"?awK():null;if(!pk||!colOf(pk))return false;
-  if(a==="claim"){colClaim(pk,sel);return true}
+  if(a==="explore"||a==="walk"){inCol(pk,()=>startExp(sel));save();return true}
   if(a.startsWith("build:")){const b=a.slice(6);if(COL_BUILD.includes(b)&&!colBusy(pk,sel)){inCol(pk,()=>build(sel,b));E=econ();save()}return true}
   if(a==="raze"){inCol(pk,()=>raze(sel));E=econ();save();return true}
   if(a.startsWith("df:")){const k=a.slice(3);if(["look","fight","quick","lance","sqback"].includes(k))return false;inCol(pk,()=>defAct(k));E=econ();save();return true}
@@ -4699,8 +4739,8 @@ function cutTap(e){const b=cv.getBoundingClientRect(),sx=(e.clientX-b.left)*DPR,
 // on its own, and the channel's history is the game's log plus this visit's messages.
 var UI_;   // made on first use (a message can come before this part of the page has run)
 function ui_(){if(UI_)return UI_;let st="half",open=true;
-  let ev="open";const lv={sfx:2,mus:2},fd={};try{const o=JSON.parse(localStorage.getItem("ashen-ui")||"null");if(o&&o.fold&&typeof o.fold==="object"&&!Array.isArray(o.fold))for(const k in o.fold)if(/^[\w:.-]{1,40}$/.test(k))fd[k]=!!o.fold[k];if(o&&["peek","half","full"].includes(o.st))st=o.st;if(o&&typeof o.open==="boolean")open=o.open;if(o&&o.ev==="closed")ev="closed";for(const k of["sfx","mus"])if(o&&[0,1,2,3].includes(o[k]))lv[k]=o[k]}catch(e){}
-  return UI_={st,open,ev,sfx:lv.sfx,mus:lv.mus,fold:fd,tab:"",tabSig:"",help:"",newWorld:false,al:null,alSig:"",side:false,pre:null,feed:[],seq:0,liveSig:"",listSig:"",list:false,poke:-1e9,seeded:false,pd:null,drag:null}}
+  let ev="open",hp="";const lv={sfx:2,mus:2},fd={};try{const o=JSON.parse(localStorage.getItem("ashen-ui")||"null");if(o&&typeof o.hp==="string"&&/^[\w:.-]{0,60}$/.test(o.hp))hp=o.hp;if(o&&o.fold&&typeof o.fold==="object"&&!Array.isArray(o.fold))for(const k in o.fold)if(/^[\w:.-]{1,40}$/.test(k))fd[k]=!!o.fold[k];if(o&&["peek","half","full"].includes(o.st))st=o.st;if(o&&typeof o.open==="boolean")open=o.open;if(o&&o.ev==="closed")ev="closed";for(const k of["sfx","mus"])if(o&&[0,1,2,3].includes(o[k]))lv[k]=o[k]}catch(e){}
+  return UI_={st,open,ev,hp,sfx:lv.sfx,mus:lv.mus,fold:fd,tab:"",tabSig:"",help:"",newWorld:false,al:null,alSig:"",side:false,pre:null,feed:[],seq:0,liveSig:"",listSig:"",list:false,poke:-1e9,seeded:false,pd:null,drag:null}}
 function uiEl(id){return document.getElementById(id)}
 function uiNow(){return performance.now()}
 function uiEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -4774,7 +4814,7 @@ function uiLayout(){const U=ui_(),doc=document.documentElement,cs=doc&&doc.style
   const s=U.side?(U.open?"open":"closed"):U.st,sh=uiEl("sheet"),g=uiEl("grab"),mx=uiEl("sheetmax");if(sh&&sh.dataset)sh.dataset.st=s;
   if(g&&g.setAttribute){g.setAttribute("aria-expanded",String(s!=="peek"&&s!=="closed"));g.setAttribute("aria-label",U.side?(U.open?"Close the panel":"Open the panel"):s==="peek"?"Raise the panel":"Lower the panel")}
   if(mx){mx.textContent=U.st==="full"?"▼":"▲";if(mx.setAttribute)mx.setAttribute("aria-label",U.st==="full"?"Make the panel shorter":"Make the panel tall")}}
-function uiSave(){const U=ui_();try{localStorage.setItem("ashen-ui",JSON.stringify({st:U.st,open:U.open,ev:U.ev,sfx:U.sfx,mus:U.mus,fold:U.fold}))}catch(e){}}
+function uiSave(){const U=ui_();try{localStorage.setItem("ashen-ui",JSON.stringify({st:U.st,open:U.open,ev:U.ev,sfx:U.sfx,mus:U.mus,fold:U.fold,hp:U.hp||""}))}catch(e){}}
 function uiSet(st){const U=ui_();if(U.side)U.open=st!=="closed"&&st!=="peek";else{U.st=st;U.pre=null}uiSave();uiLayout()}
 function uiToggle(){const U=ui_();if(U.side)U.open=!U.open;else{U.st=U.st==="peek"?"half":"peek";U.pre=null}uiSave();uiLayout()}
 // dragging the handle (or a lowered sheet anywhere): the sheet follows the finger, then settles on the nearest height
@@ -5111,6 +5151,15 @@ const HELP=[
       "<li><b>They come back smarter</b>, with a bigger head: they research faster, and harder blueprints open up.</li></ol>"+
       "<p>Each Spire teaches once. One lesson makes anyone Spire-taught (1 research a second, and advanced blueprints). More lessons on the same person give 1.8, then 2.8, then 4 a second, and the second one opens Builder blueprints.</p>"+
       "<p>You hold "+sp+" of "+T.filter(t=>t.pent).length+" Spires"+(les>0?", and <b>"+les+" lesson"+(les>1?"s are":" is")+" waiting</b>.":".")+"</p>"+(les>0?'<div class="acts">'+btn("tab:people","Choose who","Open the People tab",null,"primary")+"</div>":"")}],
+  ["people","How your people grow",()=>"<ul><li><b>Walk-ins.</b> On the world you landed on, survivors walk in out of the ash while there are food and water to spare and a free bed.</li>"+
+      "<li><b>A radio tower</b> calls more in, at home or at a colony.</li>"+
+      "<li><b>A nursery</b>, a room below in any bunker, raises children: with a free bed and food and water to spare, one grows up and joins that bunker every "+CFG.birthEvery+" s. Two nurseries, twice as often; a med bay helps a little.</li>"+
+      "<li>Beds come from bunks and shelters. With every bed taken, nobody new comes.</li></ul>"],
+  ["worlds","Other worlds work like home",()=>"<ul><li>A bunker on another planet makes it a colony: build on its land and defend it, as at home.</li>"+
+      "<li><b>Take more land with a squad from its bunker.</b> Tap a tile next to the colony's land, then <b>Send a squad</b>. Clear every threat and it's yours. A Spire too: beat its Warden.</li>"+
+      "<li>A Spire you hold on any planet counts for the crack: pick that world under <b>Which world to crack</b>.</li>"+
+      "<li>One squad goes out at a time, wherever it is. A colony needs three people to spare two for a squad.</li>"+
+      "<li><b>Every place keeps its own numbers.</b> The stores are shared, and the bar over the numbers at the top says what they show: the running total on the planet, a bunker's own numbers when you are inside it, a colony's on its land. Tap the bar to pick any place, or all of them.</li></ul>"],
   ["raids","Raids and defenses",()=>"<ul><li>Once you hold 9 tiles your lights draw raiders, mutant packs and feral dogs. Every few minutes of play a band comes at a tile on your border. Never while you are away.</li>"+
       "<li>An icon flashes in the events bar with a countdown. Tap it, then <b>Show me</b> to see where.</li>"+
       "<li>When they reach the wall, choose: <b>Fight it out</b> (you work the stick), <b>Defenses fight</b> (it plays out by itself), or a strike from orbit if you have a charged Orbital Lance. No answer in time and the defenses fight.</li>"+
@@ -5264,7 +5313,7 @@ GOALS.push({text:"Put the ark together at the station",p:()=>[arkOf().done.lengt
   {text:"Crack the world and ride the blast to a new galaxy",p:()=>[S.k&&S.k.gal?1:0,1],reward:{scrap:400}});
 // for the tests
 function ARKDEV(){return{of:()=>arkOf(),why:()=>arkWhy(arkNext()),send:()=>{arkSend();renderPanel()},tick:(dt,q)=>arkTick(dt,q!==false),done:()=>arkDone(),checks:()=>arkChecks(),
-  dest:(sp,k)=>arkDest(sp,k),name:()=>worldName(),crackSpire:k=>crackSpire(k),target:()=>crackTarget(),html:y=>arkHTML(!!y),away:()=>raidAway(),at:c=>raidAt(c),place:c=>raidPlace(c),hit:c=>raidHitAway(c),pAt:c=>raidPAt(c),
+  dest:(sp,k)=>arkDest(sp,k),name:()=>worldName(),crackSpire:k=>crackSpire(k),keys:()=>crackKeys(),target:()=>crackTarget(),html:y=>arkHTML(!!y),away:()=>raidAway(),at:c=>raidAt(c),place:c=>raidPlace(c),hit:c=>raidHitAway(c),pAt:c=>raidPAt(c),
   stars:()=>{arkStars();return ATL.open},goalDone:()=>arkGoalDone(),pre:()=>preflight(),nextIn:()=>raidNextIn(),says:()=>{const c=S.raid.cur;raidSays(c,{i:c.i,from:c.from},c.left)}}}
 // ==== ARK (end) ====
 // ==== ACH (start) ====
@@ -5967,8 +6016,8 @@ const EVENTS={
 const EV_KEYS=Object.keys(EVENTS);
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const MAPS=new Map();let EASY=null;
-function genMap(i){if(MAPS.has(i))return MAPS.get(i);if(T[i].b!=="sea"&&!legacyHome(i)){const m=genTileNew(i);MAPS.set(i,m);return m}
-  if(T[i].b==="sea"){const m=seaMap(i,null);MAPS.set(i,m);return m}   // slice 2: seabeds, for the diving bell
+function genMap(i){if(CWA)return awayMap(CWK,i);const mk=CWK?CWK+":"+i:i;if(MAPS.has(mk))return MAPS.get(mk);if(T[i].b!=="sea"&&!legacyHome(i)){const m=genTileNew(i);MAPS.set(mk,m);return m}
+  if(T[i].b==="sea"){const m=seaMap(i,null);MAPS.set(mk,m);return m}   // slice 2: seabeds, for the diving bell
   if(!EASY)EASY=ring(new Set([START,...STARTERS.map(s=>s[0])]),1);
   const b=T[i].b,R=rng(i*7919+SEED),dens={ash:.14,woods:.3,ruins:.26,crags:.32,frost:.2,spire:.24}[b]??.2,easy=EASY.has(i);
   const g=[];for(let k=0;k<MW*MH;k++)g.push(R()<dens?1:R()<.12?2:0);
@@ -5988,8 +6037,8 @@ function genMap(i){if(MAPS.has(i))return MAPS.get(i);if(T[i].b!=="sea"&&!legacyH
     if(R()<.75)add("event",{e:EV_KEYS[R()*EV_KEYS.length|0]});
     if(R()<({ruins:.7,spire:1}[b]??.4)){const fam=LMS[LM_FAMILY[b]];add("landmark",{lm:fam[R()*fam.length|0].name})}
   }
-  const m=addPlace(addCaveMouth({g,pois,entry},i,b,null),i,b,null);MAPS.set(i,m);return m}   // the cave mouth goes last, so older saves keep their finds
-function mapState(i){let ms=S.maps[i];if(!ms){const M=genMap(i);ms=S.maps[i]={rev:"0".repeat(mw(M)*mh(M)),got:[],att:{}};if(M.w)ms.w=M.w;
+  const m=addPlace(addCaveMouth({g,pois,entry},i,b,null),i,b,null);MAPS.set(mk,m);return m}   // the cave mouth goes last, so older saves keep their finds
+function mapState(i){if(CWA)return aMapState(CWK,i);let ms=S.maps[i];if(!ms){const M=genMap(i);ms=S.maps[i]={rev:"0".repeat(mw(M)*mh(M)),got:[],att:{}};if(M.w)ms.w=M.w;
   if(S.owned.has(i))M.pois.forEach((p,ix)=>{if(p.type==="threat")ms.got.push(ix)})}return ms}
 function landmarkOf(i){const ms=S.maps[i];if(!ms)return null;const M=genMap(i),ix=M.pois.findIndex(p=>p.type==="landmark");return ix>=0&&ms.got.includes(ix)?LM_BY_NAME[M.pois[ix].lm]:null}
 const lmBonus=(i,b)=>{if(!S||!S.maps[i])return 1;const l=landmarkOf(i);return l&&l.fx==="tile"&&l.kind===b&&l.x?l.x:1};
@@ -6066,17 +6115,18 @@ function roomMarker(x,y,w,h){
   ctx.stroke();ctx.restore();
 }
 
-function startExp(i){if(S.exp){if(VIEW!=="map"&&VIEW!=="fight"){showPeople=false;setView("map")}return}const sea=!land(i);if(sea&&!S.veh.bell)return;   // seas need the diving bell (slice 2)
+function startExp(i){{const o=COLSWAP&&COLSWAP.exp&&COLSWAP.exp.col!==CWK?COLSWAP.exp:null;if(o){toast("One squad goes out at a time: "+(o.away?"the crew":o.col?"your squad on "+colName(o.col):"your squad at home")+" is still out.");return}}if(S.exp){if(VIEW!=="map"&&VIEW!=="fight"){showPeople=false;setView("map")}return}const sea=!land(i);if(sea&&!S.veh.bell)return;   // seas need the diving bell (slice 2)
   const own=sea?!!S.wet[i]:S.owned.has(i);if(!own&&!reachHome(i))return;if(sendBlock())return;
   let sup=-1;if(!own){if(!afford(xcost()))return;pay(xcost());sup=expeditionSteps(i);if(S.cnt.watch>0)S.cnt.watch--;if(S.cnt.decon>0)S.cnt.decon--}
-  const M=genMap(i),ms=mapState(i);S.exp={i,sup,pos:M.entry,sea};matTrip(!own,sea);reveal(ms,M.entry,sightR(i));
+  const M=genMap(i),ms=mapState(i);S.exp={i,sup,pos:M.entry,sea};if(CWK)S.exp.col=CWK;matTrip(!own,sea);reveal(ms,M.entry,sightR(i));
   if(S.gear.scanner){const ti=M.pois.findIndex((p,ix)=>p.type==="threat"&&!ms.got.includes(ix)&&ms.rev[p.k]!=="1");if(ti>=0)reveal(ms,M.pois[ti].k,0)}
   PATH=[];CARD=null;sel=i;setView("map");save()}
 function endExp(msg){if(msg)say(msg);const e=S.exp;
-  if(e?.away)AWV=e.w||S.x?.w;
-  S.exp=null;PATH=[];CARD=null;setView(e?.away?"away":"surface");if(e)centerTile(e.i);save()}
+  if(e?.away)AWV=e.w||S.x?.w;if(e?.col)AWV=e.col;
+  S.exp=null;PATH=[];CARD=null;setView(e?.away||e?.col?"away":"surface");if(e)centerTile(e.i);save()}
 const poiAt=k=>xGen(S.exp.i).pois.findIndex(p=>p.k===k);
-function pathTo(target){const M=xGen(S.exp.i),ms=xMS(S.exp.i),start=S.exp.pos;if(target===start)return[];
+function pathTo(target){return inCtx(()=>pathTo0(target))}
+function pathTo0(target){const M=xGen(S.exp.i),ms=xMS(S.exp.i),start=S.exp.pos;if(target===start)return[];
   const PWm=mw(M),PHm=mh(M),prev=new Map([[start,-1]]),q=[start];
   while(q.length){const k=q.shift();if(k===target)break;const x=k%PWm,y=(k/PWm)|0;
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=PWm||ny>=PHm)continue;const n=ny*PWm+nx;if(prev.has(n))continue;
@@ -6085,7 +6135,8 @@ function pathTo(target){const M=xGen(S.exp.i),ms=xMS(S.exp.i),start=S.exp.pos;if
       prev.set(n,k);q.push(n)}}
   if(!prev.has(target))return null;const p=[];for(let k=target;k!==start;k=prev.get(k))p.unshift(k);return p}
 const pathCost=p=>{const M=xGen(S.exp.i);return p.reduce((a,k)=>a+stepCost(M,k),0)};
-function stepOnce(){const e=S.exp;if(!e||!PATH.length||CARD)return;const n=PATH[0],M=xGen(e.i),ms=xMS(e.i);
+function stepOnce(){return inCtx(stepOnce0)}
+function stepOnce0(){const e=S.exp;if(!e||!PATH.length||CARD)return;const n=PATH[0],M=xGen(e.i),ms=xMS(e.i);
   {const ci=crackAt(M,ms,n);if(ci>=0){PATH=[];CARD={kind:"crack",pi:ci};dirty=true;return}}
   if(blockedG(M.g[n])){reveal(ms,n,0);PATH=[];return}
   const pi=poiAt(n);
@@ -6133,7 +6184,7 @@ function afterClear(){const e=S.exp,i=e.i;
   if(e.cave)return;   // caves are side trips: clearing one claims nothing
   if(e.sea&&!e.away){if(!S.wet[i]&&threatsLeft(i)===0){S.wet[i]=1;e.sup=-1;say("Every threat in this water is gone. It's charted, so diving it costs nothing now.");CARD={kind:"cleared"}}return}
   if(e.away){const w=xw(e.w);if(!w.charted[i]&&aThreats(e.w,i)===0){w.charted[i]=1;e.sup=-1;say("Every threat on this "+aBio(e.w,awayTiles(e.w)[i].b).name.toLowerCase()+" is gone. It's charted.");CARD={kind:"cleared"}}return}
-  if(!S.owned.has(i)&&threatsLeft(i)===0){S.owned.add(i);e.sup=-1;refreshSeen();say("Every threat on this "+BIOME[T[i].b].name.toLowerCase()+" is gone. It's yours.");spireGift(i);CARD={kind:"cleared"}}}
+  if(!S.owned.has(i)&&threatsLeft(i)===0){S.owned.add(i);if(e.col)xw(e.col).charted[i]=1;e.sup=-1;refreshSeen();say("Every threat on this "+BIOME[T[i].b].name.toLowerCase()+" is gone. It's yours.");spireGift(i);CARD={kind:"cleared"}}}
 function evDo(code,e,ms,i){const steps=n=>{if(e.sup>=0){if(e.sup<n)return false;e.sup-=n}return true},one=(k,v)=>{S.res[k]+=v};
   switch(code){
     case"filter_fix":if(!afford({scrap:10}))return false;pay({scrap:10});one("water",18);say("Patched the filter: 18 clean water.");return true;
@@ -6159,7 +6210,8 @@ function evDo(code,e,ms,i){const steps=n=>{if(e.sup>=0){if(e.sup<n)return false;
     case"beacon_take":one("food",12);say("You take their spare tins. Nobody looks back.");return true;
     case"fungus_yes":if(h3(i,77,5)<.7){one("food",14);say("Fourteen meals of mushrooms.")}else say("The whole batch was the bad kind. Nothing to eat.");return true;
   }return false}
-function resolve(act){const e=S.exp;if(!e||!CARD)return;const M=xGen(e.i),ms=xMS(e.i),aw=!!e.away;if(CARD.kind==="tp"){if(act==="back"||act==="ok")tpAct("back");return}if(CARD.kind==="stairs"||CARD.kind==="crack"){if(act==="back"||act==="ok")CARD=null;return}
+function resolve(act){return inCtx(()=>resolve0(act))}
+function resolve0(act){const e=S.exp;if(!e||!CARD)return;const M=xGen(e.i),ms=xMS(e.i),aw=!!e.away;if(CARD.kind==="tp"){if(act==="back"||act==="ok")tpAct("back");return}if(CARD.kind==="stairs"||CARD.kind==="crack"){if(act==="back"||act==="ok")CARD=null;return}
   if(CARD.kind==="threat"){const p=M.pois[CARD.pi],th=thOf(p.t);
     if(act==="bomb"){matBomb(p,th,ms);return}
     if(act==="fight"&&th.lvl>0){threatFight("quick");return}   // a quick fight: Stick 'Em Up, played out by bots on both sides
@@ -6278,7 +6330,7 @@ function drawMap(now){
   // caves and seabeds have no day or night; their floor takes its own colour
   const dl=deep?0:smooth(-.12,.3,dot(sunAt(S.t),t.c)),lit=deep?.7:.5+.5*dl,base=e.cave?(e.cave.kind&&PLACES[e.cave.kind]?PLACES[e.cave.kind].floor:[78,70,62]):e.sea?(e.away?[34,70,80]:[44,84,74]):t.base;
   // the map: the land painted once per light; the fog drawn live on top (cheap, so revealing a cell costs nothing)
-  {const lq=Math.round(lit*12)/12,mk=(e.away&&S.x?"a"+S.x.w:"h")+":"+i+":"+b+":"+(e.cave?"c":"")+(e.sea?"s":"")+":"+cs;
+  {const lq=Math.round(lit*12)/12,mk=(e.away&&S.x?"a"+S.x.w:e.col?"c"+e.col:"h")+":"+i+":"+b+":"+(e.cave?"c":"")+(e.sea?"s":"")+":"+cs;
     stamp("land:"+mk+":"+lq,cs*MWd,cs*MHd+cs,ox,oy-cs,g=>{g.translate(0,cs);paintLand(g,i,M,b,base,lq,cs)},"land");   // a cell of margin on top, for the tops of trees
     if(M.secret)placeOverlay(ox,oy,M,cs);if(e.sea&&!e.cave)seaLive(ox,oy,M,ms,cs,now,i,dl);drawFog(ox,oy,i,ms,cs,e.sea&&!e.cave)}
   M.pois.forEach((p,ix)=>{const got=ms.got.includes(ix);if((got&&p.type!=="landmark")||ms.rev[p.k]!=="1")return;poiIcon(p,ox+(p.k%MWd+.5)*cs,oy+(((p.k/MWd)|0)+.5)*cs,cs,got,now,ix)});
@@ -6466,6 +6518,8 @@ function awayTiles(key){if(AWT[key])return AWT[key];const w=XWORLDS[key],s0=SEED
   A.forEach(t=>{if(t.b!=="msea")t.coast=t.n.some(j=>A[j].b==="msea")});return AWT[key]=A}
 function awayFace(){const k=awK();if(k&&!awCrew()){const B=colOf(k);return B?B.tile:START}const x=S.x;if(!x)return START;if(x.site>=0)return x.site;if(AFACE[x.w]!==undefined)return AFACE[x.w];const A=awayTiles(x.w);let best=0,bs=-1;
   A.forEach((t,i)=>{if(t.b==="msea"||t.pent||Math.abs(t.c[1])>.6)return;let s=0;for(const j of ring([i],2))if(A[j].b!=="msea")s++;if(s>bs){bs=s;best=i}});return AFACE[x.w]=best}
+// each world's own seed: the Ashen system's three have theirs; any other planet's comes from its key
+const wSeed=k=>XWORLDS[k]?XWORLDS[k].seed:[...String(k)].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,1999);
 function xw(key){if(!S.xw||typeof S.xw!=="object")S.xw={};let w=S.xw[key];if(!w||typeof w!=="object")w=S.xw[key]={};
   if(!w.charted||typeof w.charted!=="object")w.charted={};if(!w.maps||typeof w.maps!=="object")w.maps={};if(!w.caves||typeof w.caves!=="object")w.caves={};w.visits|=0;w.gifts|=0;return w}
 function awayMap(key,i){const id=key+":"+i;if(AMAPS.has(id))return AMAPS.get(id);if(awayTiles(key)[i].b!=="msea"&&!legacyAway(key,i)){const m=genAwayNew(key,i);AMAPS.set(id,m);return m}
@@ -6495,12 +6549,15 @@ const aSite=(key,i)=>{const M=awayMap(key,i),ix=M.pois.findIndex(p=>p.type==="la
 // routing for the tile-map code: the home world, or the world the crew is walking
 const XA=()=>!!(S.exp&&S.exp.away);
 const inCave=()=>!!(S.exp&&S.exp.cave);   // slice 2: a cave map under the tile the squad is on
-const xGen=i=>inCave()?(S.exp.cave.kind?placeMap(i,XA()?S.exp.w:null,S.exp.cave.kind,S.exp.cave.fl|0):caveMap(i,XA()?S.exp.w:null)):XA()?awayMap(S.exp.w,i):genMap(i);
-const xMS=i=>inCave()?(S.exp.cave.kind?placeState(i,XA()?S.exp.w:null):caveState(i,XA()?S.exp.w:null)):XA()?aMapState(S.exp.w,i):S.maps[i];
-const xTile=i=>XA()?awayTiles(S.exp.w)[i]:T[i];
-const xBio=i=>XA()?aBio(S.exp.w,xTile(i).b):BIOME[T[i].b];
+// the world being explored: a crew's planet, a colony's (its squad explores it with the home code: inCol), or home (null).
+// The Ashen system's three worlds have their own maps and creatures, shared by a crew and a colony's squad.
+const XK=()=>S.exp?(S.exp.away?S.exp.w:S.exp.col||null):null,XAW=()=>{const k=XK();return!!(k&&XWORLDS[k])};
+const xGen=i=>inCave()?(S.exp.cave.kind?placeMap(i,XK(),S.exp.cave.kind,S.exp.cave.fl|0):caveMap(i,XK())):XAW()?awayMap(XK(),i):XK()&&!CWK?inCol(XK(),()=>genMap(i)):genMap(i);
+const xMS=i=>inCave()?(S.exp.cave.kind?placeState(i,XK()):caveState(i,XK())):XAW()?aMapState(XK(),i):XK()?(xw(XK()).maps||(xw(XK()).maps={}))[i]:S.maps[i];
+const xTile=i=>XAW()?awayTiles(XK())[i]:XK()&&!CWK?colTiles(XK())[i]:T[i];
+const xBio=i=>XAW()?aBio(XK(),xTile(i).b):BIOME[xTile(i).b]||BIOME.ash;
 const xOwn=i=>XA()?!!xw(S.exp.w).charted[i]:land(i)?S.owned.has(i):!!S.wet[i];
-const thOf=t=>{const b=XA()?ATHREAT[t]:THREAT[t],d=diff().lvl;return!b||!d||!(b.lvl>0)?b:{...b,lvl:Math.max(1,b.lvl+d)}};   // (difficulty: creatures a level weaker or stronger)
+const thOf=t=>{const b=XAW()?ATHREAT[t]:THREAT[t],d=diff().lvl;return!b||!d||!(b.lvl>0)?b:{...b,lvl:Math.max(1,b.lvl+d)}};   // (difficulty: creatures a level weaker or stronger)
 const xThreatsLeft=i=>{const M=xGen(i),ms=xMS(i);return M.pois.filter((p,ix)=>p.type==="threat"&&!(ms&&ms.got.includes(ix))).length};
 const xExplored=i=>{const ms=xMS(i);if(!ms)return 0;let n=0;for(const c of ms.rev)if(c==="1")n++;return n/ms.rev.length};
 // the ship and the trip
@@ -6659,8 +6716,8 @@ function awayHTML(){if(!awCrew())return colonyHTML();const x=S.x,D=XWORLDS[x.w],
   if(x.phase!=="orbit"&&x.phase!=="landed")return h+"<p>The ship is "+xWhere()+".</p>";
   if(sel<0)return h+'<div class="tile-h">'+D.name+"</div><p>"+D.desc+"</p>";
   const t=A[sel],bi=aBio(x.w,t.b),chart=!!w.charted[sel];
-  if(sel!==x.site&&colOf(x.w)&&colLand(x.w).has(sel)){const blk=x.hurt>0||x.steps<=0;   // your colony's land: its panel, then the crew's buttons
-    return h+colTileHTML(x.w,sel)+'<div class="acts">'+(x.phase==="orbit"?btn("land","Land here","The crew starts from this tile"):chart?btn("xwalk","Walk this tile","Free on charted land",null,"",x.hurt>0):
+  if(sel!==x.site&&colOf(x.w)&&(colLand(x.w).has(sel)||colReach(x.w,sel))){const blk=x.hurt>0||x.steps<=0;   // your colony's land: its panel, then the crew's buttons
+    return h+colTileHTML(x.w,sel)+'<div class="acts">'+(x.phase==="orbit"?btn("land","Land here","The crew starts from this tile"):chart?btn("xwalk","Walk this tile","The crew walks it, free on charted land",null,"",x.hurt>0):
       reachAway(x.w,sel,x.veh)?btn("xexplore",w.maps[sel]?"Go back in":"Send the crew","Uses rations · "+x.steps+" steps left",null,"",blk):"")+"</div>"}
   h+='<div class="meta">Tile '+sel+" · "+(t.pent?"five sides":"six sides")+" · "+latlon(t.c)+(t.coast?" · shore":"")+"</div>";
   if(x.phase==="orbit"){h+=tideTileNote(sel);h+='<div class="tile-h">'+bi.name+"</div><p>"+bi.desc+"</p>";
@@ -6782,7 +6839,7 @@ function seaMap(i,key){const R=rng(i*15485863+(key?XWORLDS[key].seed:SEED)+31),m
   return{g:m.g,pois:m.pois,entry:m.entry}}
 const CMAPS=new Map();
 function caveMap(i,key){const id=(key||"home")+":"+i;if(CMAPS.has(id))return CMAPS.get(id);
-  const R=rng(i*104729+(key?XWORLDS[key].seed:SEED)+4049),m=mkMap(R,.36,.12),thr=["crawlers","hunter"];
+  const R=rng(i*104729+(key?wSeed(key):SEED)+4049),m=mkMap(R,.36,.12),thr=["crawlers","hunter"];
   const nT=1+(R()*2|0);for(let n=0;n<nT;n++)m.add("threat",{t:thr[R()*thr.length|0]});
   const nC=2+(R()*3|0);for(let n=0;n<nC;n++)m.add("cache",{amt:8+(R()*14|0),mul:3,label:"a crystal seam"});
   if(R()<.4)m.add("spring",{amt:8+(R()*10|0),label:"a cave pool"});
@@ -9596,7 +9653,7 @@ function mutant(i,pi){let a=(Math.imul(i+1,2654435761)^Math.imul(pi+7,40503))>>>
   return{key:"nest",look,wk,ab,does:"This one is shaped like "+shape+", gone wrong, and it "+kinds[wk]+"."}}
 // the creature at a threat on a tile map
 function foeOf(t,i,pi){if(t==="nest")return mutant(i,pi);const F=FOES[t];if(!F)return{key:t,look:{name:String(t).toUpperCase(),col:"#c3ccd8"},wk:"same",ab:[],does:""};
-  return{key:t,look:t==="eels"&&XA()?{...F.look,...LAMP_EELS}:F.look,wk:F.wk,ab:F.ab,does:F.does}}
+  return{key:t,look:t==="eels"&&XAW()?{...F.look,...LAMP_EELS}:F.look,wk:F.wk,ab:F.ab,does:F.does}}
 // How much sharper each side is in a quick fight, for each creature and each weapon you could bring, so a quick fight
 // comes out at the odds the card shows: your strength against its danger. Measured, not guessed: bots fight each
 // pairing out hundreds of times (tools/ashen-fight-calibrate.mjs). A mutant takes the average for its kind of attack.
@@ -9690,7 +9747,8 @@ function abPickHTML(){const k=abKnown(),act=k.filter(abActive),on=abLoadout(),pa
     (pas.length?"<p>Always on: "+abList(pas)+".</p>":"")+'<div class="acts">'+act.map(id=>btn("fab:"+id,(on.includes(id)?"✓ ":"")+abName(id),PUP.ABIL[id].say+" · from "+abSrc(id),null,on.includes(id)?"primary":"")).join("")+
     btn("fab","Done","",null)+"</div>"}
 let FIGHT=null;
-function threatFight(mode){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")return;const M=xGen(e.i),ms=xMS(e.i),p=M.pois[CARD.pi],th=thOf(p.t),aw=!!e.away;if(th.lvl<=0)return;
+function threatFight(mode){return inCtx(()=>threatFight0(mode))}
+function threatFight0(mode){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")return;const M=xGen(e.i),ms=xMS(e.i),p=M.pois[CARD.pi],th=thOf(p.t),aw=!!e.away;if(th.lvl<=0)return;
   const P=(aw?crewP():squadP()).P;ms.att=ms.att||{};const att=ms.att[CARD.pi]||0;ms.att[CARD.pi]=att+1;
   const F=foeOf(p.t,e.i,CARD.pi),wk=fightWeapon(),w1=foeWk(F,wk),lv=fightLevels(P,th.lvl,foeCal(F,wk)),
     seed=(Math.imul(e.i+1,7919)+Math.imul(CARD.pi+1,104729)+Math.imul(att+1,1299709)+(aw?15485863:0))>>>0,
@@ -9700,7 +9758,8 @@ function threatFight(mode){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")retu
     g:PUP.start({weapon0:wk,weapon1:w1,seed,look0:you,look1:foe,ctl0:"cab",ctl1:lv.foe,needs:[fightPops(th.lvl),fightLives(P)],ab0,ab1:F.ab}),done:false};
   fightIn()}
 // the fight is settled: the same results as before for winning and losing (and beating something teaches you)
-function threatOutcome(win,g){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")return;const M=xGen(e.i),ms=xMS(e.i),t=M.pois[CARD.pi].t,th=thOf(t),aw=!!e.away,
+function threatOutcome(win,g){return inCtx(()=>threatOutcome0(win,g))}
+function threatOutcome0(win,g){const e=S.exp;if(!e||!CARD||CARD.kind!=="threat")return;const M=xGen(e.i),ms=xMS(e.i),t=M.pois[CARD.pi].t,th=thOf(t),aw=!!e.away,
     score=g?" "+g.wins[0]+"–"+g.wins[1]+".":"",nm=th.name.toLowerCase();matAfterFight(win,aw);
   if(win){S.beat=S.beat||{};S.beat[t]=(S.beat[t]|0)+1;ms.got.push(CARD.pi);matDrop(t,th.name);if(aw)say(holdMsg("Popped "+nm+score.replace(/\.$/,"")+" and drove them off","scrap",6*th.lvl));else{S.res.scrap+=6*th.lvl;say("Popped "+nm+score+" "+6*th.lvl+" scrap in what they left.")}CARD=null;afterClear()}
   else if(aw){CARD=null;S.x.hurt=XP.hurtSecs*(S.x.crew.some(p=>p.tr==="cautious")?.5:1);endExp("The "+nm+" popped the crew"+score.replace(/\.$/,"")+". They limp back to the ship, hurt but alive."+matHeal("x"));return}
@@ -9794,7 +9853,7 @@ cv.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p||VIEW=
   else if(ptrs.size===2){moved=true;const d=pd();if(pinch)zoom=Math.max(.7,Math.min(ZMAX,zoom*d/pinch));pinch=d;vel=[0,0]}});
 const up=e=>{const had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;if(VIEW==="fight")return;if(cutCam()){if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0)cutTap(e);return}
   if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0&&VIEW==="map"){const b=cv.getBoundingClientRect(),sx=(e.clientX-b.left)*DPR,sy=(e.clientY-b.top)*DPR;
-    const x=Math.floor((sx-GM.ox)/GM.cs),y=Math.floor((sy-GM.oy)/GM.cs);if(!CARD&&x>=0&&y>=0&&x<GM.w&&y<GM.h){const p=pathTo(y*GM.w+x);if(p){PATH=p;CAMM.px=CAMM.py=0}}return}
+    const x=Math.floor((sx-GM.ox)/GM.cs),y=Math.floor((sy-GM.oy)/GM.cs);if(!CARD&&x>=0&&y>=0&&x<GM.w&&y<GM.h){const p=inCtx(()=>pathTo(y*GM.w+x));if(p){PATH=p;CAMM.px=CAMM.py=0}}return}
   if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0&&VIEW==="station"){const b=cv.getBoundingClientRect();orbTap((e.clientX-b.left)*DPR,(e.clientY-b.top)*DPR);return}
   if(had&&e.type==="pointerup"&&!moved&&ptrs.size===0&&VIEW==="below"){const b=cv.getBoundingClientRect(),sx=(e.clientX-b.left)*DPR,sy=(e.clientY-b.top)*DPR;
     const c=Math.floor(sx/GR.cw),r=Math.floor((sy-GR.gy)/GR.ch);if(c>=0&&c<COLS&&r>=0&&r<bkRows()){selU=r+","+c;dirty=true}return}
@@ -9810,7 +9869,7 @@ cv.addEventListener("wheel",e=>{e.preventDefault();if(cutCam()){cutWheel(e);retu
 cv.addEventListener("keydown",e=>{
   if(VIEW==="fight")return;if(cutCam()&&(e.key==="+"||e.key==="="||e.key==="-")){e.preventDefault();cutZoomAt(cutCam(),e.key==="-"?1/CUT.step:CUT.step,W/2,H/2,true);return}
   if(VIEW==="map"){const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-GM.w,ArrowDown:GM.w}[e.key];if(mv!==undefined&&S.exp&&!CARD){e.preventDefault();const p=S.exp.pos,n=p+mv;
-    if(n>=0&&n<GM.w*GM.h&&!((mv===1&&p%GM.w===GM.w-1)||(mv===-1&&p%GM.w===0))){const q=pathTo(n);if(q){CAMM.px=CAMM.py=0;PATH=q}}}return}
+    if(n>=0&&n<GM.w*GM.h&&!((mv===1&&p%GM.w===GM.w-1)||(mv===-1&&p%GM.w===0))){const q=inCtx(()=>pathTo(n));if(q){CAMM.px=CAMM.py=0;PATH=q}}}return}
   if(VIEW==="stars"&&ATL.open){const n=atlSys().worlds.length,mv={ArrowLeft:-1,ArrowRight:1}[e.key];if(mv){e.preventDefault();ATL.w=(ATL.w+mv+n)%n;dirty=true}
     else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();atlAct(e.key==="ArrowUp"?"b-":"b+")}return}
   if(VIEW==="stars"){const ks=BODIES.map(b=>b.key),mv={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(mv){e.preventDefault();sBody=ks[(ks.indexOf(sBody)+mv+ks.length)%ks.length];dirty=true}return}
@@ -9835,6 +9894,8 @@ const latlon=c=>{const la=Math.asin(c[1])*180/Math.PI,lo=Math.atan2(c[0],c[2])*1
 // and Esc close it.
 let WIN=null,winLast="",winBack=null;   // winBack: what had the focus before it opened, to give it back
 const WINS={
+  // every place with its own numbers and the running total: pick what the hud shows (or follow the screen)
+  hudplace:()=>({t:"Numbers by place",h:placesWinHTML()}),
   // a threat on a tile map: the odds in full, how it fights and what it has, what you bring, your weapon and abilities
   threat:()=>{if(VIEW!=="map"||!S.exp||!CARD||CARD.kind!=="threat")return null;const e=S.exp,i=e.i,M=xGen(i),aw=!!e.away,t=M.pois[CARD.pi].t,th=thOf(t);if(!(th.lvl>0))return null;
     if(CARD.abPick)return{t:"Abilities",h:abPickHTML()};
@@ -9878,19 +9939,23 @@ function panelHTML(){
   if(t.b==="sea"){h+=description;h+=t.n.some(j=>S.owned.has(j))?"<p>Your shore tiles next to this water make 60% more from a water still.</p>":"";   // slice 2: the diving bell
     return h+(S.veh.bell?seaHTML(sel):S.k.lantern?"<p>A diving bell from the garage could take a squad down there.</p>":"")}
   const lm=S.maps[sel]?landmarkOf(sel):null,walk=btn("walk","Walk this tile","Free on your land. Pick up what's left.",null);
-  if(!own){if(!reachHome(sel))return h+description+"<p>"+(S.veh.skimmer?"Too far from your land, even for the skimmer.":"Not touching your land yet. Clear the tiles between first.")+"</p>";
-    const tl=threatsLeft(sel),seenPct=Math.round(explored(sel)*100);
-    const intel="<p>"+(S.maps[sel]?seenPct+"% explored. "+tl+" threat"+(tl===1?"":"s")+" left. ":"Scouts think there "+(tl===1?"is 1 threat":"are "+tl+" threats")+" out there. ")+"Clear them all and the tile is yours.</p>";
-    const blk=sendBlock(),q=squadP(),steps=expeditionSteps(sel);
-    const brief="<p>Squad strength "+q.P+". The "+XC.squad+" people you send will stop working until they return.</p>";
-    const order=blk?"<p><b>"+blk+"</b></p>":'<div class="acts">'+btn("explore",S.maps[sel]?"Send the squad back":"Send a squad",XC.squad+" people · "+costText(xcost())+" · "+steps+" steps",xcost(),"primary")+"</div>";
-    return h+order+intel+description+brief}
+  if(!own)return frontierHTML(sel,h,description);
   h+=description;
   if(lm)h+="<p><b>Landmark: "+lm.name+".</b> "+lm.txt+"</p>";
   h+=spireNoteHTML(sel);h+=cbTileHTML(sel);h+=orbTileHTML(sel);h+=defTileHTML(sel);
   h+='<div class="acts">'+walk;
   for(const k of BUILD_LIST.concat(["wind","pad","tank","garage"]).filter(k=>canBuild(sel,k))){const c=costAt(sel,k),m=mult(sel,k);h+=btn("build:"+k,BLD[k].name,BLD[k].what+(m!==1&&BLD[k].staff?" ×"+m.toFixed(1):"")+" · "+costText(c),c)}
   return h+"</div>";
+}
+// ---- land next to yours, on any world (the home world, or a colony with inCol): a squad clears it and it's yours
+function frontierHTML(sel,h,description){
+  {if(!reachHome(sel))return h+description+"<p>"+(S.veh.skimmer?"Too far from your land, even for the skimmer.":"Not touching your land yet. Clear the tiles between first.")+"</p>";
+    const tl=threatsLeft(sel),seenPct=Math.round(explored(sel)*100);
+    const intel="<p>"+(S.maps[sel]?seenPct+"% explored. "+tl+" threat"+(tl===1?"":"s")+" left. ":"Scouts think there "+(tl===1?"is 1 threat":"are "+tl+" threats")+" out there. ")+"Clear them all and the tile is yours.</p>";
+    const blk=sendBlock(),q=squadP(),steps=expeditionSteps(sel);
+    const brief="<p>Squad strength "+q.P+". The "+XC.squad+" people you send will stop working until they return.</p>";
+    const order=blk?"<p><b>"+blk+"</b></p>":'<div class="acts">'+btn("explore",S.maps[sel]?"Send the squad back":"Send a squad",XC.squad+" people · "+costText(xcost())+" · "+steps+" steps",xcost(),"primary")+"</div>";
+    return h+order+intel+description+brief}
 }
 // what the temperature means for this room
 function tempNote(room){const t="It's "+deg(E.temp)+" in the bunker and "+deg(E.tOut)+" outside. ";
@@ -9936,7 +10001,8 @@ let panelLast=null;
 // the scroll of each list window in the panel: read them all (no second argument), or put them back
 function panelScrolls(p,keep){const L=p.querySelectorAll?p.querySelectorAll("[data-keep]"):[];if(!keep){const o={};for(const el of L)if(el.dataset&&el.scrollTop)o[el.dataset.keep]=el.scrollTop;return o}
   for(const el of L){const v=el.dataset&&keep[el.dataset.keep];if(v)el.scrollTop=v}}
-function renderPanel(){
+function renderPanel(){return inCtx(renderPanel0)}
+function renderPanel0(){
   fieldTools();
   const p=$("panel"),f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.act:null;
   // a new subject (view, tile, card, world) starts at the top of the drawer; the same subject keeps its scroll
@@ -9945,7 +10011,7 @@ function renderPanel(){
   if(core!==lastCore){if(lastCore!==null){U.tab="";if(VIEW==="map")showPeople=false}lastCore=core}
   const tab=VIEW==="fight"?"here":uiTab(),subj=core+"|"+tab;
   const same=subj===lastSubject;if(!same){if(lastSubject!==null)fieldTransition(p,"turn");lastSubject=subj;const d=$("drawer");if(d)d.scrollTop=0;uiSubject()}
-  const html=S.h.crack?'<div class="tile-h">'+(S.h.crack.w&&XWORLDS[S.h.crack.w]?XWORLDS[S.h.crack.w].name+" is breaking":"The world is breaking")+'</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.'+(S.h.crack.w&&XWORLDS[S.h.crack.w]?" Far behind, "+worldName()+" turns on, whole.":"")+"</p>":VIEW==="fight"&&FIGHT?fightHTML():tab==="fleet"?fleetHTML():tab==="places"?placesHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&awK()?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();
+  const html=S.h.crack?'<div class="tile-h">'+(S.h.crack.w?wName(S.h.crack.w)+" is breaking":"The world is breaking")+'</div><p>The Spire coupling tears the Builder engine open. The planet cracks along its seams and the blast throws the ark clear.'+(S.h.crack.w&&XWORLDS[S.h.crack.w]?" Far behind, "+worldName()+" turns on, whole.":"")+"</p>":VIEW==="fight"&&FIGHT?fightHTML():tab==="fleet"?fleetHTML():tab==="places"?placesHTML():tab==="stores"?storesHTML():tab==="guide"?guideHTML():tab==="menu"?menuHTML():tab==="research"?researchHTML():tab==="people"?peopleHTML():VIEW==="map"&&S.exp?mapHTML():VIEW==="stars"?(ATL.open?atlasHTML():starsHTML()):VIEW==="away"&&awK()?awayHTML():VIEW==="surface"&&selOrb>=0?orbitHTML():VIEW==="below"?belowHTML():VIEW==="station"?stationHTML():(VIEW==="surface"?tutHTML()+lessonHTML(true):"")+panelHTML();
   // nothing changed: leave the page alone (a list being scrolled keeps moving); otherwise rebuild it, and a list window
   // (data-keep) on the same subject keeps where it was scrolled to
   if(!same||html!==panelLast){const keep=same?panelScrolls(p):null;p.innerHTML=html;panelLast=html;if(keep)panelScrolls(p,keep);
@@ -9957,7 +10023,8 @@ function renderPanel(){
 }
 function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]"))b.disabled=!matAfford(JSON.parse(b.dataset.cost))}
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
-function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(VIEW==="away"&&colAct(a))return;if(a.startsWith("win:")){if(a==="win:close")winClose();else winOpen(a.slice(4));return}
+function doAct(a){return inCtx(()=>doAct0(a))}
+function doAct0(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(a.startsWith("hp:")){hpAct(a.slice(3));return}if(VIEW==="away"&&colAct(a))return;if(a.startsWith("win:")){if(a==="win:close")winClose();else winOpen(a.slice(4));return}
   if(/^(tab|opt|menu|help|tut):/.test(a)){menuAct(a);return}
   if(a.startsWith("atl:")){atlAct(a.slice(4));return}if(a.startsWith("tf:")){tideAct(a.slice(3));renderPanel();return}if(a.startsWith("mk:")){matCraft(a.slice(3));renderPanel();return}if(a.startsWith("pl:")){placeAct(a.slice(3));renderPanel();return}if(a.startsWith("wh:")){whereAct(a.slice(3));return}if(a.startsWith("mx:")){matAct(a.slice(3));renderPanel();return}if(a.startsWith("tp:")){tpAct(a.slice(3));renderPanel();return}if(a.startsWith("cb:")){cbAct(a.slice(3));renderPanel();return}if(a.startsWith("les:")||a.startsWith("pol:")){polAct(a);renderPanel();return}if(a.startsWith("ark:")){arkAct(a.slice(4));renderPanel();return}if(a.startsWith("side:")){sideAct(a.slice(5));renderPanel();return}if(a.startsWith("fx:")){fleetAct(a.slice(3));renderPanel();return}if(a.startsWith("orb:")){orbAct(a.slice(4));renderPanel();return}if(a.startsWith("df:")){defAct(a.slice(3));renderPanel();return}
   if(a==="play"){threatFight("play");return}if(a==="fauto"){if(FIGHT)PUP.hand(FIGHT.g,0,FIGHT.lvYou);dirty=true;return}if(a==="fquit"){fightGiveUp();return}
@@ -9976,7 +10043,7 @@ function doAct(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(VIEW==
   else if(a.startsWith("gear:"))craft(a.slice(5));else if(a.startsWith("wm:"))wmodMake(a.slice(3));else if(a.startsWith("silo:"))startSilo(a.slice(5));else if(a==="hide")hideAll();else if(a==="resume")resumeSilo();
   else if(a==="quota")payQuota();else if(a==="release")releaseDetained();else if(a.startsWith("hold:"))holdAct(a.slice(5));
   else if(a==="harvest-arm"){S.h.arming=1;dirty=true}else if(a==="harvest-cancel"){S.h.arming=0;dirty=true}else if(a==="harvest-go")harvestGo();
-  else if(a.startsWith("crk:")){const k=a.slice(4);if(k==="home"||(XWORLDS[k]&&S.world===0)){S.h.target=k;S.h.arming=0;dirty=true;save()}}else if(a.startsWith("rk:"))designAct(a.slice(3));else if(a==="launch")launch();else if(a==="survey")doSurvey();
+  else if(a.startsWith("crk:")){const k=a.slice(4);if(k==="home"||crackKeys().includes(k)){S.h.target=k;S.h.arming=0;dirty=true;save()}}else if(a.startsWith("rk:"))designAct(a.slice(3));else if(a==="launch")launch();else if(a==="survey")doSurvey();
   else if(a==="explore"||a==="walk")startExp(sel);else if(a==="leave")endExp(null);
   else if(["fight","pay","back","ok","out","bomb"].includes(a))resolve(a);else if(a.startsWith("ev:"))resolve(a.slice(3));
   else if(a==="hatch"){openHatch(false);bkGo("")}
@@ -9995,15 +10062,51 @@ let lastPop=-1,wasDigging=false,lastPadSig="",lastFSig="";
 document.getElementById("alert").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const a=b.dataset.act;
   if(a==="hide")hideAll();else if(a==="quota")payQuota();else if(a==="release")releaseDetained();else doAct(a);$("alert").dataset.sig="";dirty=true;hud()});
 document.getElementById("people-chip").onclick=()=>{uiTabSet(showPeople&&!showRs?"here":"people")};
-function hud(){
+document.getElementById("hud-place").onclick=()=>{winOpen("hudplace")};
+// ---- every place you have keeps its own numbers, with a running total (owner, 28 Dec 2026: "these should be seperate but
+// have a running total", "your hud is the total when your on a world/bunker screen it switches to that world/bunker or
+// better yet the Hud can switch between them like a button on the hud"). The stores stay shared: a place's numbers are
+// what it makes and what its people eat and drink. The bar over the hud says what it shows; tap it to pick.
+function placeRows(){const HE=(COLSWAP&&COLSWAP.E)||(BKSWAP&&BKSWAP.E)||E,pop=COLSWAP?COLSWAP.pop:S.pop,L=[];if(!HE||!HE.home)return L;
+  L.push({id:"home",name:S.world?worldName().replace(/^the /,"The "):"Home",what:"bunker and land",sc:HE.home.sc,wa:HE.home.wa,fo:HE.home.fo,n:pop,cap:HE.cap,idle:HE.idle,squad:S.exp&&!S.exp.away&&!S.exp.col?XC.squad:0});
+  for(const key of bkKeys()){const B=cbAt(key),I=HE.cbx&&HE.cbx[key];if(!B)continue;
+    L.push({id:"bk:"+key,name:B.kind==="cave"?"Tile "+key:bkPlanet(B).name,what:B.kind==="cave"?"cave bunker":colOf(B.w)?"colony":"bunker",sc:I?I.sc:0,wa:I?I.wa:0,fo:I?I.fo:0,n:B.people.length,cap:I?I.cap:2,idle:I?I.idle:0,squad:I&&I.squad?I.squad.length:0})}
+  if(orbOn()){const I=HE.obx;L.push({id:"orb",name:orbName(),what:"station",sc:0,wa:HE.orb.wa,fo:HE.orb.fo,n:orbCrew().length,cap:I?I.beds:0,idle:I?I.idle:0})}
+  for(const p of allPlanets()){const o=plAt(p.key);if(!o||!o.own)continue;const q=plRates(p,o);L.push({id:"pl:"+p.key,name:p.name,what:"settlement",sc:q.sc,wa:q.wa,fo:q.fo,n:o.people,cap:plCap(p,o)})}
+  for(const w of Array.isArray(S.emp)?S.emp:[])L.push({id:"emp:"+w.id,name:w.pname||w.name,what:"a world behind you",sc:w.rates.sc,wa:w.rates.wa,fo:w.rates.fo,n:w.people|0,far:true});
+  return L}
+// the running total: every place, less what your ships use and what spoils in the shared stores (it is the economy's own
+// total). People and beds count the places on this world and around it (a world behind you keeps its own); a ship's crew is
+// counted apart, as it has no beds here.
+function placeTotal(L){const HE=(COLSWAP&&COLSWAP.E)||(BKSWAP&&BKSWAP.E)||E;L=L||placeRows();const here=L.filter(r=>!r.far),add=f=>here.reduce((a,r)=>a+(+r[f]||0),0);
+  return{sc:HE.sc,wa:HE.wa,fo:HE.fo,n:add("n"),cap:add("cap"),idle:add("idle"),away:S.x?S.x.crew.length:0,ships:HE.fu,spoil:HE.spoil}}
+// which place the hud shows: one you picked, all of them, or the screen's (a bunker's below, a colony's land or its squad's map;
+// the total on the home world, the system map and the station). A pick that's gone (a bunker left, a planet lost) lets go.
+function hudAuto(){if(VIEW==="below")return BK?"bk:"+BK:"home";if(VIEW==="map"&&S.exp&&S.exp.col)return"bk:w:"+S.exp.col;
+  if(VIEW==="away"&&awK()&&colOf(awK()))return"bk:w:"+awK();return"all"}
+function hudShow(L){const U=ui_();L=L||placeRows();const pin=U.hp&&(U.hp==="all"||L.some(r=>r.id===U.hp))?U.hp:"",k=pin||hudAuto();
+  return{pin:!!pin,place:k==="all"?null:L.find(r=>r.id===k)||null}}
+function hudPlace(){return hudShow().place}
+function hpAct(k){const U=ui_();U.hp=k==="auto"?"":String(k).slice(0,60);uiSave();dirty=true;if(WIN&&WIN.k==="hudplace")winClose();try{hud()}catch(e){}}
+function placesWinHTML(){const U=ui_(),L=placeRows(),HS=hudShow(L),cur=HS.pin?U.hp:"auto",T0=placeTotal(L),r=v=>rate(v||0),ppl=o=>o.n+(o.cap?" of "+o.cap+" beds":o.n===1?" person":" people");
+  let h='<p>What the numbers at the top show. The stores are shared: each place\'s numbers are what it makes, less what its people eat and drink.</p><div class="acts">';
+  h+=btn("hp:auto","Follow the screen","The total on the planet; a bunker's own numbers below; a colony's on its land",null,cur==="auto"?"primary":"");
+  h+=btn("hp:all","All places: the running total","scrap "+r(T0.sc)+" · water "+r(T0.wa)+" · food "+r(T0.fo)+" · "+T0.n+" of "+T0.cap+" beds"+(T0.away?" · "+T0.away+" on the ship":""),null,cur==="all"?"primary":"")+"</div>";
+  h+='<div class="acts">'+L.map(o=>btn("hp:"+o.id,o.name+" · "+o.what,"scrap "+r(o.sc)+" · water "+r(o.wa)+" · food "+r(o.fo)+" · "+ppl(o),null,cur===o.id?"primary":"")).join("")+"</div>";
+  const ex=[];if(T0.ships&&(T0.ships.sc||T0.ships.wa||T0.ships.fo))ex.push("your ships use scrap "+r(-T0.ships.sc)+", water "+r(-T0.ships.wa)+", food "+r(-T0.ships.fo));if(T0.spoil>.0005)ex.push("food spoiling in the stores "+r(-T0.spoil));
+  if(ex.length)h+="<p>Also in the running total: "+ex.join("; ")+".</p>";return h+'<div class="acts">'+btn("win:close","Close","",null,"")+"</div>"}
+function hud(){return inCtx(hud0)}
+function hud0(){const L=placeRows(),HS=hudShow(L),PL=HS.place,pinned=HS.pin;
+  {const b=$("hud-place");if(b)b.innerHTML="<b>"+(PL?PL.name:"All places")+" ▾</b><small>"+(PL?PL.what:"running total")+(pinned?" · pinned":"")+"</small>"}
   $("r-scrap").textContent=fmt(S.res.scrap);$("r-water").textContent=fmt(S.res.water);$("r-food").textContent=fmt(S.res.food);
-  for(const[k,v]of[["scrap",E.sc],["water",E.wa],["food",E.fo]]){const el=$("d-"+k),have=S.res[k];
-    let txt=rate(v);if(v<0&&have>0){const s=have/-v;txt+=" · "+(s>=3600?Math.floor(s/3600)+"h":s>=60?Math.floor(s/60)+"m":Math.ceil(s)+"s")}else if(v<0)txt="empty";else if(have>=E.store-.5)txt="full · "+E.store;
+  for(const[k,v]of[["scrap",PL?PL.sc:E.sc],["water",PL?PL.wa:E.wa],["food",PL?PL.fo:E.fo]]){const el=$("d-"+k),have=S.res[k];
+    let txt=rate(v);if(PL){el.textContent=txt+(PL.far?" sent":" here");el.className=v<0?"neg":"";continue}if(v<0&&have>0){const s=have/-v;txt+=" · "+(s>=3600?Math.floor(s/3600)+"h":s>=60?Math.floor(s/60)+"m":Math.ceil(s)+"s")}else if(v<0)txt="empty";else if(have>=E.store-.5)txt="full · "+E.store;
     el.textContent=txt;el.className=v<0?"neg":""}
   fieldTools();
-  $("r-pop").textContent=S.pop+" / "+E.cap;matHud();
-  const unstaffed=E.needStaff-E.st.size,dp=$("d-pop");dp.textContent=S.exp&&!S.exp.away?XC.squad+" exploring":S.wounded>0?"squad resting":unstaffed>0?unstaffed+" job"+(unstaffed>1?"s":"")+" empty":
-    S.x?S.x.crew.length+" away":E.idle>0?E.idle+" idle":"all working";if(S.cbs&&cbPeople()&&dp.textContent==="all working")dp.textContent="+"+cbPeople()+" elsewhere";if(orbCrew().length&&dp.textContent==="all working")dp.textContent="+"+orbCrew().length+" in orbit";dp.className=unstaffed>0?"neg":"";
+  if(PL){$("r-pop").textContent=PL.n+(PL.cap?" / "+PL.cap:"");matHud();const dp=$("d-pop");dp.textContent=PL.squad?PL.squad+" out with the squad":PL.idle>0?PL.idle+" idle":PL.far?"a world behind you":PL.what==="settlement"?"a settlement":"all working";dp.className=""}
+  else{const T0=placeTotal(L),HE=(COLSWAP&&COLSWAP.E)||(BKSWAP&&BKSWAP.E)||E;$("r-pop").textContent=T0.n+" / "+T0.cap;matHud();
+  const unstaffed=HE.needStaff-HE.st.size,dp=$("d-pop");dp.textContent=S.exp&&!S.exp.away?XC.squad+" exploring":S.wounded>0?"squad resting":unstaffed>0?unstaffed+" job"+(unstaffed>1?"s":"")+" empty":
+    T0.away?T0.away+" away":T0.idle>0?T0.idle+" idle":"all working";dp.className=unstaffed>0?"neg":""}
   $("clock").innerHTML=(S.world?worldName()+" · ":"")+spdTag()+"Day <b>"+day()+"</b> · "+partOfDay()+(S.x?" · "+xShort():"")+(republicHere()&&S.h.secret?(S.h.side==="republic"?" · <b>"+rankName(S.h.rank)+"</b>":" · suspicion <b"+(S.h.susp>=50?' class="hot"':"")+">"+Math.round(S.h.susp)+"</b>"):"");
   const tl=VIEW==="map"&&S.exp?xThreatsLeft(S.exp.i):0;
   if(VIEW==="fight"&&FIGHT){const g=FIGHT.g,sig=g.wins.join()+g.f[0].ctl+g.f.map(f=>Object.keys(f.abU).join("")).join("|");if(sig!==lastFSig){lastFSig=sig;dirty=true}}
@@ -10039,7 +10142,7 @@ function frame(now){
   const gap=(now-last)/1000;last=now;
   guard("step",()=>{if(!SPD&&gap>1)return;if(gap>1)catchUp(gap);else{if(!S.h.crack&&SPD)step(gap*SPD);if(!document.hidden&&SPD)tickActive(gap*SPD);tickCrack(gap)}});
   guard("ach",()=>achFrame(now));
-  guard("view",()=>{
+  guard("view",()=>inCtx(()=>{
     if(VIEW==="map"){stepT+=Math.min(gap,.5);while(stepT>.13){stepT-=.13;stepOnce()}}
     else if(VIEW==="station"){}else if(VIEW==="below"||VIEW==="stars"||VIEW==="cave"){}
     else if(VIEW==="fight")fightTick(gap);
@@ -10048,8 +10151,8 @@ function frame(now){
     else if(ptrs.size===0&&!reduced){
       if(Math.abs(vel[0])+Math.abs(vel[1])>.05){spin(vel[0],vel[1]);vel[0]*=.92;vel[1]*=.92}
       // Keep the colony in sight while reading the panel.
-    }});
-  guard("draw",()=>{if(VIEW==="map"&&S.exp)drawMap(now);else if(VIEW==="below")drawBelow(now);else if(VIEW==="station")drawStation(now);else if(VIEW==="stars")drawStars(now);else if(VIEW==="fight")drawFight(gap);else draw(now)});
+    }}));
+  guard("draw",()=>inCtx(()=>{if(VIEW==="map"&&S.exp)drawMap(now);else if(VIEW==="below")drawBelow(now);else if(VIEW==="station")drawStation(now);else if(VIEW==="stars")drawStars(now);else if(VIEW==="fight")drawFight(gap);else draw(now)}));
   guard("panel",()=>{hudT+=gap;if(hudT>.25){hudT=0;hud()}if(dirty){dirty=false;renderPanel()}});
   saveT+=gap;if(saveT>5){saveT=0;save()}
   requestAnimationFrame(frame);
@@ -10071,7 +10174,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},win:{html:()=>WIN?$("winb").innerHTML:"",k:()=>WIN?WIN.k:"",title:()=>WIN?$("winh").textContent:"",shown:()=>!$("win").hidden,open:k=>{winOpen(k);renderPanel()},close:()=>{winClose();renderPanel()}},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),hudx:{show:()=>{hud();const pm=$("hud-place").innerHTML.match(/<b>(.*?) ▾<\/b><small>(.*?)<\/small>/);return{place:pm?pm[1]+" · "+pm[2]:"",scrap:$("d-scrap").textContent,water:$("d-water").textContent,food:$("d-food").textContent,pop:$("r-pop").textContent,popd:$("d-pop").textContent}},rows:()=>placeRows(),total:()=>placeTotal(),win:()=>{winOpen("hudplace");return $("winb").innerHTML}},side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},win:{html:()=>WIN?$("winb").innerHTML:"",k:()=>WIN?WIN.k:"",title:()=>WIN?$("winh").textContent:"",shown:()=>!$("win").hidden,open:k=>{winOpen(k);renderPanel()},close:()=>{winClose();renderPanel()}},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,
       col:{of:k=>colOf(k),land:k=>[...colLand(k)],tiles:k=>colTiles(k),go:k=>{colGo(k);renderPanel()},html:()=>colonyHTML(),tile:(k,i)=>colTileHTML(k,i),busy:(k,i)=>colBusy(k,i),legend:()=>colLegend(),awk:()=>awK(),home:k=>colHomeTile(k),
