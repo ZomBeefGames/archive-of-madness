@@ -38,7 +38,7 @@ test('a furnace tops the bunker up to 20°C and burns scrap only for the heat it
   const { lo } = dayAndNight(dev, S);
   const cold = at(dev, S, lo.t);
   assert.ok(cold.temp < 15 && cold.plant < 1, 'a cold night slows the plants: ' + cold.temp.toFixed(1) + '°C');
-  addRoom(S, '1,5', 'furnace');
+  addRoom(S, '1,7', 'furnace');   // away from the generator: one touching it runs on its heat (a Heat Exchanger) and burns nothing
   const warm = at(dev, S, lo.t);
   assert.ok(Math.abs(warm.temp - 20) < 0.01, 'the furnace brings it to 20°C');
   assert.ok(warm.heatUse > 0 && warm.heatUse <= 1);

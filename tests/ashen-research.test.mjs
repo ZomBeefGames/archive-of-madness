@@ -86,7 +86,7 @@ test('claiming a Spire gives a lesson, labs speed research, and research is save
 
 test('every blueprint changes what it says it does', () => {
   const { dev } = boot(); readyBase(dev); const S = dev.S();
-  addRoom(S, '1,3', 'hydro'); addRoom(S, '1,5', 'gen'); addRoom(S, '1,6', 'freezer'); addRoom(S, '1,2', 'shop'); addRoom(S, '1,7', 'pump'); addRoom(S, '2,3', 'algae'); addRoom(S, '2,5', 'furnace'); addRoom(S, '2,6', 'gen'); addRoom(S, '2,7', 'gen');
+  addRoom(S, '1,3', 'hydro'); addRoom(S, '1,5', 'gen'); addRoom(S, '1,6', 'freezer'); addRoom(S, '1,2', 'shop'); addRoom(S, '1,7', 'pump'); addRoom(S, '2,3', 'algae'); addRoom(S, '3,1', 'furnace'); addRoom(S, '2,6', 'gen'); addRoom(S, '2,7', 'gen');   // the furnace clear of the generators: one touching a generator burns nothing
   S.unl.algae = true; S.pop = 24; S.res.food = 900;
   dev.run(0.01);
   const night = (() => { let t0 = S.t, lo = null; for (let k = 0; k < 90; k += 3) { S.t = t0 + k; dev.run(0.001); if (!lo || dev.E().tOut < lo.v) lo = { v: dev.E().tOut, t: S.t }; } return lo.t; })();
