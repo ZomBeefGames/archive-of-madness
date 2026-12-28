@@ -37,6 +37,31 @@ h1{font-family:var(--display);font-weight:400;font-size:24px;margin:0;letter-spa
 .placebar{font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-dim);background:var(--soot-2);border:1px solid var(--line);padding:3px 8px;cursor:pointer;text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .placebar:hover{border-color:var(--lamp);color:var(--paper)}.placebar b{color:var(--lamp);font-weight:700}
 .placebar small{font-size:inherit;color:inherit}.placebar small::before{content:" · "}
+/* commands over the map, for what you picked (owner, 28 Dec 2026) */
+.cmdbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;max-width:calc(100% - 24px);overflow-x:auto;z-index:6;
+  background:rgba(12,10,8,.86);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.5);scrollbar-width:none}
+.cmdbar[hidden],.cmdpick[hidden],.tip[hidden]{display:none}
+.cmd{font:inherit;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;height:58px;padding:6px 8px 5px;
+  background:var(--soot-2,#1c1813);color:var(--paper);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.cmd .ico{width:21px;height:21px;stroke-width:1.9}
+.cmd span{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.cmd:hover:not(:disabled),.cmd[aria-expanded="true"]{border-color:var(--lamp);color:#fff}
+.cmd[aria-expanded="true"]{background:#2a2117}
+.cmd.primary{border-color:var(--lamp);color:var(--lamp)}.cmd.warn:hover:not(:disabled){border-color:var(--rust,#c0623a)}
+.cmd:disabled{opacity:.42;cursor:default}
+.cmdpick{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:7;width:min(600px,calc(100% - 24px));max-height:52%;overflow:auto;padding:8px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;background:rgba(12,10,8,.94);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.pickhead{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-dim);padding:2px 4px}
+.pick{font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 5px;background:var(--soot-2,#1c1813);color:var(--paper);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.pick:hover:not(:disabled){border-color:var(--lamp)}.pick:disabled{opacity:.42;cursor:default}
+.pick .site-sample,.pick .turbine{height:40px;max-width:100%}.pick .room-sample{width:100%;max-width:92px}.pick>.ico{width:28px;height:28px;margin:6px 0}
+.pick span{font-size:11px;font-weight:700;text-align:center;line-height:1.2}.pick em{font-style:normal;font-size:10px;color:var(--paper-dim);text-align:center}
+.tip{position:fixed;z-index:60;max-width:290px;padding:7px 10px;background:rgba(10,8,6,.96);color:var(--paper);border:1px solid rgba(240,164,58,.8);border-radius:8px;
+  font:12px/1.4 var(--body,system-ui);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.tip b{color:var(--lamp)}
+/* a cleaner panel where there's a mouse: buttons say what they are and what they cost; hover one for the rest */
+.act .cost{display:none;font-style:normal;font-size:11px;color:var(--paper-dim)}.act.primary .cost{color:#4a3213}
+@media (hover:hover) and (pointer:fine){#panel .acts .act small{display:none}#panel .acts .act .cost{display:block}}
 @media (min-width:860px),(orientation:landscape) and (max-height:540px){
   .placebar{flex:0 0 auto;width:auto;max-width:13em;padding:5px 9px;font-size:10px;letter-spacing:.06em;line-height:1.25;align-self:center}
   .placebar b,.placebar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.placebar small::before{content:none}
@@ -732,10 +757,10 @@ button.act:not(:disabled):hover{filter:brightness(1.12);border-color:var(--lamp)
   </header>
   <button type="button" class="placebar" id="hud-place" aria-haspopup="dialog" title="Choose which place the numbers show">All places ▾</button>
   <div class="res" aria-live="off">
-    <div class="chip"><span class="lbl" id="label-scrap">Scrap</span><b id="r-scrap">0</b><small id="d-scrap">+0/s</small></div>
-    <div class="chip"><span class="lbl" id="label-water">Water</span><b id="r-water">0</b><small id="d-water">+0/s</small></div>
-    <div class="chip"><span class="lbl" id="label-food">Food</span><b id="r-food">0</b><small id="d-food">+0/s</small></div>
-    <button class="chip chipbtn" id="people-chip" aria-label="Show your people"><span class="lbl" id="label-people">People ›</span><b id="r-pop">0</b><small id="d-pop">all working</small></button>
+    <div class="chip" data-tip="<b>Scrap</b><br>What you build and repair with. Under it: how fast it's changing, or that the stores are full."><span class="lbl" id="label-scrap">Scrap</span><b id="r-scrap">0</b><small id="d-scrap">+0/s</small></div>
+    <div class="chip" data-tip="<b>Water</b><br>Everyone drinks it, and some rooms use it. Under it: how fast it's changing."><span class="lbl" id="label-water">Water</span><b id="r-water">0</b><small id="d-water">+0/s</small></div>
+    <div class="chip" data-tip="<b>Food</b><br>Everyone eats it. Under it: how fast it's changing."><span class="lbl" id="label-food">Food</span><b id="r-food">0</b><small id="d-food">+0/s</small></div>
+    <button class="chip chipbtn" id="people-chip" aria-label="Show your people" data-tip="<b>People</b><br>How many, and the beds for them. Tap to see who they are."><span class="lbl" id="label-people">People ›</span><b id="r-pop">0</b><small id="d-pop">all working</small></button>
   </div>
   <div class="mats" id="mats" hidden></div>
   </div>
@@ -751,6 +776,8 @@ button.act:not(:disabled):hover{filter:brightness(1.12);border-color:var(--lamp)
         <button id="sys" aria-label="System map" hidden>✦</button>
       </div>
       <div class="legend" id="legend">642 tiles · 12 spires</div>
+      <div class="cmdpick" id="cmdpick" role="group" aria-label="Choose one" hidden></div>
+      <div class="cmdbar" id="cmdbar" role="toolbar" aria-label="Commands for what you picked" hidden></div>
       <div class="toast" id="toast" hidden></div>
     </div>
     <div class="feed" id="feed" data-ev="open">
@@ -776,6 +803,7 @@ button.act:not(:disabled):hover{filter:brightness(1.12);border-color:var(--lamp)
     </aside>
   </div>
 </div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="win" id="win" hidden><div class="winbox" role="dialog" aria-modal="true" aria-labelledby="winh"><div class="winhead"><b id="winh"></b><button class="winx" id="winx" type="button" data-act="win:close" aria-label="Close">✕</button></div><div class="winbody" id="winb"></div></div></div>
 
 <script>
@@ -1102,6 +1130,22 @@ function roomCombos(ug,on){const fx=new Map(),mate=new Map(),has=new Set(),t=k=>
 const lkB=(L,k)=>L&&L.blk&&L.blk.has(k)?BLOCK[L.blk.get(k)]:1;   // a room's block bonus
 const lkHas=(L,k,id)=>!!(L&&L.fx&&L.fx.get(k)&&L.fx.get(k).has(id));   // is this room in that combo
 const lkMul=(L,k,ug)=>Math.max(ugMult(k,ug),lkB(L,k));   // a producing room: the row bonus or its block's, whichever is bigger
+// ---- big rooms (owner, 28 Dec 2026: "the 2x2 and 4x4 rooms should turn into big rooms of their version"): a linked block is
+// one big room of its kind, with its own name, its workers on one floor and one frame. The biggest squares go first; a cell
+// in no big room (the third column of a 2x3, say) stays a room of its own, still linked.
+const BIG_NAME={pump:"Pumping Station",hydro:"Hydro Farm",algae:"Algae Works",shop:"Machine Shop",lab:"Research Wing",store:"Warehouse",freezer:"Deep Freeze",furnace:"Boiler Hall",
+  gen:"Power Plant",bunks:"Dormitory",med:"Hospital",radio:"Radio Array",nursery:"Children's Wing",fuel:"Fuel Works",mine:"Deep Mine"};
+const bigName=(room,n)=>(n===4?"Grand ":"")+(BIG_NAME[room]||"Great "+ROOM[room].name);
+const roomsOf=t=>({bunks:"Bunks",store:"Storage rooms",hydro:"Hydroponics rooms",nursery:"Nurseries"})[t]||ROOM[t].name+"s";   // "four Water Pumps"
+function bigRooms(L){const list=[],at=new Map(),used=new Set();if(!L||!L.sq)return{list,at};
+  for(const q of[...L.sq].sort((a,b)=>b.n-a.n||a.r-b.r||a.c-b.c)){const cells=[];for(let i=0;i<q.n;i++)for(let j=0;j<q.n;j++)cells.push((q.r+i)+","+(q.c+j));
+    if(cells.some(k=>used.has(k)))continue;cells.forEach(k=>used.add(k));list.push({r:q.r,c:q.c,n:q.n,room:q.room,cells})}
+  list.forEach((b,ix)=>b.cells.forEach(k=>at.set(k,ix)));return{list,at}}
+// a big room's picture: its own art when there is some (a "rooms-big" sheet laid out like the rooms sheet), else the room's
+// picture drawn across the whole block, furniture and all
+function paintBigRoom(g,type,w,h,lit,n){const big=sheets.roomsbig,bi=ROOM_INDEX[type];
+  if(big&&bi!=null){g.save();g.imageSmoothingQuality="high";artRegion(g,big,bi,0,0,w+.5,h,1);if(!lit)gR(g,"rgba(7,17,32,.61)",0,0,w,h);g.restore();return}
+  paintRoom(g,type,w,h,lit,1)}
 // the room panel: its block, its combos, and what else it could work with
 const BLK_WHAT={pump:"water",hydro:"food",algae:"food",shop:"scrap",lab:"research",fuel:"fuel",mine:"ore",gen:"power",bunks:"beds",store:"storage",freezer:"food kept fresh",nursery:"children raised"};
 function blkLine(t,n,R){if(t==="med")return"People hold on "+(n===4?"four":"three")+" times as long when supplies run out, instead of twice.";
@@ -1110,7 +1154,8 @@ function blkLine(t,n,R){if(t==="med")return"People hold on "+(n===4?"four":"thre
   return(n===4?"Double the ":"Half again as much ")+(BLK_WHAT[t]||"output")+" from each room in it."}
 const dirOf=(k,p)=>{const[r,c]=k.split(",").map(Number),[r2,c2]=p.split(",").map(Number);return r2<r?"above":r2>r?"below":c2<c?"to the left":"to the right"};
 function linkNote(k){const L=E&&E.links,cell=S.ug[k];if(!L||!cell||!cell.room||cell.wreck)return"";const t=cell.room;let h="";
-  const n=L.blk.get(k);if(n)h+="<p><b>Linked "+n+"x"+n+" block.</b> "+blkLine(t,n,(L.reg||[]).find(g=>g.cells.includes(k)))+"</p>";
+  const n=L.blk.get(k),BRm=bigRooms(L),bix=BRm.at.get(k),big=bix!==undefined?BRm.list[bix]:null;
+  if(n)h+="<p><b>"+(big?bigName(t,big.n)+":</b> "+(big.n===4?"sixteen ":"four ")+roomsOf(t)+" made one big room. ":"Linked "+n+"x"+n+" block.</b> ")+blkLine(t,n,(L.reg||[]).find(g=>g.cells.includes(k)))+"</p>";
   const fx=L.fx.get(k),m=L.mate.get(k)||{};
   if(fx)for(const id of fx){const C=COMBO[id],p=m[id],pc=p&&S.ug[p];h+="<p><b>"+C.name+"</b>"+(pc&&pc.room?" with the "+ROOM[pc.room].name+" "+dirOf(k,p):"")+": "+C.what+".</p>"}
   const could=COMBOS.filter(C=>!(fx&&fx.has(C.id))&&(C.a.includes(t)||C.b.includes(t)));
@@ -1128,7 +1173,7 @@ function drawLinks(cw,ch,gy){const L=E&&E.links;if(!L||!L.reg)return;const lw=Ma
       if(!inG.has((r-1)+","+c)){ctx.moveTo(x+o,y+o);ctx.lineTo(x+cw-o,y+o)}if(!inG.has((r+1)+","+c)){ctx.moveTo(x+o,y+ch-o);ctx.lineTo(x+cw-o,y+ch-o)}
       if(!inG.has(r+","+(c-1))){ctx.moveTo(x+o,y+o);ctx.lineTo(x+o,y+ch-o)}if(!inG.has(r+","+(c+1))){ctx.moveTo(x+cw-o,y+o);ctx.lineTo(x+cw-o,y+ch-o)}}
     ctx.lineWidth=lw+2*DPR;ctx.strokeStyle="rgba(14,11,8,.55)";ctx.stroke();ctx.lineWidth=lw;ctx.strokeStyle=g.n===4?"rgba(255,214,130,.98)":"rgba(255,200,136,.88)";ctx.stroke();
-    const[r0,c0]=g.top.split(",").map(Number),tag=g.n===4?"×2":"×1.5",th=Math.max(12*DPR,Math.min(ch*.26,16*DPR)),tw=ctx.measureText(tag).width+6*DPR,tx=c0*cw+2*o,ty=gy+r0*ch+ch-th-2*o;
+    const r0=Math.max(...g.cells.map(k=>+k.split(",")[0])),c0=Math.min(...g.cells.map(k=>+k.split(",")[1])),tag=g.n===4?"×2":"×1.5",th=Math.max(12*DPR,Math.min(ch*.26,16*DPR)),tw=ctx.measureText(tag).width+6*DPR,tx=c0*cw+2*o,ty=gy+r0*ch+ch-th-2*o;   // the tag in the bottom-left corner
     ctx.fillStyle="rgba(14,11,8,.85)";ctx.fillRect(tx,ty,tw,th);ctx.fillStyle=g.n===4?"#ffd27a":"#ffc888";ctx.fillText(tag,tx+3*DPR,ty+Math.max(0,(th-11*DPR)/2))}
   // a coupling across the shared wall, in the combo's colour (round dots are the radio's finds)
   const seen=new Set();for(const[k,m]of L.mate)for(const id in m){const p=m[id];if(!p)continue;const key=(k<p?k+"|"+p:p+"|"+k)+id;if(seen.has(key))continue;seen.add(key);
@@ -1959,7 +2004,7 @@ const BUILDING_ART={
   spire:[46,702,286,365,3.72],pad:[378,702,311,360,2.65],ship:[728,705,306,356,2.65],cave:[1052,726,396,321,1.6]
 };
 function initIllustrations(){
-  for(const key of ["sites","rooms","ground","horizons"]){
+  for(const key of ["sites","rooms","ground","horizons","roomsbig"]){
     const img=document.getElementById("art-"+key);
     if(!img?.src)continue;
     const ready=()=>{
@@ -2238,10 +2283,10 @@ function equipmentLights(type,x,y,w,h,n,now){
   ctx.restore();
 }
 const SHORT_ROOM={bunks:"Bunks",pump:"Pump",hydro:"Farm",gen:"Gen",furnace:"Heat",shop:"Shop",store:"Store",freezer:"Cold",med:"Med",radio:"Radio",lab:"Lab",fuel:"Fuel",algae:"Algae",mine:"Mine"};
-function roomSign(x,y,w,h,key,lit){
-  const font= Math.min(11*DPR,h*.17),d=Math.max(1.2*DPR,Math.min(2.5*DPR,h*.047));
+function roomSign(x,y,w,h,key,lit,big){
+  const font= Math.min((big?12.5:11)*DPR,h*.17),d=Math.max(1.2*DPR,Math.min(2.5*DPR,h*.047));
   ctx.save();ctx.font="bold "+font+"px system-ui,sans-serif";ctx.textBaseline="middle";
-  const name=ROOM[key].name,label=ctx.measureText(name).width<w-16*DPR?name:SHORT_ROOM[key],tw=ctx.measureText(label).width;
+  const name=big||ROOM[key].name,label=ctx.measureText(name).width<w-16*DPR?name:SHORT_ROOM[key],tw=ctx.measureText(label).width;
   const visible=font>=8.2*DPR&&tw+17*DPR<w;
   if(visible){
     gR(ctx,"#08121cef",x+DPR,y+DPR,tw+14*DPR,font+5*DPR);
@@ -5049,6 +5094,19 @@ const CONSOLE_PATH={
   next:"M4 12h16m-7-7 7 7-7 7",
   pause:"M8 5v14m8-14v14",play:"M7 5v14l11-7z"
 };
+// command icons (24 x 24, drawn as lines like the others)
+Object.assign(CONSOLE_PATH,{
+  walk:"M8.5 3.5c1.6 0 2.5 1.7 2.5 3.8S10 11 8.6 11 6 9.5 6 7.4s.9-3.9 2.5-3.9zM6.6 13.5h3.6l-.4 3c-.2 1.5-1.2 2.6-2.4 2.6s-1.8-1.1-1.6-2.5zM15.5 7.5c1.6 0 2.5 1.7 2.5 3.8s-1 3.7-2.4 3.7-2.6-1.5-2.6-3.6.9-3.9 2.5-3.9zM13.6 17.5h3.6l-.3 1.6c-.2 1.1-1.1 1.9-2.1 1.9s-1.6-.8-1.4-1.9z",
+  squad:"M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.5 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2.5 20c.3-3.3 2.6-5.5 5.5-5.5s5.2 2.2 5.5 5.5M13.6 14.7c.9-.5 1.9-.7 2.9-.7 2.6 0 4.6 1.9 5 5",
+  build:"M14.5 3.5l6 6-2.5 2.5-6-6zM12.3 8.2L3.5 17l3.5 3.5 8.8-8.8M10 3.5l4.5 4.5",
+  shield:"M12 3l8 3v5.5c0 4.9-3.4 8.3-8 9.5-4.6-1.2-8-4.6-8-9.5V6zM12 7v10M8 11h8",
+  salvage:"M4 10h16v10H4zM2.5 10l2-4.5h15l2 4.5M12 18v-5.5M9.2 15.2L12 12.4l2.8 2.8",
+  fix:"M14.8 6.2a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 6-6a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.6-.6-.6-2.6z",
+  dig:"M5 20.5L13.5 12M10 6.5c3-2.6 7.6-2.4 10.2.2-2.6-1-6-.3-8.4 2.1L10 6.5zM13.4 9.9l1.4 1.4",
+  hatch:"M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.8-1.2M12 15v2.5",
+  land:"M12 3v11M7.5 9.5L12 14l4.5-4.5M4 20h16",
+  orbit:"M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z",
+  spire:"M12 2.5l4.5 9.5L12 21.5 7.5 12zM7.5 12h9"});
 function consoleIcon(key){
   return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+CONSOLE_PATH[key]+'"/></svg>';
 }
@@ -5987,14 +6045,19 @@ function drawBelow(now){if(BK&&!BKSWAP){if(cbAt(BK))return inBk(BK,()=>drawBelow
     ctx.strokeStyle="rgba(232,220,194,.18)";ctx.lineWidth=DPR;ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(W,y0);ctx.stroke()}
   // rooms, furnished, one picture per run of cells, with their moving parts live on top and a name tag
   ctx.font=Math.round(Math.max(9*DPR,Math.min(ch*.23,12*DPR)))+'px "Courier Prime",monospace';ctx.textBaseline="top";
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=r+","+c,cell=S.ug[k];if(!cell||!cell.room)continue;
-    const left=c>0&&S.ug[r+","+(c-1)]&&S.ug[r+","+(c-1)].room===cell.room&&E.on.has("u:"+r+","+(c-1))===E.on.has("u:"+k);if(left)continue;
-    let n=1;while(c+n<COLS&&S.ug[r+","+(c+n)]&&S.ug[r+","+(c+n)].room===cell.room&&E.on.has("u:"+r+","+(c+n))===E.on.has("u:"+k))n++;
+  const BR=bigRooms(E.links);   // linked blocks, drawn as big rooms below
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=r+","+c,cell=S.ug[k];if(!cell||!cell.room||BR.at.has(k))continue;
+    const left=c>0&&!BR.at.has(r+","+(c-1))&&S.ug[r+","+(c-1)]&&S.ug[r+","+(c-1)].room===cell.room&&E.on.has("u:"+r+","+(c-1))===E.on.has("u:"+k);if(left)continue;
+    let n=1;while(c+n<COLS&&!BR.at.has(r+","+(c+n))&&S.ug[r+","+(c+n)]&&S.ug[r+","+(c+n)].room===cell.room&&E.on.has("u:"+r+","+(c+n))===E.on.has("u:"+k))n++;
     const x=c*cw,y=gy+r*ch,def=ROOM[cell.room],lit=E.on.has("u:"+k),room=cell.room;
     stamp("room:"+room+":"+n+":"+Math.round(cw*100)+":"+Math.round(ch*100)+":"+(lit?1:0),n*cw,ch,x,y,g=>paintRoom(g,room,n*cw,ch,lit,n));
     if(lit&&!sheets.rooms)litRoom(x,y,n*cw,ch);
     if(lit)roomFx(room,x,y,n*cw,ch,n,now);if(room==="mine")mineFx(r,c,n,x,y,cw,ch,lit,now);
     roomSign(x,y,n*cw,ch,room,lit)}
+  for(const b of BR.list){const x=b.c*cw,y=gy+b.r*ch,w=b.n*cw,h=b.n*ch,room=b.room,lit=b.cells.filter(k=>E.on.has("u:"+k)).length*2>=b.cells.length;   // a big room: one picture over the block
+    stamp("big:"+room+":"+b.n+":"+Math.round(cw*100)+":"+Math.round(ch*100)+":"+(lit?1:0)+(sheets.roomsbig?"b":""),w,h,x,y,g=>paintBigRoom(g,room,w,h,lit,b.n));
+    if(lit&&!sheets.rooms)litRoom(x,y,w,h);if(lit)roomFx(room,x,y,w,h,1,now);if(room==="mine")for(let i=0;i<b.n;i++)mineFx(b.r+i,b.c,b.n,x,y+i*ch,cw,ch,lit,now);
+    roomSign(x,y,w,h,room,lit,bigName(room,b.n))}
   drawLinks(cw,ch,gy);   // linked blocks framed, combo rooms studded where they touch
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const cell=S.ug[r+","+c];if(!cell||!cell.room||!cell.wreck)continue;const x=c*cw,y=gy+r*ch;   // wrecked in a raid
     ctx.fillStyle="rgba(16,10,6,.62)";ctx.fillRect(x,y,cw,ch);ctx.strokeStyle="#c0503a";ctx.lineWidth=Math.max(1.5,2*DPR);ctx.beginPath();ctx.moveTo(x+cw*.3,y+ch*.25);ctx.lineTo(x+cw*.48,y+ch*.5);ctx.lineTo(x+cw*.4,y+ch*.62);ctx.lineTo(x+cw*.62,y+ch*.85);ctx.stroke()}
@@ -6026,21 +6089,26 @@ function drawBelow(now){if(BK&&!BKSWAP){if(cbAt(BK))return inBk(BK,()=>drawBelow
     const txt="Rows below need "+rowNeed(firstLocked)+" people",tw=ctx.measureText(txt).width;ctx.fillStyle="#15120e";ctx.fillRect(GR.vr-tw-10*DPR,y+2*DPR,tw+8*DPR,ch*.3+8*DPR);ctx.fillStyle="#e07a4f";ctx.fillText(txt,GR.vr-tw-6*DPR,y+5*DPR)}
   // people, over the room scenery and under the frames: each one clipped to its own cell, sized to stand inside it
   const inCell=(r,c,top,fn)=>{ctx.save();ctx.beginPath();ctx.rect(c*cw+DPR,gy+r*ch+top,cw-2*DPR,ch-top);ctx.clip();fn();ctx.restore()};
+  const inBig=(b,top,fn)=>{ctx.save();ctx.beginPath();ctx.rect(b.c*cw+DPR,gy+b.r*ch+top,b.n*cw-2*DPR,b.n*ch-top);ctx.clip();fn();ctx.restore()};
   let seed=0;for(const id of E.st){if(typeof id!=="string"||!id.startsWith("u:"))continue;const[r,c]=id.slice(2).split(",").map(Number),sd=seed++,x=c*cw+cw*(.25+.5*(.5+.5*Math.sin(now/1900+sd*2.1)*(reduced?0:1)));
+    const bix=BR.at.get(id.slice(2));if(bix!==undefined){const b=BR.list[bix],ph=now/2300+sd*1.7,bx=b.c*cw+b.n*cw*(.1+.8*(.5+.5*Math.sin(ph)*(reduced?0:1))),mo=mineMan(id,c,cw);   // a big room: its whole floor
+      inBig(b,ch*.09,()=>person(mo?mo.x:bx,gy+(b.r+b.n)*ch-3*DPR,ch*(ch>=48*DPR?.42:.5),sd,now,E.who.get(id)?lookOf(E.who.get(id)):null,mo?mo.o:{walk:Math.abs(Math.cos(ph))>.42,f:reduced||Math.cos(ph)>0?1:-1,rate:.57}));continue}
     inCell(r,c,ch*.09,()=>{const mo=mineMan(id,c,cw);person(mo?mo.x:x,gy+r*ch+ch-3*DPR,ch*(ch>=48*DPR?.42:.5),sd,now,E.who.get(id)?lookOf(E.who.get(id)):null,mo?mo.o:{walk:Math.abs(Math.cos(now/1900+sd*2.1))>.42,f:reduced||Math.cos(now/1900+sd*2.1)>0?1:-1,rate:.57})})}
-  const spots=Object.keys(S.ug).filter(k=>{const c=S.ug[k];return c.d&&!k.endsWith(","+SHAFT)&&(!c.room||c.room==="bunks")});
+  const spots=Object.keys(S.ug).filter(k=>{const c=S.ug[k];if(!(c.d&&!k.endsWith(","+SHAFT)&&(!c.room||c.room==="bunks")))return false;const bix=BR.at.get(k);return bix===undefined||+k.split(",")[0]===BR.list[bix].r+BR.list[bix].n-1});   // in a big dormitory, its floor
   const idleP=S.people.filter(p=>!E.jobOf.has(p.id)&&!E.squad.includes(p));
   for(let i=0;i<Math.min(E.idle,8)&&spots.length;i++){const[r,c]=spots[i%spots.length].split(",").map(Number),x=c*cw+cw*(.2+.6*(.5+.5*Math.sin(now/2600+i*1.7)*(reduced?0:1)));
     inCell(r,c,ch*.08,()=>person(x,gy+r*ch+ch-3*DPR,ch*(ch>=48*DPR?.40:.46),i+20,now,idleP[i]?lookOf(idleP[i]):null,{walk:Math.abs(Math.cos(now/2600+i*1.7))>.5,f:reduced||Math.cos(now/2600+i*1.7)>0?1:-1,rate:.47}))}
   if(S.dig){const[r,c]=S.dig.k.split(",").map(Number),p=1-S.dig.left/S.dig.total;inCell(r,c,0,()=>person(c*cw+cw*(.2+.6*p),gy+r*ch+ch-2*DPR,ch*.5,9,now))}
   // room frames, over the people (the name tags are signs on the wall, behind them)
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=r+","+c,cell=S.ug[k];if(!cell||!cell.room)continue;
-    if(c>0&&S.ug[r+","+(c-1)]&&S.ug[r+","+(c-1)].room===cell.room)continue;
-    let n=1;while(c+n<COLS&&S.ug[r+","+(c+n)]&&S.ug[r+","+(c+n)].room===cell.room)n++;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=r+","+c,cell=S.ug[k];if(!cell||!cell.room||BR.at.has(k))continue;
+    if(c>0&&!BR.at.has(r+","+(c-1))&&S.ug[r+","+(c-1)]&&S.ug[r+","+(c-1)].room===cell.room)continue;
+    let n=1;while(c+n<COLS&&!BR.at.has(r+","+(c+n))&&S.ug[r+","+(c+n)]&&S.ug[r+","+(c+n)].room===cell.room)n++;
     const x=c*cw,y=gy+r*ch,def=ROOM[cell.room],lit=E.on.has("u:"+k);
     ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,1.2*DPR);ctx.strokeRect(x+DPR,y+DPR,n*cw-2*DPR,ch-2*DPR)}
-  // selection
-  if(selU){const[r,c]=selU.split(",").map(Number);roomMarker(c*cw+2*DPR,gy+r*ch+2*DPR,cw-4*DPR,ch-4*DPR)}
+  for(const b of BR.list){ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,1.8*DPR);ctx.strokeRect(b.c*cw+DPR,gy+b.r*ch+DPR,b.n*cw-2*DPR,b.n*ch-2*DPR)}
+  // selection: a cell, or the whole big room it is part of
+  if(selU){const bix=BR.at.get(selU);if(bix!==undefined){const b=BR.list[bix];roomMarker(b.c*cw+2*DPR,gy+b.r*ch+2*DPR,b.n*cw-4*DPR,b.n*ch-4*DPR)}
+    else{const[r,c]=selU.split(",").map(Number);roomMarker(c*cw+2*DPR,gy+r*ch+2*DPR,cw-4*DPR,ch-4*DPR)}}
   }finally{W=W0}   // the screen's width again, after the bunker
 }
 // Each globe keeps its own camera (turn, zoom, chosen tile): the home world, and the world the expedition is on.
@@ -10028,7 +10096,7 @@ window.addEventListener("keydown",e=>{if(e.key==="Escape"&&WIN){e.preventDefault
 function fold(key,title,sum,body,def){const U=ui_();if(!U.fold||typeof U.fold!=="object")U.fold={};const open=key in U.fold?!!U.fold[key]:!!def;
   return'<div class="fold'+(open?" open":"")+'"><button class="foldh" type="button" data-act="fold:'+key+":"+(open?1:0)+'" aria-expanded="'+open+'"><span><b>'+title+"</b>"+(sum?"<small>"+sum+"</small>":"")+"</span><i>"+(open?"−":"+")+"</i></button>"+(open?'<div class="foldb">'+body+"</div>":"")+"</div>"}
 function foldAct(a){const i=a.lastIndexOf(":"),k=a.slice(0,i),U=ui_();if(!U.fold||typeof U.fold!=="object")U.fold={};U.fold[k]=a.slice(i+1)!=="1";uiSave();dirty=true}
-function btn(act,label,sub,c,cls,dis){return'<button class="act '+(cls||"")+'" data-act="'+act+'"'+(c?" data-cost='"+JSON.stringify(c)+"'":"")+(dis?" disabled":"")+">"+planPicture(act)+"<span>"+label+"</span><small>"+sub+"</small></button>"}
+function btn(act,label,sub,c,cls,dis){return'<button class="act '+(cls||"")+'" data-act="'+act+'"'+(c?" data-cost='"+JSON.stringify(c)+"'":"")+(dis?" disabled":"")+">"+planPicture(act)+"<span>"+label+"</span><small>"+sub+"</small>"+(c&&Object.keys(c).length?'<em class="cost">'+costText(c)+"</em>":"")+"</button>"}
 function panelHTML(){
   if(DEFP>=0&&DEFP===sel&&S.owned.has(sel)&&VIEW==="surface")return defPanelHTML(sel);if(DEFP!==sel)DEFP=-1;
   if(sel<0)return'<div class="tile-h">Nothing chosen</div><p>Drag to turn the world. Tap a tile next to your amber border to claim it.</p>';
@@ -10094,7 +10162,7 @@ function belowHTML(){if(BK&&!BKSWAP){if(cbAt(BK)){const k=BK;return inBk(k,()=>b
     return h+'<div class="acts">'+btn("uraze","Strip it","Get some parts back",null,"warn")+"</div>"}
   if(cell&&cell.d){
     if(shaft)return h+(S.h.secret&&!BKSWAP?siloHTML():BKSWAP&&r===0?bkMouthHTML(BKSWAP.key):'<div class="tile-h">Elevator shaft</div><p>Connects every row. Dig the cell below it to open the next row down.</p>');
-    h+='<div class="tile-h">Open space</div><p>'+(cell.f==="aquifer"?"Water runs through this wall: a pump here makes about twice as much. ":"")+mineOpen(selU)+"Fit it out. Rooms of the same kind side by side in a row work better together (up to 3); four in a 2x2 square link up for half again as much, sixteen in a 4x4 for double. Different rooms that touch can work together too: a button says what it would link up with here. Power left: "+(E.power.supply-E.power.demand)+".</p><div class=\"acts\">"+mineBtn(selU);
+    h+='<div class="tile-h">Open space</div><p>'+(cell.f==="aquifer"?"Water runs through this wall: a pump here makes about twice as much. ":"")+mineOpen(selU)+"Fit it out. Like rooms side by side work better, and four in a square make one big room; a button says what it would link up with here. Power left: "+(E.power.supply-E.power.demand)+".</p><div class=\"acts\">"+mineBtn(selU);
     for(const k of ROOM_LIST.filter(k=>(k!=="fuel"||(padTile()>=0&&!BKSWAP))&&(k!=="algae"||S.unl.algae))){const co=ugCost(k,selU),d=ROOM[k];h+=btn("room:"+k,d.name,d.what+(d.power?" · "+d.power+" power":"")+(d.staff?" · 1 worker":"")+" · "+costText(co)+linkPreview(selU,k),co)}
     return h+"</div>"}
   h+='<div class="tile-h">'+(shaft?"Shaft rock":st.name)+"</div>";
@@ -10126,12 +10194,110 @@ function renderPanel0(){
   // (data-keep) on the same subject keeps where it was scrolled to
   if(!same||html!==panelLast){const keep=same?panelScrolls(p):null;p.innerHTML=html;panelLast=html;if(keep)panelScrolls(p,keep);
     if(f){const again=p.querySelector('[data-act="'+f+'"]');if(again)try{again.focus({preventScroll:true})}catch(e){again.focus()}}}
-  updateButtons();uiTabsDraw();renderWin();
+  updateButtons();uiTabsDraw();renderWin();cmdBar(tab==="here"&&VIEW!=="fight"?html:null);
   const g=GOALS[S.goal];
   $("goal").innerHTML=g?"<span>Goal: "+g.text+"</span><b>"+Math.min(g.p()[0],g.p()[1])+" / "+g.p()[1]+"</b>":"<span>"+arkGoalDone()+"</span><b>✓</b>";
   $("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("");
 }
 function updateButtons(){for(const b of $("panel").querySelectorAll("[data-cost]"))b.disabled=!matAfford(JSON.parse(b.dataset.cost))}
+// ---- commands (owner, 28 Dec 2026: "more buttons for control build send squad walk tile ect.", "if you click a tile you get
+// buttons for control defenses walk tile salvage ect if you hover over a button you get a small pop-up description"). What
+// you picked (a tile, a colony's tile, a cell below) gets a row of buttons over the map. They are made from the panel's own
+// buttons, so they always agree with it: the same actions, costs and reasons. Many of one kind (what to build) open a picker.
+const CMDS=[
+  {re:/^(walk|xwalk)$/,ico:"walk",lab:"Walk tile"},
+  {re:/^(explore|xexplore)$/,ico:"squad",lab:"Send squad"},
+  {re:/^build:/,ico:"build",lab:"Build",group:"Build on this tile"},
+  {re:/^room:/,ico:"build",lab:"Build room",group:"Fit out this space"},
+  {re:/^df:open$/,ico:"shield",lab:"Defenses"},
+  {re:/^df:b:/,ico:"shield",lab:"Defend",group:"Defenses for this tile"},
+  {re:/^(df:rep|df:fix|ufix)$/,ico:"fix",lab:"Repair"},
+  {re:/^(raze|uraze)$/,ico:"salvage",lab:"Salvage"},
+  {re:/^(below|cb:open|cb:go:)/,ico:"dive",lab:"Go below"},
+  {re:/^cb:found/,ico:"dive",lab:"New bunker"},
+  {re:/^dig$/,ico:"dig",lab:"Dig"},
+  {re:/^hatch$/,ico:"hatch",lab:"Open hatch"},
+  {re:/^land$/,ico:"land",lab:"Land"},
+  {re:/^(orb:anchor|orb:open)$/,ico:"orbit",lab:"Station"},
+  {re:/^harvest$/,ico:"spire",lab:"Harvest"}];
+const cmdEsc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const cmdTxt=h=>String(h).replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+const tipOfA=a=>"<b>"+cmdEsc(a.label)+"</b>"+(a.sub?"<br>"+cmdEsc(a.sub):"");
+// the panel's buttons, read back: action, words, cost, whether it can be pressed, and its picture
+function actsIn(html){const out=[],re=/<button class="act([^"]*)" data-act="([^"]+)"(?: data-cost='([^']*)')?( disabled)?>([\s\S]*?)<\/button>/g;let m;
+  while((m=re.exec(html))){const inner=m[5],lab=(inner.match(/<span>([\s\S]*?)<\/span>/)||[])[1]||"",sub=(inner.match(/<small>([\s\S]*?)<\/small>/)||[])[1]||"";let cost=null;try{cost=m[3]?JSON.parse(m[3]):null}catch(e){cost=null}
+    out.push({cls:m[1].trim(),act:m[2],cost,dis:!!m[4],label:cmdTxt(lab),sub:cmdTxt(sub),pic:(inner.match(/<i aria-hidden="true" class="(?:site|room)-sample"[^>]*><\/i>|<svg class="turbine"[\s\S]*?<\/svg>/)||[""])[0]})}
+  return out}
+function hereActsHTML(){if(FIGHT||CARD||(S&&S.h&&S.h.crack))return"";if(VIEW==="surface"&&selOrb<0&&sel>=0)return panelHTML();if(VIEW==="away"&&awK()&&sel>=0)return awayHTML();if(VIEW==="below")return belowHTML();return""}
+function cmdList(html){const out=[],groups={};
+  for(const a of actsIn(html==null?hereActsHTML():html)){const C=CMDS.find(C=>C.re.test(a.act));if(!C)continue;
+    if(C.group){let g=groups[C.group];if(!g){g=groups[C.group]={group:C.group,ico:C.ico,lab:C.lab,items:[]};out.push(g)}if(!g.items.some(x=>x.act===a.act))g.items.push(a);continue}
+    if(!out.some(o=>o.act===a.act))out.push({...a,ico:C.ico,lab:C.lab})}
+  const ORD=["Build","Build room","Send squad","Land","Walk tile","Go below","New bunker","Dig","Open hatch","Station","Harvest","Defenses","Defend","Repair","Salvage"],o=c=>{const i=ORD.indexOf(c.lab);return i<0?99:i};
+  return out.sort((a,b)=>o(a)-o(b))}   // building first, taking things apart last
+let CMDLAST="",PICKLAST="",CMDPICK="",CMDSUBJ="";
+function cmdBar(html){const bar=$("cmdbar"),pk=$("cmdpick");if(!bar)return;
+  const subj=[VIEW,VIEW==="away"?awK():"",sel,VIEW==="below"?BK+"/"+selU:"",DEFP].join("|");if(subj!==CMDSUBJ){CMDSUBJ=subj;CMDPICK=""}
+  const L=["surface","away","below"].includes(VIEW)?cmdList(html):[];if(CMDPICK&&!L.some(c=>c.group===CMDPICK))CMDPICK="";
+  const h=L.map(c=>c.group?'<button type="button" class="cmd" data-pick="'+cmdEsc(c.group)+'" aria-expanded="'+(CMDPICK===c.group)+'" data-tip="'+cmdEsc("<b>"+cmdEsc(c.group)+"</b><br>"+c.items.length+" to choose from")+'">'+consoleIcon(c.ico)+"<span>"+c.lab+"</span></button>"
+    :'<button type="button" class="cmd'+(/primary/.test(c.cls)?" primary":"")+(/warn/.test(c.cls)?" warn":"")+'" data-act="'+cmdEsc(c.act)+'"'+(c.cost?" data-cost='"+JSON.stringify(c.cost)+"'":"")+(c.dis?" data-dis disabled":"")+' data-tip="'+cmdEsc(tipOfA(c))+'" aria-label="'+cmdEsc(c.label)+'">'+consoleIcon(c.ico)+"<span>"+c.lab+"</span></button>").join("");
+  if(h!==CMDLAST){bar.innerHTML=h;CMDLAST=h}bar.hidden=!L.length;
+  const g=CMDPICK&&L.find(c=>c.group===CMDPICK),ph=g?'<div class="pickhead">'+cmdEsc(g.group)+"</div>"+g.items.map(a=>'<button type="button" class="pick" data-act="'+cmdEsc(a.act)+'"'+(a.cost?" data-cost='"+JSON.stringify(a.cost)+"'":"")+(a.dis?" data-dis disabled":"")+' data-tip="'+cmdEsc(tipOfA(a))+'">'+(a.pic||consoleIcon(g.ico))+"<span>"+cmdEsc(a.label)+"</span>"+(a.cost&&Object.keys(a.cost).length?"<em>"+cmdEsc(costText(a.cost))+"</em>":"")+"</button>").join(""):"";
+  if(pk){if(ph!==PICKLAST){pk.innerHTML=ph;PICKLAST=ph}pk.hidden=!g}
+  for(const el of[bar,pk])if(el&&el.querySelectorAll)for(const b of el.querySelectorAll("[data-cost]"))b.disabled=b.hasAttribute("data-dis")||!matAfford(JSON.parse(b.dataset.cost))}
+function cmdPress(b){if(!b||b.disabled)return;if(b.dataset.pick){CMDPICK=CMDPICK===b.dataset.pick?"":b.dataset.pick;renderPanel();return}if(!b.dataset.act)return;CMDPICK="";tipAt("");doAct(b.dataset.act);renderPanel()}
+// ---- pop-ups: what a button does, or what's under the mouse on the map (a tile, a room, a creature). Mouse only: on a touch
+// screen the buttons keep their words.
+let TIPK="";
+function tipAt(html,x,y){const t=$("tip");if(!t)return;if(!html){if(!t.hidden)t.hidden=true;TIPK="";return}if(html!==TIPK){t.innerHTML=html;TIPK=html}t.hidden=false;
+  const w=t.offsetWidth||220,h=t.offsetHeight||44,vw=innerWidth||1e4,vh=innerHeight||1e4;let L=x+14,Tp=y+18;if(L+w>vw-8)L=x-w-12;if(Tp+h>vh-8)Tp=y-h-12;t.style.left=Math.max(8,L)+"px";t.style.top=Math.max(8,Tp)+"px"}
+function tipOf(el){const d=el.getAttribute&&el.getAttribute("data-tip");if(d)return d;if(el.classList&&el.classList.contains("act")){const l=el.querySelector("span"),s=el.querySelector("small");const a=l?l.textContent.trim():"",b=s?s.textContent.trim():"";return a||b?"<b>"+cmdEsc(a)+"</b>"+(b?"<br>"+cmdEsc(b):""):""}return""}
+const foeName=(F,th)=>th&&th.name?th.name:String(F&&F.look&&F.look.name||"Something").toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+// a tile on the planet (home, or a colony through inCol): what it is, whose, and what's going on there
+function tileTip(i){const t=T[i];if(!t)return"";if(!S.seen.has(i))return"<b>Unexplored</b><br>Claim land nearer to it to see it";
+  const own=S.owned.has(i),b=S.bld[i],bi=BIOME[t.b]||(CWK&&typeof aBio==="function"?aBio(CWK,t.b):null)||{name:String(t.b)},L=[];
+  L.push(own?"yours":land(i)&&reachHome(i)?"next to your land":t.b==="sea"?"water":"wild");
+  if(b&&b!=="bunker"&&BLD[b])L.push(!BLD[b].staff||E.st.has(i)?"working":"nobody working");
+  if(S.raid&&S.raid.dmg&&S.raid.dmg[i])L.push("wrecked in a raid");
+  if(!own&&land(i)&&reachHome(i)){const tl=threatsLeft(i);L.push(tl+" threat"+(tl===1?"":"s")+" to clear")}
+  const d=dfAt(i);if(d&&(d.wall||d.tur||d.pill||d.gate||d.tower))L.push("defended"+(d.wall&&d.wh<35?", the wall broken":""));
+  if(t.b==="spire")L.push("a Spire");if(cbAt(i))L.push("a cave bunker below");
+  const R0=S.raid,c=R0&&R0.cur;if(c&&(c.i===i||c.from===i)){const F=foeOf(c.foe,c.i,7);L.push((c.i===i?"under attack by ":"raiders coming from here: ")+foeName(F,null)+", danger "+c.lvl)}
+  return"<b>"+cmdEsc(b&&BLD[b]?BLD[b].name:bi.name)+"</b>"+(b&&BLD[b]?" · "+cmdEsc(String(bi.name).toLowerCase()):"")+"<br>"+cmdEsc(L.join(" · "))}
+function awayTip(i){const pk=awK();if(!pk)return"";if(colOf(pk))return inCol(pk,()=>tileTip(i));
+  const A=typeof awayTiles==="function"?awayTiles(pk):null,t=A&&A[i];if(!t)return"";const bi=aBio(pk,t.b),w=xw(pk);return"<b>"+cmdEsc(bi.name)+"</b><br>"+(w.charted[i]?"charted":"not charted yet")}
+// a cell below: the room (or big room), whether it runs and why not, who works it, its links
+function roomTip(k){const cell=S.ug[k],[r,c]=k.split(",").map(Number);if(!(r>=0&&r<ROWS&&c>=0&&c<COLS))return"";
+  if(c===SHAFT)return cell&&cell.d?"<b>The shaft</b><br>The lift runs up and down it":"<b>Rock</b><br>The shaft goes down here";
+  if(!cell||!cell.d){const why=digBlock(r,c);return"<b>Rock</b><br>"+(why==="locked"?"Rows this deep need "+rowNeed(r)+" people":why==="far"?"Dig next to an open space first":"Dig it out to make room")}
+  if(!cell.room)return"<b>Open space</b><br>"+(cell.vein&&MATS[cell.vein]?"A "+MATS[cell.vein].name.toLowerCase()+" vein: a mine here digs it":"Build a room here");
+  const L=E.links,BRm=bigRooms(L),bix=BRm.at.get(k),big=bix!==undefined?BRm.list[bix]:null,id="u:"+k,on=E.on.has(id),who=E.who&&E.who.get(id),why=E.paused&&E.paused.get?E.paused.get(id):"";
+  const P=[cell.wreck?"wrecked":on?"running":"paused"+(why?": "+why:"")];if(who&&who.name)P.push(who.name+" works here");
+  if(L&&L.blk&&L.blk.has(k))P.push("linked ×"+BLOCK[L.blk.get(k)]);const fx=L&&L.fx&&L.fx.get(k);if(fx&&fx.size)P.push([...fx].map(x=>COMBO[x].name).join(", "));
+  return"<b>"+cmdEsc(big?bigName(cell.room,big.n):ROOM[cell.room].name)+"</b><br>"+cmdEsc(P.join(" · "))}
+const roomTipAt=k=>BK&&!BKSWAP&&cbAt(BK)?inBk(BK,()=>roomTip(k)):roomTip(k);
+// a cell of a tile being walked: a creature (with your odds), or what else is there
+function mapTip(k){const e=S.exp;if(!e||k<0)return"";const i=e.i,M=xGen(i),ms=xMS(i);if(ms.rev[k]!=="1")return"<b>Not seen yet</b><br>Walk closer";
+  const ix=M.pois.findIndex(p=>p.k===k);if(ix<0)return"";const p=M.pois[ix],got=ms.got.includes(ix);
+  if(p.type==="threat"&&!got){const th=thOf(p.t)||{lvl:1},F=foeOf(p.t,i,ix),q=e.away?crewP():squadP(),pct=Math.round(100*q.P/(q.P+(th.lvl||1))),drop=MAT_DROP[p.t];
+    return"<b>"+cmdEsc(foeName(F,th))+"</b><br>Danger "+(th.lvl||1)+" · your "+(e.away?"crew":"squad")+" "+q.P+" · about "+pct+"% to win"+(F.does?"<br>"+cmdEsc(F.does):"")+(drop?"<br>Drops "+cmdEsc(Object.keys(drop).map(m=>MATS[m]?MATS[m].name.toLowerCase():m).join(", ")):"")}
+  const N={cache:"A cache",survivor:"Someone alive",landmark:"A landmark",garden:"A wild garden",spring:"A spring",village:"A village",pack:"A dropped pack",place:"A way in",stairs:"Stairs",crack:"A crack in the floor",threat:"Cleared"};
+  return"<b>"+cmdEsc(N[p.type]||p.type)+"</b>"+(got&&p.type!=="threat"?"<br>Already taken":"")}
+// what the mouse is over on the map, in its view
+function canvasTip(cx,cy){const sx=cx*DPR,sy=cy*DPR;
+  if(VIEW==="surface"||VIEW==="away"){if(VIEW==="surface"&&selOrb>=0)return"";const i=pick(sx,sy);return i<0?"":VIEW==="away"?awayTip(i):tileTip(i)}
+  if(VIEW==="below"&&GR&&GR.cw){const wx=(sx+(GR.ox||0))/(GR.k||1),wy=(sy+(GR.oy||0))/(GR.k||1),c=Math.floor(wx/GR.cw),r=Math.floor((wy-GR.gy)/GR.ch);return r<0?"":roomTipAt(r+","+c)}
+  if(VIEW==="map"&&S.exp&&GM&&GM.cs){const x=Math.floor((sx-GM.ox)/GM.cs),y=Math.floor((sy-GM.oy)/GM.cs);return x<0||y<0||x>=GM.w||y>=GM.h?"":inCtx(()=>mapTip(y*GM.w+x))}
+  return""}
+if(document.addEventListener){
+  document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons){tipAt("");return}
+    const el=e.target&&e.target.closest?e.target.closest("[data-tip],#panel button.act,#winb button.act"):null;if(el){tipAt(tipOf(el),e.clientX,e.clientY);return}
+    if(e.target===cv){const b=cv.getBoundingClientRect();let h="";try{h=canvasTip(e.clientX-b.left,e.clientY-b.top)}catch(err){h=""}tipAt(h,e.clientX,e.clientY);return}
+    tipAt("")},{passive:true});
+  document.addEventListener("pointerdown",()=>tipAt(""),{passive:true});document.addEventListener("pointerleave",()=>tipAt(""));
+}
+{const cb=$("cmdbar"),cp=$("cmdpick");if(cb&&cb.addEventListener)cb.addEventListener("click",e=>cmdPress(e.target&&e.target.closest?e.target.closest("button"):null));
+  if(cp&&cp.addEventListener)cp.addEventListener("click",e=>cmdPress(e.target&&e.target.closest?e.target.closest("button[data-act]"):null))}
 $("panel").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||b.disabled)return;doAct(b.dataset.act);renderPanel()});
 function doAct(a){return inCtx(()=>doAct0(a))}
 function doAct0(a){if(a.startsWith("fold:")){foldAct(a.slice(5));return}if(a.startsWith("hp:")){hpAct(a.slice(3));return}if(a==="crew:on"||a==="crew:off"){S.k.crewOff=a==="crew:off";say(S.k.crewOff?"The repair crew stands down.":"The repair crew is back at work.");dirty=true;save();return}if(VIEW==="away"&&colAct(a))return;if(a.startsWith("win:")){if(a==="win:close")winClose();else winOpen(a.slice(4));return}
@@ -10284,7 +10450,7 @@ function start(data){
   try{if(window.claude&&window.claude.hot&&typeof window.claude.hot.snapshot==="function")window.claude.hot.snapshot(()=>({S:ser(),R:CAMV==="surface"?R:(CAMS.surface?CAMS.surface.R:R),splashDone:$("splash").hidden}))}catch(e){}
   window.__ashen={tiles:T.length,pentagons:T.filter(t=>t.pent).length,biomes:T.reduce((a,t)=>(a[t.b]=(a[t.b]||0)+1,a),{}),start:START,bugs:BUGS,
     // test hooks (used by tests/ashen-expedition.test.mjs): read state and press the same buttons a player would
-    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),links:{blocks:ug=>roomBlocks(ug),combos:(ug,on)=>roomCombos(ug,on),note:k=>linkNote(k),preview:(k,t)=>linkPreview(k,t),crew:()=>crewFix(true),ids:()=>COMBOS.map(C=>C.id)},hudx:{show:()=>{hud();const pm=$("hud-place").innerHTML.match(/<b>(.*?) ▾<\/b><small>(.*?)<\/small>/);return{place:pm?pm[1]+" · "+pm[2]:"",scrap:$("d-scrap").textContent,water:$("d-water").textContent,food:$("d-food").textContent,pop:$("r-pop").textContent,popd:$("d-pop").textContent}},rows:()=>placeRows(),total:()=>placeTotal(),win:()=>{winOpen("hudplace");return $("winb").innerHTML}},side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},win:{html:()=>WIN?$("winb").innerHTML:"",k:()=>WIN?WIN.k:"",title:()=>WIN?$("winh").textContent:"",shown:()=>!$("win").hidden,open:k=>{winOpen(k);renderPanel()},close:()=>{winClose();renderPanel()}},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
+    dev:{S:()=>S,E:()=>E,pol:POLDEV(),emp:{go:id=>{const r=empGo(id);renderPanel();return r},why:()=>empWhyNot(),settle:empSettle,body:k=>{if(k)sBody=k;return sBody},stars:()=>starsHTML(),places:()=>placesHTML()},ark:ARKDEV(),links:{big:()=>bigRooms(E.links).list,blocks:ug=>roomBlocks(ug),combos:(ug,on)=>roomCombos(ug,on),note:k=>linkNote(k),preview:(k,t)=>linkPreview(k,t),crew:()=>crewFix(true),ids:()=>COMBOS.map(C=>C.id)},cmds:{list:()=>cmdList(),bar:()=>{renderPanel();return $("cmdbar").innerHTML},hidden:()=>$("cmdbar").hidden,pick:g=>{CMDPICK=g||"";renderPanel();return $("cmdpick").innerHTML},press:a=>{doAct(a);renderPanel()},tile:i=>tileTip(i),away:i=>awayTip(i),room:k=>roomTipAt(k),map:k=>inCtx(()=>mapTip(k)),acts:h=>actsIn(h)},hudx:{show:()=>{hud();const pm=$("hud-place").innerHTML.match(/<b>(.*?) ▾<\/b><small>(.*?)<\/small>/);return{place:pm?pm[1]+" · "+pm[2]:"",scrap:$("d-scrap").textContent,water:$("d-water").textContent,food:$("d-food").textContent,pop:$("r-pop").textContent,popd:$("d-pop").textContent}},rows:()=>placeRows(),total:()=>placeTotal(),win:()=>{winOpen("hudplace");return $("winb").innerHTML}},side:SIDEDEV(),fleet:FLDEV(),ach:ACHDEV(),spire:{gift:i=>spireGift(i),fix:()=>spireFix(),note:i=>spireNoteHTML(i)},uix:{st:()=>{const U=ui_();return{st:U.st,open:U.open,side:U.side,pre:U.pre,list:U.list,feed:U.feed.length}},feed:()=>ui_().feed.map(e=>({...e})),push:(t,k)=>uiFeed(t,k||"note"),list:o=>uiList(o),set:x=>uiSet(x),toggle:()=>uiToggle(),px:uiSheetPx,layout:()=>uiLayout(),poke:()=>{ui_().poke=uiNow()},subject:()=>uiSubject(),live:()=>uiEl("feedlive").innerHTML,listHTML:()=>uiEl("feedlist").innerHTML,ev:()=>ui_().ev,setEv:x=>uiEv(x),alerts:()=>alertList(),pick:k=>uiAlertPick(k),picked:()=>ui_().al,tick:()=>uiTick(),tab:()=>uiTab(),setTab:t=>{uiTabSet(t);renderPanel()},tabs:()=>uiEl("tabs").innerHTML,opts:()=>{const U=ui_();return{sfx:U.sfx,mus:U.mus,diff:S.k.diff||"normal",tut:S.k.tut|0,tf:S.k.tf|0,help:U.help}},diffOf:()=>diff(),tutStep:()=>tutStep(),tutMark:b=>tutMark(b),threat:t=>thOf(t),sndFor,snd:()=>SND,sndx:{on:()=>sndOn(),bar:(t,n)=>musBar(t,n),fx:(k,t)=>SFX[k](t),names:()=>Object.keys(SFX)},icons:()=>uiEl("evicons").innerHTML,alertBox:()=>({hidden:uiEl("alert").hidden,html:uiEl("alert").innerHTML})},zoomx:{cam:v=>CUTZ[v],at:(f,sx,sy)=>cutZoomAt(cutCam(),f,sx,sy,true),pan:(dx,dy)=>{cutPan(cutCam(),dx,dy);dirty=true},reset:()=>cutReset(cutCam()),tap:(sx,sy)=>{const b=cv.getBoundingClientRect();cutTap({clientX:b.left+sx/DPR,clientY:b.top+sy/DPR});renderPanel()},gr:()=>({...GR}),grc:()=>({...GR}),W:()=>W,H:()=>H,btn:k=>$(k).hidden,click:k=>$(k).onclick(),key:k=>cutCam()&&(k==="+"||k==="-")?cutZoomAt(cutCam(),k==="-"?1/CUT.step:CUT.step,W/2,H/2,true):null},orbit:{board:()=>{orbBoard();renderPanel()},act:a=>{orbAct(a);renderPanel()},pick:k=>{selO=k;dirty=true;renderPanel()},checks:()=>orbBoardChecks(),why:k=>orbWhyNot(k),fit:(sl,k)=>orbFit(sl,k),tick:(dt,q)=>orbTick(dt,q!==false),info:()=>E.obx,lift:()=>orbLift(),parked:()=>orbParked(),anchorOk:i=>orbAnchorOk(i),anchor:i=>{sel=i;orbAct("anchor");renderPanel()},spinWhy:()=>orbSpinWhy(),dv:d=>orbDv(d),yard:()=>orbYardK(),lance:()=>orbLanceReady(),pos:()=>orbPos(ORBITERS[0],S.t),panel:()=>stationHTML(),tile:i=>orbTileHTML(i),pad:()=>orbPadHTML(),layout:()=>orbLayout(),lat:i=>orbLat(i),tileSel:i=>{sel=i;selOrb=-1;dirty=true;renderPanel()},selStation:()=>{sel=-1;selOrb=0;dirty=true;renderPanel()},look:i=>{focus=i}},def:{tick:dt=>defTick(dt),spawn:()=>raidSpawn(true),pick:()=>raidPick(),build:(i,k)=>{defBuild(i,k);renderPanel()},str:i=>defStr(i),P:i=>raidP(i),abs:i=>defAbs(i),fight:m=>{raidFight(m);renderPanel()},out:w=>raidOutcome(w,null),act:a=>{defAct(a);renderPanel()},open:i=>{sel=i;selOrb=-1;DEFP=i;renderPanel()},repair:i=>defRepair(i),border:()=>raidBorder(),zones:all=>Array.from(wallZones(all).z),outer:()=>wallOuter(),reach:(i,n)=>wallReach(i,n),cover:i=>defCover(i,defTurPowered()),walls:()=>wallStats(),alert:()=>raidAlert(),fix:i=>defFix(i),turOn:()=>defTurOn(),why:(i,k)=>defWhyNot(i,k),panel:i=>defPanelHTML(i),tile:i=>defTileHTML(i),alertNow:()=>alertText()},win:{html:()=>WIN?$("winb").innerHTML:"",k:()=>WIN?WIN.k:"",title:()=>WIN?$("winh").textContent:"",shown:()=>!$("win").hidden,open:k=>{winOpen(k);renderPanel()},close:()=>{winClose();renderPanel()}},cave:{found:i=>{sel=i;cbAct("found");renderPanel()},act:a=>{cbAct(a);renderPanel()},pick:k=>{selU=k;dirty=true;renderPanel()},at:()=>BK,go:k=>{bkGo(k);renderPanel()},wfound:pk=>{cbAct("wfound:"+pk);renderPanel()},why:pk=>bkWorldWhy(pk),lost:pk=>bkLostWorld(pk),keep:()=>bkKeep(),dig:(r,c)=>inBk(BK,()=>digBlock(r,c)),look:k=>bkLook(k),keys:()=>bkKeys(),fold:()=>bkFoldHTML(BK),info:i=>E.cbx&&E.cbx[i],vein:(i,r,c)=>cbVeinAt(i,r,c),can:i=>cbCanFound(i),panel:i=>cbTileHTML(i)},floors:{go:d=>floorGo(d),list:k=>(PFLOORS[k]||[0]).slice(),act:a=>{placeAct(a);renderPanel()}},mapx:{mv:()=>MV?{...MV}:null,tripSteps:()=>tripSteps(),stepK:M=>mapStepK(M),legacy:i=>legacyHome(i),cam:()=>({...CAMM}),gm:()=>({...GM}),pan:(dx,dy)=>mapPan(dx,dy)},mine:{tick:(dt,q)=>mineTick(dt,q!==false),left:veinLeft,size:veinSize,rate:id=>mineRate(id),act:a=>{matAct(a);renderPanel()},wear:(u,n)=>matWear(u,n),cond:matCond,made:matMade,cost:repairCost,fight:w=>matAfterFight(w),trip:(f,s,v)=>matTrip(f,s,v),str:()=>matStr()},mats:{drop:(t,n)=>matDrop(t,n||t),win:()=>threatOutcome(true,null),lose:()=>threatOutcome(false,null),craft:k=>{matCraft(k);renderPanel()},vein:veinAt,all:()=>Object.keys(MATS),gear:()=>Object.keys(MAT_GEAR),squadP:()=>squadP(),crewP:()=>crewP(),hold:(d,v)=>holdCap(d,v),reach:v=>reachN(v),hud:()=>{MAT_SIG="";matHud();return $("mats").innerHTML},fuel:()=>haulFuel()},place:{map:placeMap,kind:placeKind,state:placeState,kinds:()=>Object.keys(PLACES),enter:k=>{enterPlace(k);renderPanel()}},tide:{tile:tideTile,state:()=>({t:tideOf(),out:outOf(),haul:haulOf()}),act:a=>{tideAct(a);renderPanel()},tick:(dt,q)=>tickTide(dt,q),blds:tideBlds,away:()=>wkAway().map(m=>({name:m.p.name,i:m.i,job:m.job})),route:tideRouteHTML,ev:c=>S.exp?aEvDo(c,S.exp,xMS(S.exp.i),S.exp.i):false},wk:{crew:()=>wkCrew().map(m=>({id:m.p.id,name:m.p.name,i:m.i,job:m.job,slot:m.slot})),shown:()=>WK_SHOWN.map(o=>({i:o[7],job:o[9].m.job,act:o[9].act,item:o[9].item,walk:o[9].walk,x:o[2],y:o[3],s:o[4]})),where:(k,t)=>{const m=wkCrew()[k];return m?wkWhere(m,wkBasis(T[m.i].c),false,t):null},path:wkPath},act:a=>{doAct(a);renderPanel()},sel:i=>{sel=i;dirty=true;renderPanel()},view:()=>VIEW,cam:()=>CAMV,setView,panel:()=>$("panel").innerHTML,
       run:sec=>{for(let l=sec;l>0;l-=1){step(Math.min(1,l));tickCrack(Math.min(1,l))}E=econ();renderPanel()},walk:()=>{let n=0;while(PATH.length&&!CARD&&n++<999)stepOnce();renderPanel();return CARD},
       path:k=>{const p=pathTo(k);if(p)PATH=p;return!!p},card:()=>CARD,map:()=>S.exp?xGen(S.exp.i):null,mapState:()=>S.exp?xMS(S.exp.i):null,away:k=>awayTiles(k),awayMap,
       col:{of:k=>colOf(k),land:k=>[...colLand(k)],tiles:k=>colTiles(k),go:k=>{colGo(k);renderPanel()},html:()=>colonyHTML(),tile:(k,i)=>colTileHTML(k,i),busy:(k,i)=>colBusy(k,i),legend:()=>colLegend(),awk:()=>awK(),home:k=>colHomeTile(k),
